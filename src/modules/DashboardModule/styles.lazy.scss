@@ -20,6 +20,10 @@
         @include button;
     }
 
+    [hidden] {
+        display: none;
+    }
+
     a {
         color: inherit;
         text-decoration: none;
@@ -86,14 +90,15 @@
 
 .script-dashboard .script-dashboard-panel {
     @include frame(18px);
-    @include scrollbar;
 
     position: static;
     box-sizing: border-box;
-    width: 760px;
+    display: flex;
+    flex-direction: column;
+    width: 900px;
     max-width: calc(100vw - 20px);
-    max-height: min(760px, calc(100vh - 84px));
-    overflow-y: auto;
+    // always the same, so that it does not jump between tabs
+    height: min(640px, calc(100vh - 84px));
     animation: script-dashboard-open 0.16s ease-out;
 
     &[hidden] {
@@ -147,17 +152,71 @@
     }
 }
 
+.script-dashboard .script-dashboard-tabs {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin: 0 16px;
+    overflow-x: auto;
+    border-bottom: 1px solid $line;
+
+    button {
+        flex: none;
+        min-height: 38px;
+        padding: 6px 16px;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 10px 10px 0 0;
+        background: none;
+        font-size: 14px;
+
+        &:hover:enabled {
+            background: rgb(255 255 255 / 10%);
+        }
+
+        &[aria-current="true"] {
+            border-bottom-color: $accent;
+            color: $accent;
+        }
+    }
+
+    // the panel cuts an outline outside of the button
+    :focus-visible {
+        outline-offset: -3px;
+    }
+}
+
+.script-dashboard-content {
+    @include scrollbar;
+
+    flex: 1;
+    min-height: 0;
+    padding-top: 12px;
+    overflow-y: auto;
+
+    &.settings {
+        padding-top: 0;
+        overflow: hidden;
+    }
+}
+
 .script-dashboard-footer {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    padding: 4px 16px 14px;
+    flex: none;
+    padding: 8px 16px 12px;
 }
 
 .script-dashboard-cards {
     columns: 2 300px;
     column-gap: 12px;
     padding: 0 16px;
+
+    // a tab with only one card
+    &:has(> :only-child) {
+        columns: 1;
+    }
 }
 
 .script-dashboard-card {

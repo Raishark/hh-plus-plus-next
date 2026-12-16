@@ -200,6 +200,14 @@ test('villains are ranked by limited drops, rarity and progress', t => {
     assert.deepEqual(history, [{day: '1', points: 1}, {day: '2', points: 5}])
 })
 
+test('the fullest energy goes first in what to do now', t => {
+    const {window, exports: {nextSteps}} = loadSource('export * from "./modules/DashboardModule/recommendations"')
+    t.after(() => window.close())
+    const energy = (type, amount, max = 10) => ({type, amount, max})
+    const steps = plain(nextSteps([energy('quest', 10), energy('kiss', 4), energy('challenge', 15, 15), energy('fight', 30, 20), energy('worship', 0), energy('drill', 9)], {challenge: true}))
+    assert.deepEqual(steps, [{type: 'fight', amount: 30, full: true}, {type: 'drill', amount: 9, full: false}, {type: 'kiss', amount: 4, full: false}])
+})
+
 test('the season opponent with most expected mojo is marked', t => {
     const {window, exports: {Season, rankSeasonOpponents}} = loadSource(`
         export {default as Season} from "./modules/BattleSimulatorModule/Season"

@@ -44,6 +44,31 @@ test('every module is registered, configurable and the config pane opens', async
     assert.ok(window.$('.config-setting').toArray().every(({dataset}) => tabs.includes(dataset.tab)), 'every setting is on a tab')
 })
 
+test('the settings are in the window of every page, and say when a change needs a reload', async t => {
+    const {window} = runUserscript({page: '/leagues.html', storage: {HHPlusPlusDashboard: {open: true, order: ['ending', 'waiting']}}})
+    t.after(() => window.close())
+    await ready(window)
+    const {$} = window
+    assert.equal($('.hh-plus-plus-config-panel').length, 0, 'not built until it is opened')
+    $('[data-tab=settings]').trigger('click')
+    assert.equal($('.script-dashboard-content .hh-plus-plus-config-panel.shown.embedded').length, 1)
+
+    const change = (key, value) => {
+        $(`input[name=${key}]`).prop('checked', value).trigger('change')
+        return !$('.config-reload').prop('hidden')
+    }
+    assert.equal(change('core_dashboard_notifications', false), false, 'applied at once')
+    assert.equal(change('core_resourceBars', false), true)
+    assert.equal(change('core_resourceBars', true), false, 'as it was')
+
+    $('[data-tab=home]').trigger('click')
+    assert.equal($('.hh-plus-plus-config-panel').length, 0)
+    const ids = Array.from($('.script-dashboard-card'), card => card.className.split(' ')[1])
+    assert.deepEqual(ids, ['energies', 'next', 'ready', 'ending', 'waiting'], 'new cards go to their place in a saved order')
+    $('[data-tab=settings]').trigger('click')
+    assert.equal($('input[name=core_resourceBars]').prop('checked'), true)
+})
+
 test('the dashboard shows tracked times, remembers being open and can be disabled', async t => {
     const {window} = runUserscript({storage: {
         HHPlusPlusTrackedTimes: {pop: NOW - 5, popDuration: 1, champs: {}, clubChamp: 0, pachinko: [{type: 'great', time: NOW + 500}]}
@@ -55,13 +80,14 @@ test('the dashboard shows tracked times, remembers being open and can be disable
     assert.equal($panel.prop('hidden'), true)
     window.$('.script-dashboard-toggle').trigger('click')
     assert.equal($panel.prop('hidden'), false)
-    assert.match($panel.text(), /Ready now.*Places of Power✓/)
+    assert.match($panel.text(), /What to do now.*Villain10available.*Ready now.*Places of Power✓/)
     assert.match($panel.text(), /In progress.*Great Pachinko\d+s/)
     assert.equal(JSON.parse(window.localStorage.HHPlusPlusDashboard).open, true)
 
     window.$('.hh-plus-plus-config-button').trigger('click')
     window.$('input[name=core_dashboard]').prop('checked', false).trigger('change')
     assert.equal(window.$('.script-dashboard').length, 0)
+    assert.equal(window.$('#contains_all > .hh-plus-plus-config-panel.shown').length, 1, 'the settings are still reachable')
     window.$('input[name=core_dashboard]').prop('checked', true).trigger('change')
     await ready(window)
     assert.equal(window.$('.script-dashboard').length, 1)
@@ -83,6 +109,8 @@ test('league recommendations, customisation and diagnostic', async t => {
     await ready(window)
     const {$} = window
     const text = () => $('.script-dashboard-panel').text()
+    const open = tab => $(`.script-dashboard-tabs [data-tab=${tab}]`).trigger('click')
+    open('combat')
     assert.equal($('.script-dashboard').find('section, header, footer').length, 0, 'the game restyles these tags')
     assert.match(text(), /Open the league to calculate them/)
     assert.match(text(), /Open the Love Raids/)
@@ -97,16 +125,22 @@ test('league recommendations, customisation and diagnostic', async t => {
     assert.doesNotMatch(text(), /Open the Love Raids/)
     assert.match(text(), /<b>Rival<\/b>98% win · 3 left24\.1points/)
     assert.equal(JSON.parse(window.localStorage.HHPlusPlusLeagueHistory).at(-1).points, 500)
+    open('stats')
     assert.equal($('.script-dashboard-chart button').length, 2)
+    open('teams')
+    assert.match(text(), /Open your teams/)
+    open('combat')
 
     const cards = () => Array.from($('.script-dashboard-card h4'), ({textContent}) => textContent)
     const customise = () => $('.script-dashboard-header button').first().trigger('click')
-    assert.equal(cards()[0], 'Energies')
+    assert.deepEqual(cards(), ['League: best opponents', 'Villains with missing drops'])
     customise()
-    $('[data-card=league] button').first().trigger('click')
-    $('[data-card=stats] input').prop('checked', false)[0].dispatchEvent(new window.Event('change'))
+    $('[data-card=villains] button').first().trigger('click')
+    $('[data-card=season] input').prop('checked', false)[0].dispatchEvent(new window.Event('change'))
     customise()
-    assert.deepEqual(cards(), ['Energies', 'League: best opponents', 'Team comparison', 'Villains with missing drops', 'Ready now', 'In progress', 'Ending'])
+    assert.deepEqual(cards(), ['Villains with missing drops', 'League: best opponents'])
+    open('home')
+    assert.deepEqual(cards(), ['Energies', 'What to do now', 'Ready now', 'In progress', 'Ending'])
 
     window.teams_data = {0: {id_team: '77', caracs: {damage: 5}, girls_ids: ['123', '456'], name: 'Secret'}, 1: {}}
     window.document.elementsFromPoint = () => [] // not in jsdom
@@ -122,12 +156,12 @@ test('league recommendations, customisation and diagnostic', async t => {
     assert.doesNotMatch(diagnostic, /Rival|22|77|123|Secret/)
     assert.deepEqual(JSON.parse(diagnostic).teams, {N: {id_team: 'numeric string', caracs: {damage: 'number'}, girls_ids: ['numeric string', 2], name: 'string'}})
     customise()
-    assert.equal(cards().length, 7)
+    assert.equal(cards().length, 5)
 })
 
 test('season recommendations appear only on the season arena', async t => {
     for (const [page, expected] of [['/season-arena.html', true], ['/home.html', false]]) {
-        const {window} = runUserscript({page, storage: {HHPlusPlusDashboard: {open: true}}})
+        const {window} = runUserscript({page, storage: {HHPlusPlusDashboard: {open: true, tab: 'combat'}}})
         t.after(() => window.close())
         window.opponents = [{player: {nickname: 'Rival'}, expected: 12.34, sim: {win: 0.8}}]
         await ready(window)

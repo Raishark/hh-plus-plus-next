@@ -79,21 +79,21 @@ export const common = {
 }
 
 export const config = {
-    dashboard: 'Panel con temporizadores y estadísticas',
+    dashboard: 'Ventana de HH++',
     dashboard_notifications: 'Avisar cuando algo esté listo',
-    refresh: 'Actualizacion Menu principal',
+    refresh: 'Actualización del menú principal',
     villain: 'Menu Pelear contra villano',
     villain_tiers: `Mostrar Rangos con ${gameConfig.Chica}s`,
-    market: 'Informacion de Mercado',
+    market: 'Información de Mercado',
     marketEquipsFilter: 'Filtro de equipos de mercado',
-    harem: 'Informacion de Harén',
-    league: 'Informacion de Liga',
+    harem: 'Información de Harén',
+    league: 'Información de Liga',
     league_board: 'Mostrar los mejores de la liga',
     league_promo: 'Mostrar información de promoción',
-    simFight: 'Simulacion de Liga / Temporada / Villano',
+    simFight: 'Simulación de Liga / Temporada / Villano',
     simFight_logging : 'Registro detallado en la consola del navegador',
     teamsFilter: 'Filtro de equipos',
-    champions: 'Informacion de Campeones',
+    champions: 'Información de Campeones',
     champions_poseMatching: 'Agregar indicadores de coincidencia de pose',
     champions_fixPower: `Normaliza el poder de ${gameConfig.laschicas} para comparar.`,
     homeScreen: 'Accesos directos y timers de la pantalla de inicio',
@@ -130,7 +130,7 @@ export const config = {
     leagueQuickNav: 'Navegación rápida del oponente de la liga',
     labyrinth: 'Información del laberinto',
     labyrinth_fixPower: `Normalizar el poder de visualización ${gameConfig.delachica}`,
-    raid: 'Informacion de Incursión del Amor',
+    raid: 'Información de Incursión del Amor',
 }
 export const stConfig = {
     missionsBackground: 'Cambiar el fondo de las misiones',
@@ -394,6 +394,21 @@ export const improvedWaifu = {
 }
 
 export const dashboard = {
+    tab_home: 'Inicio',
+    tab_combat: 'Combate',
+    tab_teams: 'Equipos',
+    tab_stats: 'Estadísticas',
+    tab_settings: 'Ajustes',
+    card_next: 'Qué hago ahora',
+    next_challenge: 'Combate de liga',
+    next_kiss: 'Combate de temporada',
+    next_fight: 'Villano',
+    next_worship: 'Panteón',
+    next_drill: 'Penta Drill',
+    nextRival: '{{name}} · {{points}} puntos esperados',
+    available: 'disponibles',
+    nothingToSpend: 'No tienes energía que gastar por ahora.',
+    emptyTab: 'Nada que mostrar. En Personalizar eliges las tarjetas.',
     card_teams: 'Comparador de equipos',
     team: 'Equipo {{number}}',
     current: 'actual',
@@ -422,7 +437,7 @@ export const dashboard = {
     short_worship: 'Panteón',
     short_drill: 'Penta Drill',
     short_reply: 'Mensajes',
-    title: 'Panel',
+    title: 'HH++',
     customise: 'Personalizar',
     done: 'Listo',
     cards: 'Tarjetas',
@@ -481,6 +496,8 @@ export const dashboard = {
 }
 
 export const configPane = {
+    needsReload: 'Algunos cambios se aplican al recargar la página.',
+    reload: 'Recargar ahora',
     title: 'Configuración de HH++',
     close: 'Cerrar',
     credits: 'Créditos',
@@ -498,7 +515,7 @@ export const configPane = {
 
 // only for the settings whose name doesn't explain what they do
 export const configHelp = {
-    dashboard: 'El botón ⏱: qué está listo, qué termina pronto y contra quién combatir.',
+    dashboard: 'El botón ⏱, en todas las páginas. Si la apagas, abre estos ajustes con el icono ++ de la pantalla de inicio.',
     villain: 'Menú en la barra de combate para ir a cualquier villano y ver sus premios.',
     market: 'Valor de tu inventario y puntos de atributo que te faltan por comprar.',
     marketEquipsFilter: 'Filtra tu equipamiento en el mercado.',

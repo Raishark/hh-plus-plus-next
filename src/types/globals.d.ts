@@ -30,6 +30,7 @@ interface Window {
     /** only on the season arena */
     opponents?: Record<string, import('../modules/DashboardModule/recommendations').SeasonOpponent>
     server_now_ts: number
+    hhPlusPlusConfig: {mountSettings(container: HTMLElement): void}
     Hero?: GameHero
     shared?: {Hero: GameHero, timer: GameTimer}
 }

@@ -1,0 +1,290 @@
+import { lsKeys } from '../../common/Constants'
+import Helpers from '../../common/Helpers'
+import I18n from '../../i18n'
+import { getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
+import { ENERGY_LINKS, isReady, type DashboardEntry } from './entries'
+import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
+import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, formatTime, label } from './ui'
+
+const MAX_TEAMS = 5
+
+// classes of the game, in the order of its own bars
+const ENERGY_ICONS: Record<string, string> = {
+    quest: '', // an image, see buildEnergies
+    fight: 'hudBattlePts_mix_icn',
+    kiss: 'hudKiss_mix_icn',
+    challenge: 'hudChallenge_mix_icn',
+    worship: 'hudWorship_mix_icn',
+    drill: 'hudPenta_drill_mix_icn',
+    reply: 'energy_reply_icn',
+}
+
+export interface CardContext {
+    now: number
+    /** entries that aren't hidden */
+    visible: DashboardEntry[]
+    villainTips?: VillainTip[]
+    /** 0 to 1 while the teams are being compared */
+    progress?: number
+    compare: () => void
+    /** filled in by the cards, updated every second */
+    timeElements: Map<string, HTMLElement>
+}
+
+const buildEnergies = ({visible, timeElements}: CardContext) => {
+    const tiles = getAmounts().flatMap(({type, amount, max}) => {
+        const id = `energy_${type}`
+        if (!visible.some(entry => entry.id === id)) {return []}
+
+        const tile = el(ENERGY_LINKS[type] ? 'a' : 'div', `script-dashboard-energy ${amount >= max ? 'full' : ''}`)
+        if (tile instanceof HTMLAnchorElement) {
+            tile.href = Helpers.getHref(ENERGY_LINKS[type]!)
+        }
+        tile.title = label(id)
+
+        const ring = el('span', 'script-dashboard-ring')
+        ring.style.setProperty('--fill', `${Math.min(100, 100 * amount / max)}`)
+        const icon = el(ENERGY_ICONS[type] ? 'span' : 'img', ENERGY_ICONS[type])
+        if (icon instanceof HTMLImageElement) {
+            icon.src = `${Helpers.getCDNHost()}/pictures/design/ic_energy_quest.png`
+            icon.alt = ''
+            icon.addEventListener('error', () => icon.remove())
+        }
+        ring.append(icon)
+
+        const time = el('small')
+        timeElements.set(id, time)
+        tile.append(ring, el('b', '', `${amount}/${max}`), el('span', '', label(`short_${type}`)), time)
+        return [tile]
+    })
+    if (!tiles.length) {return []}
+    const grid = el('div', 'script-dashboard-energies')
+    grid.append(...tiles)
+    return [grid]
+}
+
+const buildSeason = () => {
+    const tips = getSeasonTips()
+    return tips.length ? [buildList(tips.map(({name, expected, win}, i) =>
+        buildOpponent(i, el('span', '', name), buildScore(I18n.nRounding(expected, 1, 0) ?? '', label('mojo')), win)
+    ))] : []
+}
+
+const buildLeague = ({now}: CardContext) => {
+    const league = getLeagueTips(now)
+    if (!league?.tips.length) {
+        return [buildHint(label(league ? 'leagueDone' : 'visitLeague'), '/leagues.html')]
+    }
+    return [
+        buildList(league.tips.map(({id, name, expected, win, remaining, waitUntil}, i) => buildOpponent(
+            i,
+            buildLink(name, `/leagues-pre-battle.html?id_opponent=${id}`),
+            buildScore(I18n.nRounding(expected, 1, 0) ?? '', label('points')),
+            win,
+            [label('fightsLeft', {count: remaining}), ...waitUntil && waitUntil > now ? [label('waitUntil', {time: formatTime(waitUntil)})] : []]
+        ))),
+        el('small', '', label('updatedAt', {time: formatTime(league.updatedAt)}))
+    ]
+}
+
+const buildTeams = (context: CardContext) => {
+    const {now} = context
+    const stats = getTeamStats()
+    if (!stats || stats.teams.length < 2) {
+        return [buildHint(label('visitTeams'), '/teams.html')]
+    }
+    if (context.progress !== undefined) {
+        const box = el('div', 'script-dashboard-progress')
+        box.append(el('p', '', label('comparing')), buildMeter(100 * context.progress))
+        return [box]
+    }
+
+    const elements: HTMLElement[] = []
+    const comparison = getComparison(now)
+    if (comparison?.fights) {
+        const {results, current, fights, updatedAt} = comparison
+        const own = results.find(({id}) => id === current)
+        const best = results[0]!.points
+        elements.push(buildList(results.slice(0, MAX_TEAMS).flatMap(({id, points}) => {
+            const index = stats.teams.findIndex(({id_team}) => id_team === id)
+            const team = stats.teams[index]
+            if (!team) {return []} // deleted since then
+
+            const name = el('span', 'script-dashboard-name', label('team', {number: index + 1}))
+            const difference = own && Math.round(points - own.points)
+            const row = buildRow(
+                name,
+                buildScore(I18n.nThousand(Math.round(points)), label('points')),
+                difference === undefined || id === current ? '' : label('versusCurrent', {points: `${difference > 0 ? '+' : ''}${I18n.nThousand(difference)}`})
+            )
+            if (id === current) {
+                name.after(el('span', 'script-dashboard-tag', label('current')))
+            }
+            row.querySelector('.script-dashboard-main')!.append(buildMeter(100 * points / best))
+
+            const portrait = el('div', 'script-dashboard-portrait')
+            if (team.girls[0]?.ico) {
+                const image = el('img')
+                image.alt = ''
+                image.addEventListener('error', () => image.remove())
+                image.src = team.girls[0].ico
+                portrait.append(image)
+            }
+            row.prepend(portrait)
+            return [row]
+        })))
+        elements.push(el('small', '', label('comparedAt', {fights, time: formatTime(updatedAt), teamsTime: formatTime(stats.updatedAt)})))
+    }
+
+    if (getRivals(now).length && Helpers.lsGet(lsKeys.PLAYER_DATA)) {
+        elements.push(buildButton('script-dashboard-compare', label(elements.length ? 'compareAgain' : 'compare', {count: stats.teams.length}), () => context.compare()))
+    } else if (!elements.length) {
+        elements.push(buildHint(label('visitLeagueTeams'), '/leagues.html'))
+    }
+    return elements
+}
+
+const buildVillains = ({now, villainTips}: CardContext) => {
+    const elements: HTMLElement[] = []
+    if (villainTips?.length) {
+        elements.push(buildList(villainTips.map(tip => {
+            const {id, limited, missing} = tip
+            const [prize] = missing
+            const name = buildLink(villainName(tip), `/troll-pre-battle.html?id_opponent=${id}`)
+            name.classList.add('script-dashboard-name')
+            const row = buildRow(name, buildScore(`${prize!.shards}`, '/100'), [prize!.name ?? '', label('missingCount', {count: missing.length})].filter(Boolean).join(' · '))
+            if (limited) {
+                name.after(el('span', 'script-dashboard-tag', label('limited')))
+            }
+            row.querySelector('.script-dashboard-main')!.append(buildMeter(prize!.shards))
+
+            const portrait = el('div', 'script-dashboard-portrait')
+            portrait.setAttribute('rarity', prize!.rarity ?? '')
+            const image = el('img')
+            image.alt = ''
+            image.addEventListener('error', () => image.remove())
+            image.src = `${Helpers.getCDNHost()}/pictures/girls/${prize!.id}/ico0-300x.webp`
+            portrait.append(image)
+            row.prepend(portrait)
+            return row
+        })))
+    } else {
+        elements.push(villainTips ? buildHint(label('villainsDone')) : buildHint(label('visitHarem'), '/characters.html'))
+    }
+
+    const raids: {end: number}[] = Helpers.lsGet(lsKeys.RAIDS) ?? []
+    if (!raids.some(({end}) => end > now)) {
+        elements.push(buildHint(label('visitRaids'), '/love-raids.html'))
+    }
+    return elements
+}
+
+const buildStats = () => {
+    const stats = getStats()
+    const history: HistoryDay[] = Helpers.lsGet(lsKeys.LEAGUE_HISTORY) ?? []
+    if (!stats.length && !history.length) {return [el('p', '', label('empty'))]}
+    const tiles = el('div', 'script-dashboard-tiles')
+    tiles.append(...stats.map(([key, value]) => {
+        const tile = el('div')
+        tile.append(el('b', '', value), el('small', '', label(key)))
+        return tile
+    }))
+    return [
+        tiles,
+        // a single bar says nothing that isn't in the list
+        ...(history.length > 1 ? buildChart(history) : [])
+    ]
+}
+
+const buildChart = (history: HistoryDay[]) => {
+    const max = Math.max(1, ...history.map(({points}) => points))
+    const formatDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(I18n.getLang(), {day: 'numeric', month: 'short'})
+    const describe = ({day, points}: HistoryDay) => `${formatDay(day)}: ${I18n.nThousand(points)}`
+
+    const last = history[history.length - 1]!
+    const readout = el('small', '', describe(last))
+    const chart = el('div', 'script-dashboard-chart')
+    history.forEach(entry => {
+        // buttons, so that the values can also be read with the keyboard or by touch
+        const bar = buildButton('', '', () => {readout.textContent = describe(entry)})
+        bar.setAttribute('aria-label', describe(entry))
+        bar.addEventListener('mouseenter', () => {readout.textContent = describe(entry)})
+        bar.addEventListener('focus', () => {readout.textContent = describe(entry)})
+        const fill = el('span')
+        fill.style.height = `${100 * entry.points / max}%`
+        bar.append(fill)
+        chart.append(bar)
+    })
+    chart.addEventListener('mouseleave', () => {readout.textContent = describe(last)})
+    chart.setAttribute('role', 'group')
+    chart.setAttribute('aria-label', label('leagueHistory'))
+    return [chart, el('small', '', label('leagueHistory')), readout]
+}
+
+const villainName = ({key, world}: VillainTip) =>
+    key ? I18n.getModuleLabel('villain', key) : I18n.getModuleLabel('villain', 'fallback', {world})
+
+/** What to spend the energies on, the one closest to being wasted first */
+export const buildNext = ({now, villainTips}: CardContext) => {
+    const league = getLeagueTips(now)
+    const rival = league?.tips[0]
+    const villain = villainTips?.[0]
+    const steps = nextSteps(getAmounts(), {challenge: !!league && !rival, fight: !!villainTips && !villain})
+    if (!steps.length) {return [el('p', '', label('nothingToSpend'))]}
+
+    const details: Record<string, {text: string, href: string} | false | undefined> = {
+        challenge: rival && {
+            text: label('nextRival', {name: rival.name, points: I18n.nRounding(rival.expected, 1, 0)}),
+            href: `/leagues-pre-battle.html?id_opponent=${rival.id}`
+        },
+        fight: villain && {text: villainName(villain), href: `/troll-pre-battle.html?id_opponent=${villain.id}`}
+    }
+    return [buildList(steps.map(({type, amount, full}) => {
+        const detail = details[type]
+        const name = buildLink(label(`next_${type}`), detail ? detail.href : ENERGY_LINKS[type])
+        name.classList.add('script-dashboard-name')
+        const row = buildRow(name, buildScore(`${amount}`, label('available')), detail ? detail.text : '')
+        if (full) {
+            name.after(el('span', 'script-dashboard-tag', label('full')))
+        }
+        return row
+    }))]
+}
+
+const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: DashboardEntry) => boolean) => {
+    // the energies have their own card
+    const rows = visible.filter(entry => !entry.id.startsWith('energy_') && filter(entry)).map(({id, href}) => {
+        const time = el('span', 'script-dashboard-value')
+        timeElements.set(id, time)
+        return buildRow(buildLink(label(id), href), time)
+    })
+    return rows.length ? [buildList(rows)] : [el('p', '', label('empty'))]
+}
+
+const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
+    energies: buildEnergies,
+    next: buildNext,
+    season: buildSeason,
+    league: buildLeague,
+    teams: buildTeams,
+    villains: buildVillains,
+    ready: context => buildEntries(context, entry => isReady(entry, context.now)),
+    waiting: context => buildEntries(context, entry => entry.kind === 'ready' && !isReady(entry, context.now)),
+    ending: context => buildEntries(context, ({kind}) => kind === 'deadline'),
+    stats: buildStats
+}
+
+export const buildCards = (ids: string[], context: CardContext) => {
+    const grid = el('div', 'script-dashboard-cards')
+    ids.forEach(id => {
+        const elements = BUILDERS[id]!(context)
+        if (!elements.length) {return}
+        const card = el('div', `script-dashboard-card ${id}`)
+        card.append(el('h4', '', label(`card_${id}`)), ...elements)
+        grid.append(card)
+    })
+    if (!grid.childElementCount) {
+        grid.append(el('p', '', label('emptyTab')))
+    }
+    return grid
+}

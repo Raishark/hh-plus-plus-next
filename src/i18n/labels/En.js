@@ -58,7 +58,7 @@ export const common = {
 }
 
 export const config = {
-    dashboard: 'Dashboard with timers and stats',
+    dashboard: 'HH++ window',
     dashboard_notifications: 'Notify when something is ready',
     refresh: 'Home screen refresh',
     villain: 'Fight a villain menu',
@@ -511,6 +511,21 @@ export const improvedWaifu = {
 }
 
 export const dashboard = {
+    tab_home: 'Home',
+    tab_combat: 'Combat',
+    tab_teams: 'Teams',
+    tab_stats: 'Stats',
+    tab_settings: 'Settings',
+    card_next: 'What to do now',
+    next_challenge: 'League fight',
+    next_kiss: 'Season fight',
+    next_fight: 'Villain',
+    next_worship: 'Pantheon',
+    next_drill: 'Penta Drill',
+    nextRival: '{{name}} · {{points}} expected points',
+    available: 'available',
+    nothingToSpend: 'No energy to spend for now.',
+    emptyTab: 'Nothing to show. Use Customise to choose the cards.',
     card_teams: 'Team comparison',
     team: 'Team {{number}}',
     current: 'current',
@@ -539,7 +554,7 @@ export const dashboard = {
     short_worship: 'Pantheon',
     short_drill: 'Penta Drill',
     short_reply: 'Messages',
-    title: 'Dashboard',
+    title: 'HH++',
     customise: 'Customise',
     done: 'Done',
     cards: 'Cards',
@@ -598,6 +613,8 @@ export const dashboard = {
 }
 
 export const configPane = {
+    needsReload: 'Some changes apply when the page is loaded again.',
+    reload: 'Reload now',
     title: 'HH++ settings',
     close: 'Close',
     credits: 'Credits',
@@ -615,7 +632,7 @@ export const configPane = {
 
 // only for the settings whose name doesn't explain what they do
 export const configHelp = {
-    dashboard: 'The ⏱ button: what is ready, what is about to end and who to fight.',
+    dashboard: 'The ⏱ button, on every page. If you turn it off, open these settings from the ++ icon of the home screen.',
     villain: 'Menu on the combat points bar to go to any villain and see its drops.',
     market: 'Value of your inventory and stat points left to buy.',
     marketEquipsFilter: 'Filters your equipment in the market.',

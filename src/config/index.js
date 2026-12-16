@@ -62,6 +62,9 @@ class Config {
         this.groups = []
         this.modules = []
         this.config = {}
+        this.supporters = []
+        // settings whose change needs the page to be loaded again
+        this.pendingReload = new Set()
         this.hasRendered = false
         this.$configButton = null
         this.$configPane = null
@@ -69,9 +72,6 @@ class Config {
         this.colors = colors[Helpers.getGameKey()]
 
         if (Helpers.isCurrentPage('home')) {
-            Supporters.getSupporters().then(supporters => {
-                this.supporters = supporters
-            })
             styles.use()
             Helpers.defer(() => {
                 this.init()
@@ -102,6 +102,13 @@ class Config {
 
         const {module, subKey} = this.getModuleForKey(key)
         if (module) {
+            // only some modules can be changed once they have run; changing it back leaves it as it was
+            const canChange = typeof (subKey ? module.updateSubSetting : module.tearDown) === 'function'
+            if (module.hasRun && !canChange && !this.pendingReload.delete(key)) {
+                this.pendingReload.add(key)
+            }
+            this.$configPane.find('.config-reload').prop('hidden', !this.pendingReload.size)
+
             if (subKey) {
                 if (typeof module.updateSubSetting === 'function') {
                     module.updateSubSetting(subKey, value)
@@ -120,6 +127,10 @@ class Config {
                     }
                     $setting.removeClass('enabled')
                     $subSettings.prop('disabled', true)
+                    // the dashboard was turned off with the settings in it
+                    if (!this.$configPane[0].isConnected) {
+                        this.openConfigPane()
+                    }
                 }
                 this.updateCounts()
             }
@@ -251,6 +262,10 @@ class Config {
                     </div>
                     <div class="credits-panel">${this.buildCreditsPane()}</div>
                 </div>
+            </div>
+            <div class="config-reload" role="status" hidden>
+                <span>${label('needsReload')}</span>
+                <button type="button">${label('reload')}</button>
             </div>`
     }
 
@@ -311,7 +326,10 @@ class Config {
 
     renderConfigPane () {
         this.$configPane = $('<div class="hh-plus-plus-config-panel"></div>').append(this.buildConfigPaneContent())
-        $('#contains_all').append(this.$configPane)
+        Supporters.getSupporters().then(supporters => {
+            this.supporters = supporters
+            this.$configPane.find('.credits-panel').html(this.buildCreditsPane())
+        })
 
         this.setupEvents()
         this.updateCounts()
@@ -327,15 +345,25 @@ class Config {
     }
 
     openConfigPane () {
-        if (this.$configPane && this.$configPane.hasClass('shown')) {
-            return
+        const dashboard = this.modules.find(({configSchema: {baseKey}}) => baseKey === 'dashboard')
+        if (dashboard?.hasRun) {
+            dashboard.openSettings()
+        } else {
+            this.mountSettings(document.getElementById('contains_all'), false)
+            this.configPaneOpen = true
         }
+    }
+
+    /** Shows the settings inside of another window, or as their own one */
+    mountSettings (container, embedded = true) {
         if (!this.$configPane) {
             // rendering lazily here so that all modules should have been registered at this point
+            if (!Helpers.isCurrentPage('home')) {
+                styles.use()
+            }
             this.renderConfigPane()
         }
-        this.$configPane.addClass('shown')
-        this.configPaneOpen = true
+        this.$configPane.addClass('shown').toggleClass('embedded', embedded).appendTo(container)
     }
 
     selectConfigTab (key) {
@@ -381,13 +409,14 @@ class Config {
     setupEvents () {
         this.$configPane.find('.config-tab').on('click', e => this.selectConfigTab($(e.currentTarget).attr('rel')))
         this.$configPane.find('.toggle-credits').on('click', () => this.toggleCredits())
+        this.$configPane.find('.config-reload button').on('click', () => location.reload())
         this.$configPane.find('.close-config-panel').on('click', () => this.closeConfigPane())
         this.$configPane.find('.config-search').on('input', () => {
             this.creditsShown = false
             this.showSettings()
         })
         Object.keys(this.config).forEach(key => {
-            $(`.hh-plus-plus-config-panel input[name=${key}]`).change((e) => {
+            this.$configPane.find(`input[name=${key}]`).change((e) => {
                 this.updateConfig(key, $(e.target).prop('checked'))
             })
         })

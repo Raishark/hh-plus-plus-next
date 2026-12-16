@@ -110,3 +110,12 @@ const MAX_DAYS = 14
 /** Keeps the last value seen each day */
 export const recordDay = (history: HistoryDay[], day: string, points: number): HistoryDay[] =>
     [...history.filter(entry => entry.day !== day), {day, points}].slice(-MAX_DAYS)
+
+const SPENDABLE = ['challenge', 'kiss', 'fight', 'worship', 'drill']
+
+/** Energies that can be spent, the fullest first because it's the next one to be wasted. `done`: the ones with nothing left to do */
+export const nextSteps = (amounts: {type: string, amount: number, max: number}[], done: Record<string, boolean>) =>
+    amounts
+        .filter(({type, amount}) => SPENDABLE.includes(type) && amount > 0 && !done[type])
+        .sort((a, b) => b.amount / b.max - a.amount / a.max)
+        .map(({type, amount, max}) => ({type, amount, full: amount >= max}))

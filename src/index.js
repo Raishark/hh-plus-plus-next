@@ -74,19 +74,21 @@ const runScript = () => {
         config.registerModule(new module())
     })
 
-    config.loadConfig()
-
-    config.runModules()
-
-    Helpers.runDeferred()
-
     // expose config for other scripts to register their own modules
     window.hhPlusPlusConfig = {
         registerGroup: config.registerGroup.bind(config),
         registerModule: config.registerModule.bind(config),
         runModules: config.runModules.bind(config),
         loadConfig: config.loadConfig.bind(config),
+        mountSettings: config.mountSettings.bind(config),
     }
+
+    config.loadConfig()
+
+    config.runModules()
+
+    Helpers.runDeferred()
+
     $(document).trigger('hh++-bdsm:loaded')
 }
 

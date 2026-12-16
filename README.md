@@ -14,7 +14,7 @@ El script no tiene `@updateURL`: se actualiza importando el archivo nuevo. Cuand
 
 ## Panel
 
-El botón ⏱ (abajo a la izquierda) muestra tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
+El botón ⏱ (abajo a la izquierda) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
 - Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego.
 - **Rivales de liga:** ordenados por los puntos esperados del simulador. Se calculan al abrir la liga, con el equipo que llevas en ese momento. Los rivales cuyos potenciadores caducan antes de que acabe la liga van al final, porque conviene esperar.
@@ -46,7 +46,8 @@ Para no importar el script en cada cambio, crea en Tampermonkey un script con lo
 | `src/modules` | Una carpeta por función, con `index` y `styles.lazy.scss`. Se registran en `src/modules/index.js` |
 | `src/common` | Utilidades compartidas: almacenamiento, respuestas AJAX, estilos, tooltips |
 | `src/data`, `src/i18n` | Datos del juego y traducciones |
-| `src/config` | Panel de configuración y arranque de los módulos |
+| `src/config` | Ajustes (pestaña de la ventana) y arranque de los módulos |
+| `src/modules/DashboardModule` | La ventana: `data` lee y guarda, `entries` y `recommendations` calculan, `cards`, `editor` y `ui` dibujan, `index` lo une |
 | `test` | Tests de la lógica y del script compilado sobre una página simulada (jsdom) |
 
 Reglas:
