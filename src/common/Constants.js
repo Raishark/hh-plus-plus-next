@@ -97,6 +97,8 @@ export const lsKeys = {
     LABYRINTH_SPEEDS:           lsKey('LabyrinthSpeeds'),
     LABYRINTH_RELICS:           lsKey('LabyrinthRelics'),
     DASHBOARD:                  lsKey('Dashboard'),
+    TEAM_STATS:                 lsKey('TeamStats'),
+    TEAM_COMPARISON:            lsKey('TeamComparison'),
     LEAGUE_TIPS:                lsKey('LeagueTips'),
     LEAGUE_HISTORY:             lsKey('LeagueHistory'),
 }

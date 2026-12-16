@@ -14,13 +14,14 @@ El script no tiene `@updateURL`: se actualiza importando el archivo nuevo. Cuand
 
 ## Panel
 
-El botón ⏱ (abajo a la izquierda) muestra lo que está listo, lo que está en curso, lo que termina pronto, recomendaciones y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
+El botón ⏱ (abajo a la izquierda) muestra tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
 - Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego.
 - **Rivales de liga:** ordenados por los puntos esperados del simulador. Se calculan al abrir la liga, con el equipo que llevas en ese momento. Los rivales cuyos potenciadores caducan antes de que acabe la liga van al final, porque conviene esperar.
 - **Rivales de temporada:** en la Arena de temporada, los tres rivales ordenados por el mojo esperado. El mejor lleva una ★ en la página.
 - **Villanos:** primero los que tienen premios por tiempo limitado, después la mejor rareza que te falta y la más cercana a completarse. Necesita que hayas abierto el harén.
-- **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión.
+- **Comparador de equipos:** abre tu página de equipos para guardarlos y pulsa *Comparar* en la liga. Simula cada equipo contra los rivales con combates pendientes y suma los puntos esperados. Si mejoras o cambias un equipo, vuelve a abrir esa página.
+- **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión. En la página de equipos incluye el formato de sus datos (nombres de los campos, sin valores).
 - Avisa cuando algo pasa a estar listo y antes de que acabe un evento (1 h) o un potenciador (10 min), siempre con una pestaña del juego abierta.
 
 ## Desarrollo

@@ -69,7 +69,7 @@ export interface VillainTip {
     world: number
     /** it has characters that are only available for a limited time */
     limited: boolean
-    missing: {name?: string, shards: number}[]
+    missing: {id: string, name?: string, rarity?: string, shards: number}[]
 }
 
 /** Limited time drops first, then the best missing rarity, then the one closest to being completed */
@@ -90,7 +90,7 @@ export const rankVillains = (
 
         const missing = [...new Set(missingIds)].map(girlId => {
             const {name, rarity, shards} = girls.get(girlId) ?? {}
-            return {name, shards: shards || 0, rank: RARITIES.indexOf(rarity ?? '')}
+            return {id: girlId, name, rarity, shards: shards || 0, rank: RARITIES.indexOf(rarity ?? '')}
         }).sort((a, b) => b.rank - a.rank || b.shards - a.shards)
 
         return [{id, key, world, limited: limitedMissing.length > 0, missing}]
@@ -98,7 +98,7 @@ export const rankVillains = (
         .sort((a, b) => Number(b.limited) - Number(a.limited)
             || b.missing[0]!.rank - a.missing[0]!.rank
             || b.missing[0]!.shards - a.missing[0]!.shards)
-        .map(tip => ({...tip, missing: tip.missing.map(({name, shards}) => ({name, shards}))}))
+        .map(tip => ({...tip, missing: tip.missing.map(({id, name, rarity, shards}) => ({id, name, rarity, shards}))}))
 
 export interface HistoryDay {
     day: string

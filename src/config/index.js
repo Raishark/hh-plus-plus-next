@@ -37,6 +37,18 @@ const sortSupporters = (a,b) => {
 
 const label = I18n.getModuleLabel.bind(I18n, 'configPane')
 
+// the settings of the core group are too many for a single list. The ones that aren't here go to the general tab
+const CATEGORIES = {
+    general: [],
+    combat: ['villain', 'simFight', 'league', 'leagueQuickNav', 'seasonStats', 'battleEndstate', 'champions', 'labyrinth', 'raid', 'villainBreadcrumbs', 'teamsFilter'],
+    harem: ['harem', 'haremTeamsFilter', 'upgradeInfo', 'upgradeQuickNav', 'rewardShards', 'blessingSpreadsheetLink', 'gemStock'],
+    shop: ['market', 'marketEquipsFilter', 'disableDragDrop', 'pachinkoNames', 'overridePachinkoConfirm'],
+    home: ['homeScreen', 'homeScreenIcons', 'homeScreenOrder', 'homeScreenOldish', 'improvedWaifu', 'eventEndIndicators', 'refresh'],
+    activities: ['popSort', 'sortDailyMissions', 'contestSummary', 'hideClaimedRewards', 'staticBackground', 'sidequestCompletionMarkers'],
+}
+const getTab = ({group, configSchema: {baseKey}}) =>
+    group === 'core' ? Object.keys(CATEGORIES).find(key => CATEGORIES[key].includes(baseKey)) || 'general' : group
+
 const getHelp = (group, baseKey) => {
     const help = group === 'core' ? I18n.getModuleLabel('configHelp', baseKey) : baseKey
     return help === baseKey ? '' : `<p class="setting-help">${help}</p>`
@@ -109,6 +121,7 @@ class Config {
                     $setting.removeClass('enabled')
                     $subSettings.prop('disabled', true)
                 }
+                this.updateCounts()
             }
         }
     }
@@ -215,44 +228,55 @@ class Config {
     }
 
     buildConfigPaneContent () {
-        return $(`
+        const tabs = [
+            ...Object.keys(CATEGORIES).map(key => ({key, name: label(key)})),
+            ...this.groups.filter(({key}) => key !== 'core').map(({key, name}) => ({key, name: key === 'st' ? label('st') : name}))
+        ]
+
+        return `
             <div class="config-header">
-                ${this.groups.map(({key, name}) => `<button type="button" class="config-tab" rel="${key}">${name}</button>`).join('')}
+                <h3>${label('title')}</h3>
                 <input type="search" class="config-search" placeholder="${label('search')}" aria-label="${label('search')}" />
+                <button type="button" class="toggle-credits">${label('credits')}</button>
+                <button type="button" class="close-config-panel" aria-label="${label('close')}">×</button>
             </div>
-            <p class="no-results" role="status"></p>
-            ${this.groups.map(({key: groupKey}) => `
-            <div class="group-panel" rel="${groupKey}">
-                <div class="panel-contents hh-scroll">
-                    ${this.modules.filter(({group}) => group === groupKey).map(({configSchema}) => {
-        const baseKey = this.getConfigKey(groupKey, configSchema.baseKey)
-        const baseVal = this.config[baseKey]
-        return `
-                <div class="config-setting ${baseVal ? 'enabled' : ''} ${configSchema.subSettings ? 'has-subsettings' : ''}" rel="${baseKey}">
-                    <label class="base-setting">
-                        <span>${configSchema.label}</span>
-                        <input type="checkbox" name="${baseKey}" ${baseVal ? 'checked="checked"' : ''} />
-                    </label>
-                    ${getHelp(groupKey, configSchema.baseKey)}
-                    ${configSchema.subSettings ? `
-                    <div class="sub-settings">
-                        ${configSchema.subSettings.map(subSetting => {
-        const subKey = this.getConfigKey(groupKey, configSchema.baseKey, subSetting.key)
-        const subVal = this.config[subKey]
-        return `
-                        <label>
-                            <input type="checkbox" name="${subKey}" ${subVal ? 'checked="checked"' : ''} ${baseVal ? '' : 'disabled="disabled"'} />
-                            <span>${subSetting.label}</span>
-                        </label>`
-    }).join('')}
-                    </div>` : ''}
-                </div>`
-    }).join('')}
+            <div class="config-body">
+                <div class="config-tabs">
+                    ${tabs.map(({key, name}) => `<button type="button" class="config-tab" rel="${key}"><span>${name}</span><small></small></button>`).join('')}
+                </div>
+                <div class="config-content">
+                    <p class="no-results" role="status"></p>
+                    <div class="config-list">
+                        ${this.modules.map(module => this.buildSetting(module)).join('')}
+                    </div>
+                    <div class="credits-panel">${this.buildCreditsPane()}</div>
                 </div>
             </div>`
-    ).join('')}
-            <div class="credits-panel">${this.buildCreditsPane()}</div>`
-        )
+    }
+
+    buildSetting (module) {
+        const {group, configSchema} = module
+        const baseKey = this.getConfigKey(group, configSchema.baseKey)
+        const baseVal = this.config[baseKey]
+        return `
+            <div class="config-setting ${baseVal ? 'enabled' : ''}" rel="${baseKey}" data-tab="${getTab(module)}">
+                <label class="base-setting">
+                    <span>${configSchema.label}</span>
+                    <input type="checkbox" name="${baseKey}" ${baseVal ? 'checked="checked"' : ''} />
+                </label>
+                ${getHelp(group, configSchema.baseKey)}
+                ${configSchema.subSettings ? `
+                <div class="sub-settings">
+                    ${configSchema.subSettings.map(subSetting => {
+        const subKey = this.getConfigKey(group, configSchema.baseKey, subSetting.key)
+        return `
+                    <label>
+                        <span>${subSetting.label}</span>
+                        <input type="checkbox" name="${subKey}" ${this.config[subKey] ? 'checked="checked"' : ''} ${baseVal ? '' : 'disabled="disabled"'} />
+                    </label>`
+    }).join('')}
+                </div>` : ''}
+            </div>`
     }
 
     buildCreditsPane () {
@@ -286,19 +310,12 @@ class Config {
     }
 
     renderConfigPane () {
-        const $creditsButton = $('<span class="blue_circular_btn toggle-credits"><span class="info_icn"></span></span>')
-        $creditsButton.click(this.toggleCredits.bind(this))
-        const $closePaneButton = $('<span class="close-config-panel" />')
-        $closePaneButton.click(this.closeConfigPane.bind(this))
-
-        this.$configPane = $('<div class="hh-plus-plus-config-panel"></div>')
-            .append(this.buildConfigPaneContent())
-            .prepend($closePaneButton)
-            .prepend($creditsButton)
+        this.$configPane = $('<div class="hh-plus-plus-config-panel"></div>').append(this.buildConfigPaneContent())
         $('#contains_all').append(this.$configPane)
 
         this.setupEvents()
-        this.selectConfigTab(this.groups[0].key)
+        this.updateCounts()
+        this.selectConfigTab('general')
     }
 
     closeConfigPane () {
@@ -321,67 +338,54 @@ class Config {
         this.configPaneOpen = true
     }
 
-    selectConfigTab(key) {
+    selectConfigTab (key) {
         this.currentKey = key
-        $('.hh-plus-plus-config-panel .credits-panel').removeClass('shown')
-        $('.hh-plus-plus-config-panel .config-tab').removeClass('selected')
-        $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).addClass('selected')
-        $('.hh-plus-plus-config-panel .group-panel').removeClass('shown')
-        $(`.hh-plus-plus-config-panel .group-panel[rel=${key}]`).addClass('shown')
         this.creditsShown = false
+        this.$configPane.find('.config-search').val('')
+        this.showSettings()
     }
 
-    search (text) {
-        const words = searchable(text).split(/\s+/).filter(Boolean)
-        this.creditsShown = false
-        this.$configPane.find('.credits-panel').removeClass('shown')
-        this.$configPane.toggleClass('searching', words.length > 0)
+    toggleCredits () {
+        this.creditsShown = !this.creditsShown
+        this.$configPane.find('.config-search').val('')
+        this.showSettings()
+    }
+
+    /** The credits, the results of the search in every tab, or the current tab */
+    showSettings () {
+        const words = searchable(this.$configPane.find('.config-search').val()).split(/\s+/).filter(Boolean)
 
         let results = 0
         this.$configPane.find('.config-setting').each((i, setting) => {
             const content = searchable(setting.textContent)
-            const matches = words.every(word => content.includes(word))
+            const matches = !this.creditsShown && (words.length ? words.every(word => content.includes(word)) : setting.dataset.tab === this.currentKey)
             setting.hidden = !matches
             results += matches
         })
-        this.$configPane.find('.no-results').text(results ? '' : label('noResults'))
-        if (!words.length) {
-            this.selectConfigTab(this.currentKey)
-        }
+        this.$configPane.find('.no-results').text(results || this.creditsShown ? '' : label('noResults'))
+        this.$configPane.find('.credits-panel').toggleClass('shown', this.creditsShown)
+        this.$configPane.find('.toggle-credits').toggleClass('selected', this.creditsShown)
+        this.$configPane.find('.config-tab').each((i, tab) => {
+            $(tab).toggleClass('selected', !this.creditsShown && !words.length && $(tab).attr('rel') === this.currentKey)
+        })
+        this.$configPane.find('.config-content').scrollTop(0)
     }
 
-    clearSearch () {
-        const $search = this.$configPane.find('.config-search')
-        if ($search.val()) {
-            $search.val('')
-            this.search('')
-        }
-    }
-
-    toggleCredits() {
-        this.clearSearch()
-        if (this.creditsShown) {
-            const key = this.currentKey
-            $('.hh-plus-plus-config-panel .credits-panel').removeClass('shown')
-            $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).addClass('selected')
-            $(`.hh-plus-plus-config-panel .group-panel[rel=${key}]`).addClass('shown')
-            this.creditsShown = false
-        } else {
-            $('.hh-plus-plus-config-panel .credits-panel').addClass('shown')
-            $('.hh-plus-plus-config-panel .config-tab').removeClass('selected')
-            $('.hh-plus-plus-config-panel .group-panel').removeClass('shown')
-            this.creditsShown = true
-        }
+    updateCounts () {
+        this.$configPane.find('.config-tab').each((i, tab) => {
+            const $settings = this.$configPane.find('.config-setting').filter((i, setting) => setting.dataset.tab === $(tab).attr('rel'))
+            $(tab).find('small').text(label('enabled', {count: $settings.filter('.enabled').length, total: $settings.length}))
+        })
     }
 
     setupEvents () {
-        this.groups.forEach(({key}) => {
-            $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).click(() => {
-                this.clearSearch()
-                this.selectConfigTab(key)
-            })
+        this.$configPane.find('.config-tab').on('click', e => this.selectConfigTab($(e.currentTarget).attr('rel')))
+        this.$configPane.find('.toggle-credits').on('click', () => this.toggleCredits())
+        this.$configPane.find('.close-config-panel').on('click', () => this.closeConfigPane())
+        this.$configPane.find('.config-search').on('input', () => {
+            this.creditsShown = false
+            this.showSettings()
         })
-        this.$configPane.find('.config-search').on('input', e => this.search(e.target.value))
         Object.keys(this.config).forEach(key => {
             $(`.hh-plus-plus-config-panel input[name=${key}]`).change((e) => {
                 this.updateConfig(key, $(e.target).prop('checked'))
@@ -393,9 +397,6 @@ class Config {
         Sheet.registerVar('config-button-icon', `url(${this.gameIcon})`)
         Sheet.registerVar('config-panel-background', this.colors.panelBackground)
         Sheet.registerVar('config-border-image-source', this.colors.panelBorderGradient)
-        Sheet.registerVar('config-panel-box-shadow', this.colors.panelInset)
-        Sheet.registerVar('cross-icon', `url('${Helpers.getCDNHost()}/clubs/ic_xCross.png')`)
-        Sheet.registerVar('config-setting-background', this.colors.homeDark)
         Sheet.registerVar('config-setting-border', this.colors.homeBorder)
     }
 }

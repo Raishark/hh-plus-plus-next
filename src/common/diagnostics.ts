@@ -12,6 +12,19 @@ export const reportError = (context: string, error: unknown) => {
     }
 }
 
+/** Names and types of the fields, without their values. Only the first item of lists and of objects indexed by number */
+export const describeShape = (value: unknown, depth = 5): unknown => {
+    if (value === null || typeof value !== 'object') {
+        return typeof value === 'string' && value !== '' && !Number.isNaN(Number(value)) ? 'numeric string' : value === null ? 'null' : typeof value
+    }
+    if (!depth) {return '…'}
+    if (Array.isArray(value)) {return value.length ? [describeShape(value[0], depth - 1), value.length] : []}
+
+    const entries = Object.entries(value)
+    const indexed = entries.length > 0 && entries.every(([key]) => /^\d+$/.test(key))
+    return Object.fromEntries((indexed ? entries.slice(0, 1) : entries).map(([key, child]) => [indexed ? 'N' : key, describeShape(child, depth - 1)]))
+}
+
 /** What's needed to find problems, without names, IDs, stored values nor the session */
 export const buildDiagnostic = (details: Record<string, unknown>) => JSON.stringify({
     version: typeof GM_info === 'undefined' ? '?' : GM_info.script.version,

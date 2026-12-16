@@ -9,13 +9,10 @@ import League from './League'
 import Simulator from './Simulator'
 import Season from './Season'
 import BDSMPvE from './BDSMPvE'
-import SimHelpers from './SimHelpers'
+import SimHelpers, { yieldToPage } from './SimHelpers'
 import { lsKeys } from '../../common/Constants'
 
 const MODULE_KEY = 'simFight'
-
-// lets the page draw and respond; scheduler.yield isn't slowed down on background tabs
-const yieldToPage = () => window.scheduler?.yield ? window.scheduler.yield() : new Promise(resolve => setTimeout(resolve))
 
 class BattleSimulatorModule extends CoreModule {
     constructor () {

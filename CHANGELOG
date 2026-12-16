@@ -1,3 +1,5 @@
+2.4.0: Team comparison: expected league points of each saved team in the fights left.
+2.3.0: New design for the dashboard, alerts and settings: energy gauges, win chance and shard meters, portraits, and settings by category. The diagnostic describes the team data when used on the teams page.
 2.2.1: The league page no longer freezes while the opponents are simulated, and battle sims are about 5 times faster with the same results.
 2.2.0: Adding season opponents to the recommendations, and marking the best one on the season arena.
 2.1.2: The dashboard says when the love raids are missing from the villain recommendations.

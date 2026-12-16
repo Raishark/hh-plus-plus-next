@@ -1,6 +1,6 @@
 {
   "name": "hh-plus-plus-next",
-  "version": "2.2.1",
+  "version": "2.4.0",
   "description": "Independent, modernised version of HH++: information, simulators and quality of life tools for HHCore-based games.",
   "private": true,
   "type": "commonjs",

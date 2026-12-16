@@ -1,5 +1,6 @@
 @use "../common/constants.scss" as *;
 @use "../common/mixins.scss" as *;
+@use "../common/theme.scss" as *;
 
 .hh-plus-plus-config-button {
     position: absolute;
@@ -20,31 +21,30 @@
 }
 
 .hh-plus-plus-config-panel {
+    @include frame(18px);
+
     color-scheme: dark;
     display: none;
     flex-direction: column;
-    height: 470px;
-    width: 900px;
     box-sizing: border-box;
+    width: 940px;
+    height: 486px;
     position: absolute;
-    top: 70px;
-    // (1026 - 900) / 2 = 63
-    right: 63px;
+    top: 64px;
+    // (1026 - 940) / 2 = 43
+    right: 43px;
     z-index: 100;
-    border-style: solid;
-    border-image-slice: 1;
-    border-width: 4px;
-    background: var(--config-panel-background);
-    border-image-source: var(--config-border-image-source);
-    box-shadow: var(--config-panel-box-shadow);
-    font-family: system-ui, sans-serif;
+    color: $ink;
+    font: 14px/1.4 $body;
+    text-align: left;
+    text-shadow: none;
 
     &.shown {
         display: flex;
     }
 
     :focus-visible {
-        outline: 2px solid #ffcf70;
+        outline: 2px solid $accent;
         outline-offset: 2px;
     }
 
@@ -52,111 +52,130 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        // the credits and close buttons are on the right
-        padding: 10px 110px 10px 12px;
+        padding: 12px 16px;
+
+        h3 {
+            flex: 1;
+            margin: 0;
+            font: 400 21px/1.1 $heading;
+        }
     }
 
-    .config-tab,
     .config-search {
         box-sizing: border-box;
-        height: 34px;
+        width: 250px;
+        height: 32px;
         margin: 0;
         padding: 0 14px;
-        border: 1px solid rgb(255 255 255 / 25%);
-        border-radius: 8px;
-        background: rgb(0 0 0 / 35%);
+        border: 1px solid $line;
+        border-radius: 16px;
+        background: rgb(0 0 0 / 45%);
         box-shadow: none;
-        color: #fff;
-        font: 14px system-ui, sans-serif;
-        text-shadow: none;
+        color: $ink;
+        font: 14px $body;
+
+        &::placeholder {
+            color: $muted;
+        }
+    }
+
+    .toggle-credits,
+    .close-config-panel {
+        @include button;
+
+        &.selected {
+            border-color: $accent;
+        }
+    }
+
+    .close-config-panel {
+        width: 32px;
+        padding: 0;
+        font-size: 18px;
+    }
+
+    .config-body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .config-tabs {
+        @include scrollbar;
+
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 4px;
+        width: 206px;
+        padding: 2px 8px 12px 14px;
+        overflow-y: auto;
     }
 
     .config-tab {
+        flex: none;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        box-shadow: none;
+        color: $ink;
+        font: 600 14px/1.25 $body;
+        text-align: left;
+        text-shadow: none;
         cursor: pointer;
-        white-space: nowrap;
+
+        small {
+            display: block;
+            color: $muted;
+            font-size: 11px;
+            font-weight: 400;
+        }
 
         &:hover {
-            background: rgb(255 255 255 / 12%);
+            background: rgb(255 255 255 / 10%);
         }
 
         &.selected {
-            border-color: #ffcf70;
-            font-weight: 700;
+            background: $accent;
+            color: $on-accent;
+
+            small {
+                color: $on-accent;
+            }
         }
     }
 
-    .config-search {
+    .config-content {
+        @include scrollbar;
+
         flex: 1;
         min-width: 0;
-
-        &::placeholder {
-            color: #cfc6d6;
-        }
-    }
-
-    &.searching .config-tab.selected {
-        border-color: rgb(255 255 255 / 25%);
-        font-weight: 400;
+        padding: 2px 16px 14px 8px;
+        overflow-y: auto;
     }
 
     .no-results {
         margin: 0;
-        padding: 0 14px;
-        font-size: 14px;
+        color: $muted;
     }
 
-    .group-panel,
-    .credits-panel {
-        display: none;
-        min-height: 0;
-
-        &.shown {
-            display: block;
-            flex: 1;
-        }
-    }
-
-    .panel-contents {
-        box-sizing: border-box;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        align-content: start;
-        align-items: start;
-        max-height: 100%;
-        overflow-y: auto;
-        padding: 2px 12px 12px;
-        gap: 10px;
-    }
-
-    // results of every group one after the other, with a single scroll
-    &.searching {
-        overflow-y: auto;
-
-        .group-panel {
-            display: block;
-            flex: none;
-        }
-
-        .panel-contents {
-            max-height: none;
-            padding-bottom: 8px;
-        }
+    // two columns without gaps between settings of different height
+    .config-list {
+        columns: 2;
+        column-gap: 10px;
     }
 
     .config-setting {
-        padding: 10px 12px;
-        border: 1px solid rgb(255 255 255 / 18%);
-        border-radius: 10px;
-        background: rgb(0 0 0 / 45%);
-        color: #f4f1f6;
-        font-size: 14px;
-        line-height: 1.35;
-        text-align: left;
-        text-shadow: none;
-
-        &.enabled {
-            border-color: var(--config-setting-border);
-        }
+        break-inside: avoid;
+        margin: 0 0 10px;
+        padding: 11px 13px;
+        border: 1px solid $line;
+        border-radius: 12px;
+        background: $card;
 
         &[hidden] {
             display: none;
@@ -165,7 +184,7 @@
         label {
             display: flex;
             align-items: flex-start;
-            gap: 10px;
+            gap: 12px;
             cursor: pointer;
 
             span {
@@ -173,74 +192,39 @@
             }
         }
 
-        // switch
+        &:not(.enabled) .base-setting span {
+            color: $muted;
+        }
+
         input[type="checkbox"] {
-            appearance: none;
-            flex: none;
-            position: relative;
-            width: 32px;
-            height: 18px;
-            margin: 0;
-            border: 1px solid #a99fb3;
-            border-radius: 9px;
-            background: #3b3246;
-            box-shadow: none;
-            cursor: pointer;
-
-            &::before {
-                content: "";
-                position: absolute;
-                top: 2px;
-                left: 2px;
-                width: 12px;
-                height: 12px;
-                border-radius: 50%;
-                background: #cfc6d6;
-                transform: none;
-            }
-
-            &::after {
-                content: none;
-            }
-
-            &:checked {
-                border-color: #ffcf70;
-                background: #ffcf70;
-            }
-
-            &:checked::before {
-                left: 16px;
-                background: #1d1823;
-            }
-
-            &:disabled {
-                opacity: 0.45;
-                cursor: not-allowed;
-            }
+            @include switch;
         }
     }
 
+    .base-setting {
+        font-weight: 600;
+    }
+
     .setting-help {
-        margin: 6px 0 0;
-        color: #cfc6d6;
+        margin: 5px 46px 0 0;
+        color: $muted;
         font-size: 12px;
     }
 
     .sub-settings {
         display: grid;
-        gap: 6px;
-        margin-top: 8px;
-        padding-top: 8px;
-        border-top: 1px solid rgb(255 255 255 / 15%);
-        font-size: 12px;
+        gap: 8px;
+        margin-top: 9px;
+        padding-top: 9px;
+        border-top: 1px solid $line;
+        font-size: 13px;
     }
 
     .credits-panel {
-        .credits-contents {
-            height: 100%;
-            padding-left: 2rem;
-            padding-right: 2rem;
-            padding-bottom: 2rem;
+        display: none;
+
+        &.shown {
+            display: block;
         }
 
         .changelog {
@@ -249,7 +233,7 @@
         }
 
         h2 {
-            font-size: 24px;
+            font: 400 20px $heading;
         }
 
         h3 {
@@ -276,24 +260,6 @@
             height: 21px;
         }
     }
-
-    .toggle-credits {
-        position: absolute;
-        top: 6px;
-        right: 56px;
-    }
-}
-
-.close-config-panel {
-    position: absolute;
-    display: block;
-    background-size: cover;
-    background-image: var(--cross-icon);
-    height: 37px;
-    width: 41px;
-    top: 6px;
-    right: 6px;
-    cursor: pointer;
 }
 
 @media #{$mediaDesktop} {

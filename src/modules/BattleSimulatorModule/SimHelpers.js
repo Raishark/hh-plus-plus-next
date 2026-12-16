@@ -1,5 +1,8 @@
 import Helpers from '../../common/Helpers'
 
+// lets the page draw and respond; scheduler.yield isn't slowed down on background tabs
+export const yieldToPage = () => window.scheduler?.yield ? window.scheduler.yield() : new Promise(resolve => setTimeout(resolve))
+
 /**
  * ELEMENTS ASSUMPTIONS
  *

@@ -25,16 +25,23 @@ test('every module is registered, configurable and the config pane opens', async
     assert.equal(window.$('.hh-plus-plus-config-panel input[type=checkbox]').length, 88)
 
     const visible = () => window.$('.config-setting').filter((i, setting) => !setting.hidden).length
-    const total = visible()
+    const onTab = visible()
+    assert.ok(onTab > 0 && onTab < 20, 'only the first tab')
     const search = text => window.$('.config-search').val(text).trigger('input')
     search('VILLAIN')
-    assert.ok(visible() > 0 && visible() < total)
+    assert.ok(visible() > 0 && visible() < 10)
     search('no such setting')
     assert.equal(visible(), 0)
     assert.match(window.$('.no-results').text(), /No settings/)
     window.$('.config-tab[rel=st]').trigger('click')
-    assert.equal(visible(), total)
-    assert.ok(window.$('.group-panel[rel=st]').hasClass('shown'))
+    assert.equal(visible(), window.$('.config-setting[data-tab=st]').length)
+    assert.equal(window.$('.config-tab.selected').attr('rel'), 'st')
+    assert.equal(window.$('.config-search').val(), '')
+    window.$('.toggle-credits').trigger('click')
+    assert.equal(visible(), 0)
+    assert.ok(window.$('.credits-panel').hasClass('shown'))
+    const tabs = window.$('.config-tab').toArray().map(tab => tab.getAttribute('rel'))
+    assert.ok(window.$('.config-setting').toArray().every(({dataset}) => tabs.includes(dataset.tab)), 'every setting is on a tab')
 })
 
 test('the dashboard shows tracked times, remembers being open and can be disabled', async t => {
@@ -88,26 +95,34 @@ test('league recommendations, customisation and diagnostic', async t => {
     window.opponents_list = [row(1, 'Me', false, 0), row(22, '<b>Rival</b>', [null, null, null], 24.14)]
     $(window.document).trigger('league:sim-done')
     assert.doesNotMatch(text(), /Open the Love Raids/)
-    assert.match(text(), /<b>Rival<\/b>98% win · 3 left24\.1 pts/)
+    assert.match(text(), /<b>Rival<\/b>98% win · 3 left24\.1points/)
     assert.equal(JSON.parse(window.localStorage.HHPlusPlusLeagueHistory).at(-1).points, 500)
     assert.equal($('.script-dashboard-chart button').length, 2)
 
     const cards = () => Array.from($('.script-dashboard-card h4'), ({textContent}) => textContent)
     const customise = () => $('.script-dashboard-header button').first().trigger('click')
-    assert.equal(cards()[0], 'Recommended')
+    assert.equal(cards()[0], 'Energies')
     customise()
-    $('[data-card=ready] button').first().trigger('click')
+    $('[data-card=league] button').first().trigger('click')
     $('[data-card=stats] input').prop('checked', false)[0].dispatchEvent(new window.Event('change'))
     customise()
-    assert.deepEqual(cards(), ['Ready now', 'Recommended', 'In progress', 'Ending'])
+    assert.deepEqual(cards(), ['Energies', 'League: best opponents', 'Team comparison', 'Villains with missing drops', 'Ready now', 'In progress', 'Ending'])
 
+    window.teams_data = {0: {id_team: '77', caracs: {damage: 5}, girls_ids: ['123', '456'], name: 'Secret'}, 1: {}}
     window.document.elementsFromPoint = () => [] // not in jsdom
+    const theme = types => types.map(type => ({type}))
+    const synergies = [{element: {type: 'sun'}, bonus_multiplier: 0.2}]
+    window.localStorage.HHPlusPlusPlayerData = JSON.stringify({team: {theme_elements: theme(['nature']), synergies}})
+    Object.assign(window.opponents_list[1].player, {damage: 110, defense: 80, total_ego: 10, team: {theme_elements: theme(['fire']), synergies, caracs: {damage: 100, defense: 100}}})
     $('.script-dashboard-footer button').last().trigger('click')
     const diagnostic = $('.script-dashboard-panel textarea').val()
+    const {dominating, attackRatios, defenceRatios} = JSON.parse(diagnostic).comparison
+    assert.deepEqual({dominating, attackRatios, defenceRatios}, {dominating: 1, attackRatios: [1], defenceRatios: [1]})
     assert.equal(JSON.parse(diagnostic).leagueTips.length, 1)
-    assert.doesNotMatch(diagnostic, /Rival|22/)
+    assert.doesNotMatch(diagnostic, /Rival|22|77|123|Secret/)
+    assert.deepEqual(JSON.parse(diagnostic).teams, {N: {id_team: 'numeric string', caracs: {damage: 'number'}, girls_ids: ['numeric string', 2], name: 'string'}})
     customise()
-    assert.equal(cards().length, 4)
+    assert.equal(cards().length, 7)
 })
 
 test('season recommendations appear only on the season arena', async t => {
@@ -117,7 +132,7 @@ test('season recommendations appear only on the season arena', async t => {
         window.opponents = [{player: {nickname: 'Rival'}, expected: 12.34, sim: {win: 0.8}}]
         await ready(window)
         window.$(window.document).trigger('season:sim-done')
-        assert.equal(/Rival80% win12\.3 mojo/.test(window.$('.script-dashboard-panel').text()), expected)
+        assert.equal(/Rival80% win12\.3mojo/.test(window.$('.script-dashboard-panel').text()), expected)
     }
 })
 

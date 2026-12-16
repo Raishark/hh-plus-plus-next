@@ -93,6 +93,38 @@ test('league and season scale each defence with the skills of its owner', async 
     }
 })
 
+test('teams are compared against the opponents as they would be for each team', async t => {
+    const {window, exports: {extractTeams, adjustRival, compareTeams}} = loadSource('export * from "./modules/BattleSimulatorModule/compareTeams"')
+    t.after(() => window.close())
+    const build = (id, theme, damage, sun = 0, skill = {skill: {percentage_value: 1}}) => ({
+        id_team: id, slot_index: -id, name: 'unneeded',
+        caracs: {chance: 10, damage, defense: 50, ego: 1000},
+        theme_elements: theme.map(type => ({type})),
+        synergies: ['fire', 'stone', 'water', 'sun'].map(type => ({element: {type}, bonus_multiplier: type === 'sun' ? sun : 0, team_bonus_per_girl: 0, team_girls_count: 1})),
+        girls: [{skills: {9: skill, 1: {}}, ico: 'a.png'}, {ico: 'b.png'}]
+    })
+    const teams = extractTeams({a: build(1, ['water'], 300), b: build(2, ['nature'], 300, 0.2), c: build(3, ['water'], 400), empty: {id_team: null}})
+    assert.deepEqual(plain(teams.map(({id_team}) => id_team)), [3, 2, 1], 'ordered by slot')
+    assert.deepEqual(plain(teams[0].girls), [{skills: {9: {skill: {percentage_value: 1}}}, ico: 'a.png'}, {skills: {}}])
+    assert.throws(() => extractTeams({a: build(1, [], 1, 0, {value: 5})}), /unknown format/)
+
+    // fire beats nature: against the current team (2) the opponent is shown with +10% attack and ego, and 20% less defence
+    const player = {chance: 10, damage: 330, defense: 80, total_ego: 1100, team: build(9, ['fire'], 300)}
+    const [, current, weak] = teams
+    const {damage, defense, total_ego} = adjustRival(player, current, weak)
+    assert.deepEqual([damage, defense, total_ego], [300, 100, 1000])
+    assert.equal(adjustRival(player, current, current).damage, 330)
+
+    const progress = []
+    const {points, fights} = await compareTeams(teams, {team: current}, [{player, remaining: 2}], (done, total) => progress.push([done, total]))
+    assert.equal(fights, 2)
+    assert.ok(points[0] > points[2] && points.every(value => value > 6 && value <= 50), String(points))
+    assert.deepEqual(progress.at(-1), [3, 3])
+
+    const broken = await compareTeams(teams, {team: current}, [{player: {...player, total_ego: NaN}, remaining: 2}], () => {})
+    assert.ok(broken.fights === 0 || broken.points.every(Number.isFinite))
+})
+
 test('a failing or invalid response does not affect the other handlers', t => {
     const {window, exports: {Helpers}} = loadSource('export {default as Helpers} from "./common/Helpers"')
     t.after(() => window.close())
@@ -162,7 +194,7 @@ test('villains are ranked by limited drops, rarity and progress', t => {
     assert.deepEqual(rank([]).map(({key}) => key), ['c', 'b', 'a'])
     assert.deepEqual(rank([])[1].missing.map(({name}) => name), ['Three', 'Two'])
     const [first] = rank([{troll: '1', id: '8'}, {troll: '3', id: '5'}])
-    assert.deepEqual(first, {id: '1', key: 'a', world: 2, limited: true, missing: [{name: 'Eight', shards: 5}]})
+    assert.deepEqual(first, {id: '1', key: 'a', world: 2, limited: true, missing: [{id: '8', name: 'Eight', rarity: 'rare', shards: 5}]})
 
     const history = plain(recordDay([{day: '1', points: 1}, {day: '2', points: 2}], '2', 5))
     assert.deepEqual(history, [{day: '1', points: 1}, {day: '2', points: 5}])

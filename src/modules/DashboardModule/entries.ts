@@ -23,7 +23,7 @@ type Read = (key: string) => any
 const HOUR = 60 * 60
 const MAX_ALERT_DELAY = 10 * 60
 
-const ENERGY_LINKS: Record<string, string> = {
+export const ENERGY_LINKS: Record<string, string> = {
     kiss: '/season-arena.html',
     challenge: '/leagues.html',
     worship: '/pantheon.html',

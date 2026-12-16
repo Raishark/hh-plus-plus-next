@@ -1,0 +1,103 @@
+// Look shared by the dashboard and the settings. The colours of each game come from CSS variables (see Constants.js)
+$ink: #fff6ea;
+$muted: #dcc3c9;
+$line: rgb(255 255 255 / 13%);
+$card: rgb(0 0 0 / 36%);
+$accent: var(--config-setting-border, #ffb827);
+$on-accent: #2a0d14;
+$good: #7fe0a0;
+$close: #ffc75a;
+$bad: #ff9488;
+$heading: "Carter One", "Alegreya Sans", system-ui, sans-serif;
+$body: system-ui, sans-serif;
+
+// rounded gradient border, with the game's background darkened so that every text can be read
+@mixin frame($radius) {
+    border: 2px solid transparent;
+    border-radius: $radius;
+    background:
+        linear-gradient(rgb(18 6 12 / 58%), rgb(18 6 12 / 58%)) padding-box,
+        var(--config-panel-background, #2c1e1c) padding-box,
+        var(--config-border-image-source, linear-gradient(#ffa23e, #c41b53)) border-box;
+    box-shadow: 0 10px 34px rgb(0 0 0 / 60%);
+}
+
+@mixin button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-height: 30px;
+    margin: 0;
+    padding: 4px 12px;
+    border: 1px solid $line;
+    border-radius: 15px;
+    background: rgb(255 255 255 / 9%);
+    box-shadow: none;
+    color: $ink;
+    font: 600 13px $body;
+    text-shadow: none;
+    cursor: pointer;
+
+    &:hover:enabled {
+        border-color: $accent;
+        background: rgb(255 255 255 / 16%);
+    }
+
+    &:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+}
+
+@mixin switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 34px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid #b39aa1;
+    border-radius: 10px;
+    background: rgb(0 0 0 / 45%);
+    box-shadow: none;
+    cursor: pointer;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: $muted;
+        transform: none;
+        transition: left 0.12s;
+    }
+
+    &::after {
+        content: none;
+    }
+
+    &:checked {
+        border-color: $accent;
+        background: $accent;
+    }
+
+    &:checked::before {
+        left: 17px;
+        background: $on-accent;
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+@mixin scrollbar {
+    scrollbar-color: rgb(255 255 255 / 35%) transparent;
+    scrollbar-width: thin;
+}

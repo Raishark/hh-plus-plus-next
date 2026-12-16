@@ -1,5 +1,8 @@
+import { lsKeys } from '../common/Constants'
+import { reportError } from '../common/diagnostics'
 import Helpers from '../common/Helpers'
 import { RARITIES } from '../data/Rarities'
+import { extractTeams } from '../modules/BattleSimulatorModule/compareTeams'
 
 const ID_FROM_URL_REGEX = /(?<id>[0-9]+)\/ico(?<level>[0-9])(-[0-9]+x)?\.[a-z]+(\?v=[0-9]+)?$/i
 const ELEMENT_FROM_URL_REGEX = /(?<element>[A-Z][a-z]+)\.[a-z]+(\?v=[0-9]+)?$/i
@@ -28,6 +31,12 @@ class TeamsCollector {
         if (Helpers.isCurrentPage('teams')) {
             Helpers.defer(() => {
                 const {teams_data} = window
+                try {
+                    Helpers.lsSet(lsKeys.TEAM_STATS, {updatedAt: window.server_now_ts, teams: extractTeams(teams_data)})
+                } catch (e) {
+                    reportError('team stats', e)
+                }
+
                 const team_list = Object.keys(teams_data).map((key) => teams_data[key])
                 const teamsDict = {}
                 const teamIds = []
