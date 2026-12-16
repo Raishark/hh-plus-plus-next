@@ -167,3 +167,23 @@ test('villains are ranked by limited drops, rarity and progress', t => {
     const history = plain(recordDay([{day: '1', points: 1}, {day: '2', points: 2}], '2', 5))
     assert.deepEqual(history, [{day: '1', points: 1}, {day: '2', points: 5}])
 })
+
+test('the season opponent with most expected mojo is marked', t => {
+    const {window, exports: {Season, rankSeasonOpponents}} = loadSource(`
+        export {default as Season} from "./modules/BattleSimulatorModule/Season"
+        export {rankSeasonOpponents} from "./modules/DashboardModule/recommendations"`)
+    t.after(() => window.close())
+    const container = i => `<div class="season_arena_opponent_container opponent-${i}"><div class="average-lvl"></div></div>`
+    window.$('body').append(`<div id="season-arena"><div class="opponents_arena">${[0, 1, 2].map(container).join('')}</div></div>`)
+    const opponent = (nickname, mojo) => ({player: {nickname}, rewards: {rewards: [{type: 'victory_points', value: String(mojo)}]}})
+    Object.assign(window, {hero_data: {current_season_mojo: 8000}, opponents: [opponent('a', 10), opponent('b', 30), opponent('c', 35)]})
+
+    const wins = [1, 0.9, 0.1]
+    wins.forEach((win, i) => new Season(i + 1).display({win, scoreClass: ''}))
+    // 10, 0.9 * 30 - 0.1 * 10 = 26, 0.1 * 35 - 0.9 * 5 = -1
+    const tips = plain(rankSeasonOpponents(Object.values(window.opponents)))
+    assert.deepEqual(tips.map(({name, expected}) => [name, Math.round(expected)]), [['b', 26], ['a', 10], ['c', -1]])
+    assert.equal(window.$('.script-season-best').length, 1)
+    assert.equal(window.$('.opponent-1 .script-season-best').length, 1)
+    assert.deepEqual(plain(rankSeasonOpponents([{player: {nickname: 'x'}}])), [])
+})

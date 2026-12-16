@@ -5,7 +5,7 @@ import VILLAINS from '../../data/Villains'
 import I18n from '../../i18n'
 import CoreModule from '../CoreModule'
 import { checkAlerts, collectEntries, isReady, type DashboardEntry, type EnergyState, type PendingAlerts } from './entries'
-import { rankOpponents, rankVillains, recordDay, type HistoryDay, type KnownGirl, type OpponentTip, type Villain, type VillainTip } from './recommendations'
+import { rankOpponents, rankSeasonOpponents, rankVillains, recordDay, type HistoryDay, type KnownGirl, type OpponentTip, type Villain, type VillainTip } from './recommendations'
 
 import styles from './styles.lazy.scss'
 
@@ -138,6 +138,7 @@ class DashboardModule extends CoreModule {
 
             window.$(document)
                 .on('league:sim-done.dashboard', () => this.collectLeague())
+                .on('season:sim-done.dashboard', () => this.refresh())
                 .on('girl-dictionary:updated.dashboard', () => this.updateVillainTips())
 
             let ticks = 0
@@ -288,7 +289,7 @@ class DashboardModule extends CoreModule {
 
         // rebuild only when the layout changes, so that focus and clicks aren't lost
         const signature = JSON.stringify([
-            this.entries.map(entry => [entry.id, isReady(entry, now)]), this.getStats(), this.getLeagueTips(now), this.villainTips
+            this.entries.map(entry => [entry.id, isReady(entry, now)]), this.getStats(), this.getLeagueTips(now), this.getSeasonTips(), this.villainTips
         ])
         if (this.view !== 'diagnostic' && signature !== this.signature) {
             this.signature = signature
@@ -329,9 +330,24 @@ class DashboardModule extends CoreModule {
         return stored && stored.endsAt > now ? stored : undefined
     }
 
+    // not stored: the opponents change after each fight
+    private getSeasonTips () {
+        return Helpers.isCurrentPage('season-arena') ? rankSeasonOpponents(Object.values(window.opponents ?? {})) : []
+    }
+
     private buildRecommendations (now: number) {
+        const elements: HTMLElement[] = []
+        const season = this.getSeasonTips()
+        if (season.length) {
+            elements.push(el('h5', '', label('seasonTips')), buildList(season.map(({name, expected, win}) => buildRow(
+                el('span', '', name),
+                label('expectedMojo', {points: I18n.nRounding(expected, 1, 0)}),
+                label('winChance', {chance: I18n.nRounding(100 * win, 0, -1)})
+            ))))
+        }
+
         const league = this.getLeagueTips(now)
-        const elements: HTMLElement[] = [el('h5', '', label('leagueTips'))]
+        elements.push(el('h5', '', label('leagueTips')))
 
         if (league?.tips.length) {
             elements.push(buildList(league.tips.map(({id, name, expected, win, remaining, waitUntil}) => buildRow(
@@ -359,6 +375,13 @@ class DashboardModule extends CoreModule {
         } else {
             const hint = el('p')
             hint.append(this.villainTips ? label('villainsDone') : buildLink(label('visitHarem'), '/characters.html'))
+            elements.push(hint)
+        }
+
+        const raids: {end: number}[] = Helpers.lsGet(lsKeys.RAIDS) ?? []
+        if (!raids.some(({end}) => end > now)) {
+            const hint = el('p')
+            hint.append(buildLink(label('visitRaids'), '/love-raids.html'))
             elements.push(hint)
         }
         return elements
@@ -492,6 +515,7 @@ class DashboardModule extends CoreModule {
             },
             seasonOpponents: opponents && Object.keys(opponents).length,
             leagueTips: this.getLeagueTips(this.now())?.tips.map(({expected, win, remaining, waitUntil}) => [expected, win, remaining, !!waitUntil]),
+            seasonTips: this.getSeasonTips().map(({expected, win}) => [expected, win]),
             villainTips: this.villainTips?.map(({id, limited, missing}) => [id, limited, missing.length]),
             notifications: 'Notification' in window ? Notification.permission : 'unsupported',
             buttonCovers: covered

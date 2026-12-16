@@ -295,6 +295,7 @@ export const league = {
 }
 
 export const simFight = {
+    bestOpponent: 'Mejor rival: más mojo de media',
     simResults: 'Resultados del sim',
     guaranteed: 'Garantizado',
     impossible: 'Imposible',
@@ -406,6 +407,8 @@ export const dashboard = {
     moveUp: 'Subir',
     moveDown: 'Bajar',
     empty: 'Nada por ahora.',
+    seasonTips: 'Temporada: mejores rivales',
+    expectedMojo: '{{points}} mojo',
     leagueTips: 'Liga: mejores rivales',
     villainTips: 'Villanos con premios que te faltan',
     expectedPoints: '{{points}} pts',
@@ -418,6 +421,7 @@ export const dashboard = {
     limited: 'tiempo limitado',
     missingCount: 'faltan {{count}}',
     visitHarem: 'Abre el harén para conocer tu progreso',
+    visitRaids: 'Abre las Incursiones del Amor para incluir sus premios temporales',
     villainsDone: 'Ya tienes todo lo de tus villanos.',
     leagueHistory: 'Puntos de liga por día',
     diagnostic: 'Diagnóstico',
@@ -445,7 +449,7 @@ export const dashboard = {
     clubChampion: 'Campeón del club',
     market: 'Reposición del mercado',
     booster: 'Potenciador',
-    raid: 'Love Raid',
+    raid: 'Incursión del Amor',
     event: 'Evento',
     mythicEvent: 'Evento mítico',
     season: 'Temporada',

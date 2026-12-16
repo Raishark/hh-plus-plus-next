@@ -410,6 +410,7 @@ export const league = {
 
 export const simFight = {
     simResults: 'Sim Results',
+    bestOpponent: 'Best opponent: most mojo on average',
     guaranteed: 'Guaranteed',
     impossible: 'Impossible',
 }
@@ -523,6 +524,8 @@ export const dashboard = {
     moveUp: 'Move up',
     moveDown: 'Move down',
     empty: 'Nothing for now.',
+    seasonTips: 'Season: best opponents',
+    expectedMojo: '{{points}} mojo',
     leagueTips: 'League: best opponents',
     villainTips: 'Villains with missing drops',
     expectedPoints: '{{points}} pts',
@@ -535,6 +538,7 @@ export const dashboard = {
     limited: 'limited time',
     missingCount: '{{count}} missing',
     visitHarem: 'Open the harem so your progress is known',
+    visitRaids: 'Open the Love Raids to include their limited time drops',
     villainsDone: 'You have everything from your villains.',
     leagueHistory: 'League points per day',
     diagnostic: 'Diagnostic',

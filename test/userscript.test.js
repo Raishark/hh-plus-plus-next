@@ -78,13 +78,16 @@ test('league recommendations, customisation and diagnostic', async t => {
     const text = () => $('.script-dashboard-panel').text()
     assert.equal($('.script-dashboard').find('section, header, footer').length, 0, 'the game restyles these tags')
     assert.match(text(), /Open the league to calculate them/)
+    assert.match(text(), /Open the Love Raids/)
 
     const row = (id, name, history, power) => ({
         player: {id_fighter: id, nickname: name}, match_history: {[id]: history}, boosters: [], power, sim: {win: 0.987}, player_league_points: 500
     })
+    window.localStorage.HHPlusPlusRaids = JSON.stringify([{type: 'troll', subtype: 1, id_girl: 1, start: NOW, end: NOW + 9000}])
     window.season_end_at = 5000
     window.opponents_list = [row(1, 'Me', false, 0), row(22, '<b>Rival</b>', [null, null, null], 24.14)]
     $(window.document).trigger('league:sim-done')
+    assert.doesNotMatch(text(), /Open the Love Raids/)
     assert.match(text(), /<b>Rival<\/b>98% win · 3 left24\.1 pts/)
     assert.equal(JSON.parse(window.localStorage.HHPlusPlusLeagueHistory).at(-1).points, 500)
     assert.equal($('.script-dashboard-chart button').length, 2)
@@ -105,6 +108,17 @@ test('league recommendations, customisation and diagnostic', async t => {
     assert.doesNotMatch(diagnostic, /Rival|22/)
     customise()
     assert.equal(cards().length, 4)
+})
+
+test('season recommendations appear only on the season arena', async t => {
+    for (const [page, expected] of [['/season-arena.html', true], ['/home.html', false]]) {
+        const {window} = runUserscript({page, storage: {HHPlusPlusDashboard: {open: true}}})
+        t.after(() => window.close())
+        window.opponents = [{player: {nickname: 'Rival'}, expected: 12.34, sim: {win: 0.8}}]
+        await ready(window)
+        window.$(window.document).trigger('season:sim-done')
+        assert.equal(/Rival80% win12\.3 mojo/.test(window.$('.script-dashboard-panel').text()), expected)
+    }
 })
 
 test('corrupt stored data does not stop the script', async t => {

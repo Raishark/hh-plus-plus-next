@@ -37,6 +37,18 @@ export const rankOpponents = (opponents: LeagueOpponent[], now: number, leagueEn
         return [{id: `${player.id_fighter}`, name: player.nickname, expected: power, win: sim.win, remaining, waitUntil}]
     }).sort((a, b) => Number(!!a.waitUntil) - Number(!!b.waitUntil) || b.expected - a.expected)
 
+/** One of the three opponents of the season arena; `expected` (mojo) and `sim` are set by the battle simulator */
+export interface SeasonOpponent {
+    player: {nickname: string}
+    expected?: number
+    sim?: {win: number}
+}
+
+export const rankSeasonOpponents = (opponents: SeasonOpponent[]) =>
+    opponents.flatMap(({player, expected, sim}) =>
+        expected === undefined || Number.isNaN(expected) || !sim ? [] : [{name: player.nickname, expected, win: sim.win}]
+    ).sort((a, b) => b.expected - a.expected)
+
 export interface Villain {
     key?: string
     world: number

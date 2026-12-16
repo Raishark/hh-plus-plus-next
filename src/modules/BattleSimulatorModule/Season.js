@@ -135,6 +135,20 @@ class Season {
         const expected = result.win * points - (1 - result.win) * Math.min(current_season_mojo < 7300 ? 10 : 40, Math.max(40 - points, 1))
         const pointClass = expected > 15 ? 'plus' : expected < 0 ? 'minus' : 'close'
         $gridWrapper.append(`<span class="matchRating"><span class="${result.scoreClass}">${I18n.nRounding(100 * result.win, 2, -1)}%</span><br/><span class="${pointClass}">E[<span cur="victory_points"></span>]=${I18n.nRounding(expected, 1, -1)}</span></span>`)
+
+        Object.assign(opponents[this.idOpponent - 1], {sim: result, expected})
+        this.markBest()
+        $(document).trigger('season:sim-done')
+    }
+
+    markBest() {
+        const all = Object.values(window.opponents)
+        if (all.some(({expected}) => expected === undefined)) {return}
+
+        const best = all.reduce((a, b) => b.expected > a.expected ? b : a)
+        $('.script-season-best').remove()
+        $(`#season-arena .season_arena_opponent_container.opponent-${all.indexOf(best)} .matchRating`)
+            .prepend(`<span class="script-season-best" tooltip="${I18n.getModuleLabel('simFight', 'bestOpponent')}">★ </span>`)
     }
 }
 
