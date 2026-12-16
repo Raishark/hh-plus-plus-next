@@ -96,4 +96,5 @@ export const lsKeys = {
     WAIFU_INFO:                 lsKey('WaifuInfo'),
     LABYRINTH_SPEEDS:           lsKey('LabyrinthSpeeds'),
     LABYRINTH_RELICS:           lsKey('LabyrinthRelics'),
+    DASHBOARD:                  lsKey('Dashboard'),
 }

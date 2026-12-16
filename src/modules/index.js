@@ -1,3 +1,4 @@
+export {default as DashboardModule} from './DashboardModule'
 export {default as FightAVillainModule} from './FightAVillainModule'
 export {default as MarketInfoModule} from './MarketInfoModule'
 export {default as MarketEquipsFilterModule} from './MarketEquipsFilterModule'

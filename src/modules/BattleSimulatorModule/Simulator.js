@@ -25,7 +25,7 @@ class Simulator {
         setup(this.player)
         setup(this.opponent)
 
-        this.cache = {}
+        this.cache = new Map()
         this.runs = 0
 
         let ret
@@ -95,8 +95,9 @@ class Simulator {
         const maxAllowedTurns = 50
         if (turns > maxAllowedTurns) throw new Error()
 
-        // read cache
-        const cachedResult = this.cache?.[playerHP]?.[opponentHP]
+        // the turn is part of the key because atkMult and defMult scale with it
+        const cacheKey = `${turns}|${playerHP}|${opponentHP}`
+        const cachedResult = this.cache.get(cacheKey)
         if (cachedResult) return cachedResult
 
         // simulate base attack and critical attack
@@ -110,9 +111,7 @@ class Simulator {
         mergedResult.avgTurns += 1
 
         // write cache
-        if (!this.cache[playerHP]) this.cache[playerHP] = {}
-        if (!this.cache[playerHP][opponentHP]) this.cache[playerHP][opponentHP] = {}
-        this.cache[playerHP][opponentHP] = mergedResult
+        this.cache.set(cacheKey, mergedResult)
 
         return mergedResult
     }

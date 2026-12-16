@@ -243,11 +243,16 @@ class Helpers {
                 if(!xhr || !xhr.responseText || !xhr.responseText.length) {
                     return
                 }
-                const responseData = JSON.parse(xhr.responseText)
-                if(!responseData || !responseData.success) {
-                    return
+                // jQuery skips the remaining handlers when one throws, so failures must stay in here
+                try {
+                    const responseData = JSON.parse(xhr.responseText)
+                    if(!responseData || !responseData.success) {
+                        return
+                    }
+                    Promise.resolve(callback(responseData, opt, xhr, evt)).catch(e => console.error('HH++: error handling response for', pattern, e))
+                } catch (e) {
+                    console.error('HH++: error handling response for', pattern, e)
                 }
-                return callback(responseData, opt, xhr, evt)
             }
         })
     }
@@ -256,7 +261,12 @@ class Helpers {
         return localStorage.getItem(key)
     }
     static lsGet(key) {
-        return JSON.parse(Helpers.lsGetRaw(key))
+        try {
+            return JSON.parse(Helpers.lsGetRaw(key))
+        } catch (e) {
+            console.warn('HH++: ignoring unreadable stored data for', key, e)
+            return null
+        }
     }
     static lsSetRaw(key, value) {
         return localStorage.setItem(key, value)
@@ -375,6 +385,16 @@ class Helpers {
         }
 
         return url
+    }
+
+    static getEnergyFullIn (type) {
+        const {Hero} = window.shared ? window.shared : window
+        const {amount, max_amount, max_regen_amount, seconds_per_point} = Hero.energies[type]
+        if (amount >= max_regen_amount) {return 0}
+
+        const fullIn = Hero.c[type].getTotalRemainingTime()
+        // temp fix due to the game using the wrong max
+        return fullIn > max_regen_amount * seconds_per_point ? fullIn - seconds_per_point * (max_amount - max_regen_amount) : fullIn
     }
 
     static calculateGirlStats (girl, sum=true) {

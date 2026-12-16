@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name            Hentai Heroes++ BDSM version
+// @name            HH++ Next
 // @description     {{description}}
 // @version         {{version}}
 // @match           https://*.hentaiheroes.com/*
@@ -11,9 +11,7 @@
 // @match           https://*.transpornstarharem.com/*
 // @match           https://*.gaypornstarharem.com/*
 // @run-at          document-body
-// @namespace       https://github.com/zoop0kemon/hh-plus-plus
-// @updateURL       https://raw.githubusercontent.com/zoop0kemon/hh-plus-plus/main/dist/hh-plus-plus.user.js
-// @downloadURL     https://raw.githubusercontent.com/zoop0kemon/hh-plus-plus/main/dist/hh-plus-plus.user.js
+// @namespace       hh-plus-plus-next
 // @grant           none
 // @author          45026831 (Numbers), zoopokemon
 // ==/UserScript==

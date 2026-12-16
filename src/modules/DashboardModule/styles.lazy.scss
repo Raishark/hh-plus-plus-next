@@ -1,0 +1,125 @@
+.script-dashboard {
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    // above the game's UI and the other modules (max 999)
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #f4f1f6;
+    text-shadow: none;
+
+    button {
+        padding: 5px 10px;
+        border: 1px solid #6d6179;
+        border-radius: 8px;
+        background: #2b2433;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: #3b3246;
+        }
+    }
+
+    a {
+        color: #ffcf70;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    :focus-visible {
+        outline: 2px solid #ffcf70;
+        outline-offset: 2px;
+    }
+}
+
+.script-dashboard-toggle {
+    font-weight: 700;
+}
+
+.script-dashboard-panel {
+    box-sizing: border-box;
+    width: 270px;
+    max-width: calc(100vw - 16px);
+    max-height: min(480px, calc(100vh - 70px));
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid #6d6179;
+    border-radius: 10px;
+    background: #1d1823;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 50%);
+
+    &[hidden] {
+        display: none;
+    }
+
+    h3,
+    h4 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    h4 {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #b9aec4;
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 3px 0;
+    }
+
+    details {
+        margin-top: 10px;
+
+        label {
+            display: block;
+            cursor: pointer;
+        }
+    }
+
+    summary {
+        cursor: pointer;
+    }
+}
+
+.script-dashboard-time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.script-dashboard .script-dashboard-allow {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.script-dashboard-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid #ffcf70;
+    border-radius: 8px;
+    background: #1d1823;
+}

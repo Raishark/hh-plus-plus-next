@@ -149,7 +149,12 @@ class Config {
         this.modules.forEach(module => {
             const moduleEnabled = this.config[this.getConfigKey(module.group, module.configSchema.baseKey)]
             if (moduleEnabled) {
-                this.runModule(module)
+                // a module broken by a game update must not take the others down
+                try {
+                    this.runModule(module)
+                } catch (e) {
+                    console.error('HH++: error running module', module.configSchema.baseKey, e)
+                }
             }
         })
     }

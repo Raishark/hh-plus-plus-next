@@ -168,6 +168,7 @@ export const villain = {
     pandorawitch: 'Sorcière Pandora',
     werebunnypolice: 'Police des Lapines-Garous',
     darthexcitor: 'Excitateur Sombre',
+    cuntcitypolice: 'Police de Chatte Ville',
 
     blueballgremlin: 'Gremlin Couill\'bleues',
 

@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 #homepage {
     .main-container .middle-container {

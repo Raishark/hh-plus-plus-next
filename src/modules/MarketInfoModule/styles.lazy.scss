@@ -1,4 +1,5 @@
-@import "../../common/constants.scss";
+@use "sass:map";
+@use "../../common/constants.scss" as *;
 
 $classIcons: (
     "1": var(--script-class-icon-hc),
@@ -35,7 +36,7 @@ $classIcons: (
 
 @each $carac in $classes {
     .my-hero-stats [carac="carac-#{$carac}"]::before {
-        background-image: map-get($classIcons, $carac);
+        background-image: map.get($classIcons, $carac);
     }
 }
 

@@ -165,7 +165,8 @@ class BattleSimulatorModule extends CoreModule {
             const page = await new Promise((res) => {
                 window.$.ajax({
                     url: Helpers.getHref(`/leagues-pre-battle.html?id_opponent=${opponent_id}`),
-                    success: res
+                    success: res,
+                    error: () => res('')
                 })
             })
 
@@ -185,9 +186,12 @@ class BattleSimulatorModule extends CoreModule {
                 }
             })
 
+        }
+
+        if (player_data) {
             Helpers.lsSet(lsKeys.PLAYER_DATA, player_data)
         } else {
-            // backup method if the player can't load any league pre-battle pages due to finishing all available challenges
+            // backup method if the pre-battle page fails or can't be loaded due to finishing all available challenges
             player_data = Helpers.lsGet(lsKeys.PLAYER_DATA)
         }
 

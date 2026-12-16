@@ -212,13 +212,10 @@ class HomeScreenModule extends CoreModule {
         const {girlsMap} = GirlSalaryManager
 
         const aggregated = {}
-        let collectableNow = 0
 
         Object.values(girlsMap).forEach(({readyForCollect, gData}) => {
             const {salary, pay_in} = gData
-            if (readyForCollect) {
-                collectableNow += salary
-            } else {
+            if (!readyForCollect) {
                 if (!aggregated[pay_in]) {
                     aggregated[pay_in] = 0
                 }

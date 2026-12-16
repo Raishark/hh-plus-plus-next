@@ -58,6 +58,8 @@ export const common = {
 }
 
 export const config = {
+    dashboard: 'Dashboard with timers and stats',
+    dashboard_notifications: 'Notify when something is ready',
     refresh: 'Home screen refresh',
     villain: 'Fight a villain menu',
     villain_tiers: `Show tiers with ${gameConfig.girl}s`,
@@ -157,6 +159,7 @@ export const stConfig = {
 }
 
 export const villain = {
+    // main
     darklord: 'Dark Lord',
     ninjaspy: 'Ninja Spy',
     gruntt: 'Gruntt',
@@ -176,8 +179,14 @@ export const villain = {
     gross: 'Gross',
     harriet: 'Harriet',
     darthexcitor: 'Darth Excitor',
+    daddy: 'Daddy',
+    // bunny who
     arthur: 'Arthur',
     venamkharney: 'Venam Kharney',
+    // monster
+    stheno: 'Stheno',
+    // cunt city
+    cuntcitypolice: 'Cunt City Police',
 
     edward: 'Edward',
     edernas: 'Edernas',
@@ -498,4 +507,44 @@ export const improvedWaifu = {
     randomWaifu: `Randomize ${gameConfig.waifu}`,
     cycleWaifu: `Cycle ${gameConfig.waifu}`,
     cyclePause: 'Pause Cycle',
+}
+
+export const dashboard = {
+    title: 'Dashboard',
+    ready: 'Ready now',
+    waiting: 'In progress',
+    ending: 'Ending',
+    stats: 'Stats',
+    customise: 'Choose what to show',
+    allowNotifications: 'Allow browser notifications',
+    close: 'Close',
+    readyCount: '{{count}} ready',
+    alertReady: '{{name}}: ready',
+    alertEnding: '{{name}}: ending soon',
+    energy_quest: 'Quest energy',
+    energy_fight: 'Combat points',
+    energy_kiss: 'Season kisses',
+    energy_challenge: 'League tokens',
+    energy_worship: 'Worship points',
+    energy_reply: 'Messenger replies',
+    energy_drill: 'Penta Drill energy',
+    pop: 'Places of Power',
+    pachinko_mythic: 'Mythic Pachinko',
+    pachinko_great: 'Great Pachinko',
+    pachinko_equipment: 'Equipment Pachinko',
+    champions: 'Champions',
+    clubChampion: 'Club champion',
+    market: 'Market restock',
+    booster: 'Booster',
+    raid: 'Love Raid',
+    event: 'Event',
+    mythicEvent: 'Mythic event',
+    season: 'Season',
+    league: 'League',
+    pathOfValor: 'Path of Valor',
+    pathOfGlory: 'Path of Glory',
+    leaguePoints: 'League points',
+    leagueAverage: 'League average',
+    seasonWinRate: 'Season wins',
+    seasonMojo: 'Season mojo (net)',
 }

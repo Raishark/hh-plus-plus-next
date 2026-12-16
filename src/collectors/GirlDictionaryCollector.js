@@ -1,5 +1,4 @@
 import Helpers from '../common/Helpers'
-import { lsKeys } from '../common/Constants'
 
 let girlDictionary
 
@@ -13,12 +12,11 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
     girlDictionary = await Helpers.getGirlDictionary()
     let updated = false
     const {GT: {zodiac: zodiacs}} = window
-    //const blessings = {} //Helpers.lsGet(lsKeys.BLESSINGS) || {}
 
     Object.values(girl_list).forEach((girl) => {
         const {id_girl, name} = girl
         if (id_girl && name) {
-            const {own, is_owned, shards, rarity, graded2, nb_grades, class: girl_class, element, element_data, id_role, figure, position_img, eye_color1, eye_color2, hair_color1, hair_color2, zodiac, grade_offset_values, caracs, preview, grade_skins_data, images} = girl
+            const {own, is_owned, shards, rarity, graded2, nb_grades, class: girl_class, element, element_data, id_role, figure, position_img, eye_color1, eye_color2, hair_color1, hair_color2, zodiac, grade_offset_values, caracs, preview, grade_skins_data} = girl
             const has_girl = could_own && (own !== undefined ? own : (is_owned !== undefined ? is_owned : shards == 100))
 
             const girl_data = { // Data for owned or unowned girls
@@ -37,17 +35,7 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
             }
             if (base_stats) {
                 const {carac1, carac2, carac3} = girl
-                let base_caracs = [carac1, carac2, carac3]
-                if (base_stats === 'reverse' && blessings?.current) { // WIP
-                    console.log(base_caracs)
-                    const blessing_bonuses = blessings.current.blessings.map(({key, value, bonus}) => girl_data?.[key] === value ? bonus : 0)
-
-                    base_caracs = base_caracs.map(carac => {
-                        carac = blessing_bonuses.reduce((a, bonus) => a/(1 + bonus/100), carac)
-                        return carac
-                    })
-                    console.log(base_caracs)
-                }
+                const base_caracs = [carac1, carac2, carac3]
                 if (base_caracs.every(carac => Number.isInteger(carac) && carac<100)) {
                     girl_data.base_caracs = base_caracs
                 }
@@ -58,13 +46,6 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
                     return {id_girl_grade_skin, num_order, girl_grade_num, grade_skin_name, shards_count, is_selected}
                 })
                 // console.log(girl_data.skins)
-            }
-            if (images) {
-                const image_ids = {
-                    ava: images.ava.map(ava => ava.match(/\/\d+-(.*)\./)[1]),
-                    ico: images.ico.map(ico => ico.match(/\/\d+-(.*)\./)[1])
-                }
-                // console.log(image_ids)
             }
             if (has_girl && trusted) { // player mutable
                 const {fav_graded, graded, affection, xp, level, level_cap, awakening_level, salary, date_added, armor, skill_tiers_info, skills, skill_trait} = girl
@@ -131,7 +112,7 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
 const collectFromRewards = async (rewards) => {
     if (rewards && rewards.data && !rewards.data.draft && rewards.data.shards) {
         girlDictionary = await Helpers.getGirlDictionary()
-        rewards.data.shards.forEach(({id_girl, value, previous_value}) => {
+        rewards.data.shards.forEach(({id_girl, value}) => {
             /*const girl_old = girlDictionary.get(`${id_girl}`)
             // update skin shards, very janky
             if (girl_old.shards === 100 && girl_old.skins?.length) {
@@ -349,7 +330,7 @@ class GirlDictionaryCollector {
                 })
                 collectFromGirlList(girls, {trusted: false})
             } else if (Helpers.isCurrentPage('pantheon.html')) {
-                if (!girl_rewards) {return}
+                if (typeof girl_rewards === 'undefined' || !girl_rewards) {return}
                 const girls = girl_rewards.map(({girl_data, is_owned}) => Object.assign({is_owned}, girl_data))
                 collectFromGirlList(girls, {trusted: false})
             } else if (Helpers.isCurrentPage('love-raids')) {

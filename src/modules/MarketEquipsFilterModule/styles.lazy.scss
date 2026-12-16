@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 label.equip_filter {
     background: transparent;

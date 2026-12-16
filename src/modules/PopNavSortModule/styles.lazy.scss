@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 .pop-quick-nav {
     display: flex;

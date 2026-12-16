@@ -37,7 +37,7 @@ class ImprovedWaifuModule extends CoreModule {
                 let mode = waifuInfo.mode || 'All'
                 let ids = await this.getIds(waifuInfo, mode)
                 let girl_id = waifuInfo.girl_id || waifu.id_girl.toString()
-                if (cycle) {
+                if (cycle && ids.length) {
                     let temp_id = girl_id
                     if (ids.length == 1) {
                         temp_id = ids[0]
@@ -251,7 +251,7 @@ class ImprovedWaifuModule extends CoreModule {
                         e.preventDefault();
                         panning = false;
                     })
-                    waifu_image.mouseleave(function (e) {
+                    waifu_image.mouseleave(function () {
                         if (!editing) {return}
                         panning = false;
                     })
@@ -436,7 +436,7 @@ class ImprovedWaifuModule extends CoreModule {
         const girlDictionary = await Helpers.getGirlDictionary()
         let ids = []
         if (mode == 'Favorite') {
-            ids = Object.entries(waifuInfo.girls).filter(([key, value]) => value.fav).map(([key]) => (key))
+            ids = Object.entries(waifuInfo.girls).filter(([, value]) => value.fav).map(([key]) => (key))
             if (ids.length!=0 || !defaultAll) {
                 return ids
             }

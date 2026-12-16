@@ -1,5 +1,5 @@
-@import "../common/constants.scss";
-@import "../common/mixins.scss";
+@use "../common/constants.scss" as *;
+@use "../common/mixins.scss" as *;
 
 .hh-plus-plus-config-button {
     position: absolute;

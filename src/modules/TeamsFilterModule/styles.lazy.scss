@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 #arena_filter_box {
     position: absolute;

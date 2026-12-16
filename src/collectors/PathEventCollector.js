@@ -22,19 +22,20 @@ class PathEventCollector {
     static collectEndTime (type) {
         const {server_now_ts} = window
         const $timer = $('.potions-paths-timer')
-        let timeleft = $timer.data('time-stamp')
+        // not .data(), it caches the first value
+        const getTimeleft = () => parseInt($timer.attr('data-time-stamp'))
 
         const persist = () => {
-            const endTime = server_now_ts + timeleft
+            const endTime = server_now_ts + getTimeleft()
             const lskey = LSKEYS[type]
             Helpers.lsSet(lskey, endTime)
         }
 
-        if (timeleft) {
+        if (getTimeleft()) {
             persist()
         } else {
             const observer = new MutationObserver(() => {
-                if (timeleft) {
+                if (getTimeleft()) {
                     persist()
                     observer.disconnect()
                 }

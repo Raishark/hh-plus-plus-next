@@ -1,0 +1,117 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const {NOW, loadSource} = require('./helpers')
+
+// objects created inside jsdom have other prototypes
+const plain = value => JSON.parse(JSON.stringify(value))
+
+test('dashboard entries and alerts', t => {
+    const {window, exports: {collectEntries, checkAlerts}} = loadSource('export * from "./modules/DashboardModule/entries"')
+    t.after(() => window.close())
+    const collect = (data, energies = []) => plain(collectEntries(key => data[key] ?? null, energies, NOW))
+
+    assert.deepEqual(collect({}), [])
+    assert.deepEqual(collect({HHPlusPlusEventTime: NOW - 1, HHPlusPlusLeagueTime: NOW + 9}).map(({id}) => id), ['league'])
+    assert.equal(collect({HHPlusPlusTrackedTimes: {champs: {1: {available: true}, 2: {time: NOW + 50}}}})[0].endsAt, 0)
+    assert.equal(collect({HHPlusPlusBoosterStatus: {normal: [{endAt: NOW - 5}, {endAt: NOW + 90}, {endAt: NOW + 30}]}})[0].endsAt, NOW + 30)
+
+    const waiting = collect({}, [{type: 'kiss', fullIn: 100}])
+    const full = collect({}, [{type: 'kiss', fullIn: 0}])
+    const alerts = (entries, pending, now) => plain(checkAlerts(entries, pending, now))
+
+    const {pending, due} = alerts(waiting, {}, NOW)
+    assert.deepEqual({pending, due}, {pending: {energy_kiss: NOW + 100}, due: []})
+    assert.equal(alerts(full, pending, NOW + 98).due.length, 1, 'finished slightly before predicted')
+    assert.deepEqual(alerts(full, {}, NOW), {due: [], pending: {}}, 'already ready when first seen')
+    assert.equal(alerts(full, pending, NOW + 5000).due.length, 0, 'too old')
+    assert.equal(alerts(waiting, {energy_kiss: NOW - 1}, NOW).due.length, 0, 'spent in the meantime')
+})
+
+const fighter = (changes) => ({
+    hp: 1000, atk: 300, def: 100, critchance: 0.3, atkMult: 1, defMult: 1,
+    bonuses: {critDamage: 0, critChance: 0, healOnHit: 0}, ...changes
+})
+
+// straightforward version without cache
+const bruteForce = (player, opponent) => {
+    const attack = (x, turn, crit) => {
+        const dmg = Math.max(0, x.atk * x.atkMult ** turn - x.def * x.defMult ** turn) * (crit ? 2 + x.bonuses.critDamage : 1)
+        return [Math.ceil(dmg), Math.ceil(dmg * x.bonuses.healOnHit)]
+    }
+    const play = (hp, opponentHp, turn) => [false, true].reduce((win, crit) => {
+        const p = crit ? player.critchance : 1 - player.critchance
+        const [dmg, heal] = attack(player, turn, crit)
+        if (opponentHp - dmg <= 0) {return win + p}
+        const healed = Math.min(player.hp, hp + heal)
+        return win + p * [false, true].reduce((win, crit) => {
+            const p = crit ? opponent.critchance : 1 - opponent.critchance
+            const [dmg2, heal2] = attack(opponent, turn, crit)
+            return healed - dmg2 <= 0 ? win : win + p * play(healed - dmg2, Math.min(opponent.hp, opponentHp - dmg + heal2), turn + 1)
+        }, 0)
+    }, 0)
+    return play(player.hp, opponent.hp, 1)
+}
+
+test('the simulator matches an uncached calculation', t => {
+    const {window, exports: {Simulator}} = loadSource('export {default as Simulator} from "./modules/BattleSimulatorModule/Simulator"')
+    t.after(() => window.close())
+    const heal = {critDamage: 0.1, critChance: 0, healOnHit: 0.2}
+    const cases = [
+        [fighter(), fighter()],
+        [fighter({bonuses: heal, atkMult: 1.1}), fighter({bonuses: heal, defMult: 1.05})],
+        // HP pairs are repeated on different turns
+        [fighter({hp: 10, atk: 4, def: 0, atkMult: 1.3}), fighter({hp: 14, atk: 3, def: 0, atkMult: 1.2, bonuses: {...heal, healOnHit: 1}})]
+    ]
+    cases.forEach(([player, opponent]) => {
+        const result = new Simulator({player, opponent}).run()
+        assert.ok(Math.abs(result.win - bruteForce(player, opponent)) < 1e-9)
+        assert.ok(Math.abs(Object.values(result.points).reduce((a, b) => a + b) - 1) < 1e-9)
+    })
+})
+
+test('league and season scale each defence with the skills of its owner', async t => {
+    const {window, exports: {League, Season}} = loadSource(`
+        export {default as League} from "./modules/BattleSimulatorModule/League"
+        export {default as Season} from "./modules/BattleSimulatorModule/Season"`)
+    t.after(() => window.close())
+    const build = (id, defenceSkill) => ({
+        id_fighter: id, nickname: 'x', chance: 1, damage: 10, defense: 5, total_ego: 100,
+        team: {
+            caracs: {chance: 1, damage: 10, defense: 5, ego: 100},
+            theme_elements: [],
+            synergies: ['fire', 'stone', 'water', 'sun'].map(type => ({element: {type}, bonus_multiplier: 0, team_bonus_per_girl: 0, team_girls_count: 1})),
+            girls: [{skills: {10: {skill: {percentage_value: defenceSkill}}}}, {}]
+        }
+    })
+    const player = build(1, 10)
+    const opponent = build(2, 20)
+    Object.assign(window, {hero_data: player, opponents: [{player: opponent}], caracs_per_opponent: {2: player}})
+
+    for (const simulated of [new League(true, player, {player: opponent}).extract(), new Season(1).extract()]) {
+        assert.equal(simulated.player.defMult, 1.2)
+        assert.equal(simulated.opponent.defMult, 1.1)
+    }
+})
+
+test('a failing or invalid response does not affect the other handlers', t => {
+    const {window, exports: {Helpers}} = loadSource('export {default as Helpers} from "./common/Helpers"')
+    t.after(() => window.close())
+    window.console.error = () => {}
+    const received = []
+    Helpers.onAjaxResponse(/action=a/, () => {throw new Error('broken')})
+    Helpers.onAjaxResponse(/action=a/, ({value}) => {received.push(value)})
+    const complete = responseText => window.$(window.document).trigger('ajaxComplete', [{responseText}, {data: 'action=a'}])
+    complete('<html>')
+    complete('{"success": true, "value": 1}')
+    assert.deepEqual(received, [1])
+})
+
+test('path end time is stored when the timer is filled in late', async t => {
+    const {window, exports: {Collector}} = loadSource('export {default as Collector} from "./collectors/PathEventCollector"')
+    t.after(() => window.close())
+    window.$('body').append('<div class="potions-paths-timer"></div>')
+    Collector.collectEndTime('pov')
+    window.$('.potions-paths-timer').attr('data-time-stamp', '60')
+    await new Promise(resolve => setTimeout(resolve, 5))
+    assert.equal(window.localStorage.HHPlusPlusPathTimePoV, String(NOW + 60))
+})

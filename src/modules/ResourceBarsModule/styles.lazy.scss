@@ -1,5 +1,5 @@
-@import "../../common/mixins.scss";
-@import "../../common/constants.scss";
+@use "../../common/mixins.scss" as *;
+@use "../../common/constants.scss" as *;
 
 body > div#contains_all > header {
     padding-top: 8px;

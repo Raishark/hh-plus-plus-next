@@ -102,7 +102,7 @@ class Season {
             bonuses: {...playerBonuses, dominance: dominanceBonuses.player},
             theme: playerElements,
             atkMult: SimHelpers.getSkillPercentage(playerTeam, 9),
-            defMult: SimHelpers.getSkillPercentage(playerTeam, 10)
+            defMult: SimHelpers.getSkillPercentage(opponentTeam, 10)
         }
         const opponent = {
             hp: opponentEgo,
@@ -113,7 +113,7 @@ class Season {
             bonuses: {...opponentBonuses, dominance: dominanceBonuses.opponent},
             theme: opponentElements,
             atkMult: SimHelpers.getSkillPercentage(opponentTeam, 9),
-            defMult: SimHelpers.getSkillPercentage(opponentTeam, 10)
+            defMult: SimHelpers.getSkillPercentage(playerTeam, 10)
         }
 
         return { player, opponent }

@@ -182,6 +182,7 @@ export const villain = {
     pandorawitch: 'Pandora Hexe',
     werebunnypolice: 'Wer-Kaninchen Polizei',
     darthexcitor: 'Darth Erreger',
+    cuntcitypolice: 'Polizei von Fotzenhausen',
 
     fallback: 'Welt {{world}} Schurke',
 }

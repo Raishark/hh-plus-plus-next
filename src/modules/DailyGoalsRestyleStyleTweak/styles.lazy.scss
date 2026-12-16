@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 .activities-container #daily_goals .daily-goals-row,
 .activities-container #daily_goals .daily-goals-container {

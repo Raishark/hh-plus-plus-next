@@ -1,0 +1,100 @@
+import { lsKeys } from '../../common/Constants'
+
+export interface DashboardEntry {
+    id: string
+    /** server timestamp in seconds; 0 when it's already ready and the exact moment is unknown */
+    endsAt: number
+    /** `ready`: something can be done once the time is over. `deadline`: it's lost once the time is over */
+    kind: 'ready' | 'deadline'
+    /** seconds before `endsAt` to alert */
+    lead: number
+    href?: string
+}
+
+export interface EnergyState {
+    type: string
+    fullIn: number
+}
+
+export type PendingAlerts = Record<string, number>
+
+type Read = (key: string) => any
+
+const HOUR = 60 * 60
+const MAX_ALERT_DELAY = 10 * 60
+
+const ENERGY_LINKS: Record<string, string> = {
+    kiss: '/season-arena.html',
+    challenge: '/leagues.html',
+    worship: '/pantheon.html',
+    drill: '/penta-drill-arena.html',
+    reply: '/messenger.html',
+}
+
+const min = (values: number[]) => values.length ? Math.min(...values) : undefined
+
+export const alertAt = ({endsAt, lead}: DashboardEntry) => endsAt - lead
+export const isReady = ({kind, endsAt}: DashboardEntry, now: number) => kind === 'ready' && endsAt <= now
+
+/** Builds the entries from what the collectors have stored, so only for pages the player has visited */
+export const collectEntries = (read: Read, energies: EnergyState[], now: number): DashboardEntry[] => {
+    const entries: DashboardEntry[] = []
+
+    const ready = (id: string, endsAt: unknown, href?: string) => {
+        if (typeof endsAt === 'number') {
+            entries.push({id, endsAt, kind: 'ready', lead: 0, href})
+        }
+    }
+    const deadline = (id: string, endsAt: unknown, lead: number, href?: string) => {
+        if (typeof endsAt === 'number' && endsAt > now) {
+            entries.push({id, endsAt, kind: 'deadline', lead, href})
+        }
+    }
+
+    energies.forEach(({type, fullIn}) => ready(`energy_${type}`, fullIn > 0 ? now + fullIn : 0, ENERGY_LINKS[type]))
+
+    const times = read(lsKeys.TRACKED_TIMES)
+    if (times?.pop) {
+        ready('pop', times.pop, '/activities.html?tab=pop')
+    }
+    times?.pachinko?.forEach(({type, time}: {type: string, time: unknown}) => ready(`pachinko_${type}`, time, '/pachinko.html'))
+    ready('champions', min(Object.values<any>(times?.champs ?? {}).map(({time}) => time ?? 0)), '/champions-map.html')
+    if (times?.clubChamp) {
+        ready('clubChampion', times.clubChamp, '/club-champion.html')
+    }
+    ready('market', read(lsKeys.MARKET_INFO)?.refreshTime, '/shop.html')
+
+    const boosters: {endAt: number}[] = read(lsKeys.BOOSTER_STATUS)?.normal ?? []
+    deadline('booster', min(boosters.map(({endAt}) => endAt).filter(endAt => endAt > now)), 10 * 60, '/shop.html?type=player-stats&subtab=booster')
+
+    const raids: {start: number, end: number}[] = read(lsKeys.RAIDS) ?? []
+    deadline('raid', min(raids.filter(({start, end}) => start <= now && end > now).map(({end}) => end)), HOUR, '/love-raids.html')
+    deadline('event', read(lsKeys.EVENT_TIME), HOUR, '/event.html?tab=event')
+    deadline('mythicEvent', read(lsKeys.MYTHIC_EVENT_TIME), HOUR, '/event.html?tab=mythic_event')
+    deadline('season', read(lsKeys.SEASON_END_TIME), HOUR, '/season.html')
+    deadline('league', read(lsKeys.LEAGUE_TIME), HOUR, '/leagues.html')
+    deadline('pathOfValor', read(lsKeys.PATH_TIME_POV), HOUR, '/path-of-valor.html')
+    deadline('pathOfGlory', read(lsKeys.PATH_TIME_POG), HOUR, '/path-of-glory.html')
+
+    return entries.sort((a, b) => a.endsAt - b.endsAt)
+}
+
+/**
+ * Alerts only for entries that were seen waiting before. `pending` survives page loads, alerts that
+ * are overdue by more than MAX_ALERT_DELAY (the game was closed) are dropped.
+ */
+export const checkAlerts = (entries: DashboardEntry[], pending: PendingAlerts, now: number) => {
+    const due: DashboardEntry[] = []
+    const nextPending: PendingAlerts = {}
+
+    entries.forEach(entry => {
+        const previous = pending[entry.id]
+        if (alertAt(entry) > now) {
+            nextPending[entry.id] = alertAt(entry)
+        } else if (previous !== undefined && now - previous <= MAX_ALERT_DELAY) {
+            due.push(entry)
+        }
+    })
+
+    return {due, pending: nextPending}
+}

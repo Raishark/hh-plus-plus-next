@@ -1,4 +1,4 @@
-@import "../../common/constants.scss";
+@use "../../common/constants.scss" as *;
 
 #common-popups #hero_resources_popup {
     .popup-title {

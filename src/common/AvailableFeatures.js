@@ -39,12 +39,12 @@ class AvailableFeatures {
     }
 
     get seasons () {
-        const {id_quest, id_world} = Helpers.lsGet(lsKeys.QUEST_STATUS).adventures?.[1]?.questing || {}
+        const {id_quest, id_world} = Helpers.lsGet(lsKeys.QUEST_STATUS)?.adventures?.[1]?.questing || {}
         return id_world > 1 || id_quest > ((Helpers.isCxH() || Helpers.isTPSH() ||  Helpers.isGPSH()) ? 1030 : (Helpers.isPSH() ? 1060 : 4))
     }
 
     get pop () {
-        const {id_world} = Helpers.lsGet(lsKeys.QUEST_STATUS).adventures?.[1]?.questing || {}
+        const {id_world} = Helpers.lsGet(lsKeys.QUEST_STATUS)?.adventures?.[1]?.questing || {}
         return !Helpers.isHoH() && ((Helpers.isHH() || Helpers.isGH()) ? id_world >= 4 : id_world >= 3)
     }
 

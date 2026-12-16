@@ -148,7 +148,7 @@ class BattleEndstateModule extends CoreModule {
                 $('.velocity-animating').velocity('stop', true)
                 //FIX LATTER IDK
                 if (window.setRounds) {
-                    setRounds([])
+                    window.setRounds([])
                 }
                 $.Velocity.RunSequence(arrPlayerAnimationSequence)
                 $.Velocity.RunSequence(arrOpponentAnimationSequence)
@@ -156,7 +156,7 @@ class BattleEndstateModule extends CoreModule {
             $('#new-battle-skip-btn').show()
         })
 
-        Helpers.onAjaxResponse(/action=do_battles_(labyrinth|world_boss|penta_drill)/i, (response) => {
+        Helpers.onAjaxResponse(/action=do_battles_(labyrinth|world_boss|penta_drill)/i, () => {
             if (~location.search.search(/number_of_battles=\d+/i)) {
                 const nBattlesCount = parseInt(location.search.match(/number_of_battles=(\d+)/i)[1], 10)
                 if ($.isNumeric(nBattlesCount)) {

@@ -100,29 +100,6 @@ class League {
 
         const dominanceBonuses = SimHelpers.calculateDominationBonuses(playerElements, opponentElements)
 
-        // test used to used to see how to get player stats from normalized data
-        const testPlayer = () => {
-            const {damage, defense, remaining_ego, chance, team: {caracs}} = hero_data
-
-            let re_damage = Math.round(caracs.damage * (1+dominanceBonuses.player.attack))
-            // check if AME/LME is being used
-            if (Math.round(damage/re_damage * 100) === 115) {
-                re_damage *= 1.15
-            }
-            const defDecrease = SimHelpers.findBonusFromSynergies(opponentSynergies, 'sun', teamGirlSynergyBonusesMissing, counts)
-            const re_defense = Math.floor(caracs.defense * (1-defDecrease))
-            const re_ego = Math.round(caracs.ego * (1+dominanceBonuses.player.ego))
-            const re_chance = caracs.chance
-
-            if (damage === re_damage && defense === re_defense && remaining_ego === re_ego && chance === re_chance) {
-                console.log("Pass")
-            } else {
-                console.log(damage, defense, remaining_ego, chance)
-                console.log(re_damage, re_defense, re_ego, re_chance)
-            }
-        }
-        // testPlayer()
-
         if (isMainLeague) {
             playerAtk = Math.round(playerAtk * (1+dominanceBonuses.player.attack))
             if (hasAME) {
@@ -141,7 +118,7 @@ class League {
             bonuses: {...playerBonuses, dominance: dominanceBonuses.player},
             theme: playerElements,
             atkMult: SimHelpers.getSkillPercentage(playerTeam, 9),
-            defMult: SimHelpers.getSkillPercentage(playerTeam, 10)
+            defMult: SimHelpers.getSkillPercentage(opponentTeam, 10)
         }
         const opponent = {
             hp: opponentEgo,
@@ -152,7 +129,7 @@ class League {
             bonuses: {...opponentBonuses, dominance: dominanceBonuses.opponent},
             theme: opponentElements,
             atkMult: SimHelpers.getSkillPercentage(opponentTeam, 9),
-            defMult: SimHelpers.getSkillPercentage(opponentTeam, 10)
+            defMult: SimHelpers.getSkillPercentage(playerTeam, 10)
         }
 
         return {player, opponent}

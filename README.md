@@ -1,136 +1,63 @@
-# hh-plus-plus
+# HH++ Next
 
-## Installation instructions
+Versión independiente y modernizada de [HH++](https://github.com/zoop0kemon/hh-plus-plus) (1.41.7) para los juegos basados en HHCore. Muestra información, simula combates y mejora la interfaz. **No juega por ti**: no lanza combates, no reclama recompensas y no hace nada para evadir el anticheat del juego.
 
-### Desktop (Chrome, Firefox, Opera, Edge)
-a) Install TamperMonkey or Violentmonkey  
-b) Click the script URL: https://raw.githubusercontent.com/zoop0kemon/hh-plus-plus/main/dist/hh-plus-plus.user.js  
-c) TamperMonkey should automatically prompt you to install/update the script. If it doesn't, open up the TM Dashboard, go to the Utilities tab, scroll down to "Install from URL" and paste the above URL in there.  
+## Instalación (Brave + Tampermonkey, Windows 11)
 
-### iOS (Safari Only)
-a) Install Userscripts from the App Store  
-b) Set a location to save scripts  
-c) Tap the script URL: https://raw.githubusercontent.com/zoop0kemon/hh-plus-plus/main/dist/hh-plus-plus.user.js  
-d) Open up the Userscrips extension from the URL bar and install the script.  
+1. Instala Tampermonkey y activa el *Modo de desarrollador* en `brave://extensions`. Las versiones recientes también piden activar *Permitir scripts de usuario* en los detalles de la extensión.
+2. **Desactiva el HH++ original** en Tampermonkey. Los dos a la vez se pisan.
+3. En Tampermonkey: *Utilidades → Importar desde archivo* → `dist/hh-plus-plus-next.user.js`.
 
-### Android
-a) Install a browser that supports userscripts, such as Firefox Nightly Build or Kiwi browser.  
-b) Install TamperMonkey for your chosen browser (instructions of how to do so are available online)  
-c) Follow the instructions for Desktop above.  
+Usa las mismas claves de `localStorage` que el original, así que conserva tu configuración y tus datos, y puedes volver atrás cuando quieras.
 
-## Development
+El script no tiene `@updateURL`: se actualiza importando el archivo nuevo. Cuando el proyecto tenga repositorio propio, añade `@updateURL` y `@downloadURL` en `build/hh-plus-plus.meta.template.js`.
 
-### Node js
-This project is built on Node JS LTS Fermium (v14.x LTS). On macOS and Linux, you can install Node Version Manager (nvm) and run `nvm i` in the root of this project to install the correct version automatically. On Windows, you'll need to download and install Node 14 directly from the Node JS website.
+## Panel
 
-### Getting started
-This project has minimal dependencies, but there are a few, so run `npm install` in the root of the project to fetch these for the first time.
+El botón ⏱ (abajo a la izquierda) muestra lo que está listo, lo que está en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Elegir qué mostrar* ocultas lo que no te interese. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
-### Building
-There are 2 scripts that get built by this project, a production version and a dev version that includes debug symbols.
+- Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego.
+- Avisa cuando algo pasa a estar listo y antes de que acabe un evento (1 h) o un potenciador (10 min), siempre con una pestaña del juego abierta.
 
-To build the dev version only: `npm run build-dev`  
-To build the prod version only: `npm run build`  
-To build both at once: `npm run build-all`
+## Desarrollo
 
-### Devloader (Tampermonkey only)
-To speed up development, you can use a mini script to load the main script, and therefore skips the need to copy and paste the contents of the script into TamperMonkey each change. With the devloader, it's ready to run as soon as you've done the build. To use it, you'll need to enable filesystem access in the Chrome extension settings for TamperMonkey
+Necesita Node 24.15 o superior.
 
-```js
-// ==UserScript==
-// @name         HH++ devloader
-// @version      0.1
-// @author       You
-// @match           https://*.hentaiheroes.com/*
-// @match           https://nutaku.haremheroes.com/*
-// @match           https://*.gayharem.com/*
-// @match           https://*.comixharem.com/*
-// @match           https://*.hornyheroes.com/*
-// @match           https://*.pornstarharem.com/*
-// @run-at          document-body
-// @grant        none
-// @require file:///path/to/hh-plus-plus/dist/hh-plus-plus.dev.user.js
-// ==/UserScript==
-```
+| Comando | Qué hace |
+|---|---|
+| `npm install` | Instala las dependencias |
+| `npm run check` | Lint, tipos, build y tests. Pásalo antes de cada commit |
+| `npm run build-all` | Genera las versiones normal y de desarrollo en `dist/` |
+| `npm run watch` | Recompila la versión de desarrollo al guardar |
+| `npm run generate-module core Example example` | Crea un módulo nuevo (`st` para un ajuste de estilo) |
 
-### Generating new modules
-There are 2 helper scripts in this project to generate boilerplate code.
+Para no importar el script en cada cambio, crea en Tampermonkey un script con los mismos `@match` que `dist/hh-plus-plus-next.user.js`, `@grant none`, `@run-at document-body` y `@require file:///C:/ruta/al/proyecto/dist/hh-plus-plus-next.dev.user.js`, y activa *Permitir acceso a URL de archivo* en la extensión.
 
-#### Core
-`npm run generate-module core Example example` will generate a new module directory `ExampleModule` with an empty `styles.lazy.scss` and a pre-populated `index.js`:
+### Estructura
 
-```js
-import CoreModule from '../CoreModule'
-import Helpers from '../../common/Helpers'
-import I18n from '../../i18n'
+| Carpeta | Contenido |
+|---|---|
+| `src/collectors` | Leen los datos de la página o de las respuestas del juego y los guardan |
+| `src/modules` | Una carpeta por función, con `index` y `styles.lazy.scss`. Se registran en `src/modules/index.js` |
+| `src/common` | Utilidades compartidas: almacenamiento, respuestas AJAX, estilos, tooltips |
+| `src/data`, `src/i18n` | Datos del juego y traducciones |
+| `src/config` | Panel de configuración y arranque de los módulos |
+| `test` | Tests de la lógica y del script compilado sobre una página simulada (jsdom) |
 
-import styles from './styles.lazy.scss'
+Reglas:
 
-const MODULE_KEY = 'example'
+- El código nuevo se escribe en TypeScript estricto. Los módulos originales siguen en JavaScript y se migran cuando haya que cambiarlos, para poder seguir incorporando las correcciones de HH++ y sus forks.
+- La lógica se separa del DOM para poder probarla (ver `src/modules/DashboardModule/entries.ts`).
+- Un módulo o colector que falla se registra en la consola y no detiene a los demás.
 
-class ExampleModule extends CoreModule {
-    constructor () {
-        super({
-            baseKey: MODULE_KEY,
-            label: I18n.getModuleLabel('config', MODULE_KEY),
-            default: true
-        })
-        this.label = I18n.getModuleLabel.bind(this, MODULE_KEY)
-    }
+### Etapas
 
-    shouldRun () {
-        return // TODO
-    }
+1. **Hecha:** base nueva (esbuild, TypeScript, tests), corrección de errores, datos de forks y panel con temporizadores y avisos.
+2. Validar en el juego real y migrar a TypeScript `Helpers`, los colectores y los simuladores.
+3. Simulador de liga en un Web Worker, para que no bloquee la página con ~100 rivales.
+4. Recomendaciones: mejor rival de liga y temporada, y villano según lo que te falta.
+5. Historial de estadísticas con gráficas.
 
-    run () {
-        if (this.hasRun || !this.shouldRun()) {return}
+## Créditos y licencia
 
-        styles.use()
-
-        Helpers.defer(() => {
-            // TODO
-        })
-
-        this.hasRun = true
-    }
-}
-
-export default ExampleModule
-```
-
-#### Style Tweaks
-`npm run generate-module st Example example` will generate a new module directory `ExampleStyleTweak` with an empty `styles.lazy.scss` and a pre-populated `index.js`:
-
-```js
-import STModule from '../STModule'
-import Helpers from '../../common/Helpers'
-import I18n from '../../i18n'
-
-import styles from './styles.lazy.scss'
-
-const MODULE_KEY = 'example'
-
-class ExampleStyleTweak extends STModule {
-    constructor () {
-        const configSchema = ({
-            baseKey: MODULE_KEY,
-            label: I18n.getModuleLabel('stConfig', MODULE_KEY),
-            default: true
-        })
-        super({
-            configSchema,
-            styles
-        })
-    }
-
-    shouldRun () {
-        return // TODO
-    }
-}
-
-export default ExampleStyleTweak
-```
-In most cases, a Style Tweak is purely SCSS, so the only thing to fill in in `index.js` is the `shouldRun` to indicate whether it should run on the current page.
-
-### Publishing a new version
-This project uses semantic versioning in the form of `major.minor.patch`, where a `major` change is one which affects the entire script, a `minor` change is a new module, and a `patch` is a change to an existing module. When publishing a new version, bump the version number in `package.json`, run `npm install` and `npm run build-all` to fully propagate the version number, then note down the version number with a summary of the changes in `CHANGELOG` before committing all files to the repository.
+HH++ es obra de 45026831 (Numbers), zoopokemon y sus colaboradores (lista completa en los créditos dentro del juego). Incluye correcciones de los forks de xnh0x y NullEqualsZero. Licencia ISC, la declarada por el proyecto original; ver [LICENSE](LICENSE).

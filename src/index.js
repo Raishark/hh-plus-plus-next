@@ -25,21 +25,30 @@ const runScript = () => {
     const config = new Config()
 
     // base modules
-    GirlDictionaryCollector.collect()
-    BlessingsCollector.collect()
-    HaremFilterCollector.collect()
-    TeamsCollector.collect()
-    EventVillainsCollector.collect()
-    SeasonStatsCollector.collect()
-    MarketInfoCollector.collect()
-    LabyrinthInfoCollector.collect()
-    LeagueInfoCollector.collect()
-    TimerCollector.collect()
-    BoosterStatusCollector.collect()
-    ClubStatusCollector.collect()
-    QuestStatusCollector.collect()
-    SidequestStatusCollector.collect()
-    PathEventCollector.collect()
+    const collectors = [
+        GirlDictionaryCollector,
+        BlessingsCollector,
+        HaremFilterCollector,
+        TeamsCollector,
+        EventVillainsCollector,
+        SeasonStatsCollector,
+        MarketInfoCollector,
+        LabyrinthInfoCollector,
+        LeagueInfoCollector,
+        TimerCollector,
+        BoosterStatusCollector,
+        ClubStatusCollector,
+        QuestStatusCollector,
+        SidequestStatusCollector,
+        PathEventCollector
+    ]
+    collectors.forEach((collector, i) => {
+        try {
+            collector.collect()
+        } catch (e) {
+            console.error('HH++: error in collector', i, e)
+        }
+    })
 
     TableAnnotation.run()
 
@@ -82,6 +91,8 @@ const runScript = () => {
 
 if (!window.$) {
     console.log('HH++ WARNING: No jQuery found. Probably an error page. Ending the script here')
+} else if (window.hhPlusPlusConfig) {
+    console.warn('HH++ WARNING: another HH++ version is already running. Disable it in Tampermonkey to use this one')
 } else if (location.pathname === '/' && (location.hostname.includes('www') || location.hostname.includes('test'))) {
     // iframe container, do nothing.
 } else if (['/integrations/', '/index.php'].some(path => path === location.pathname) && location.hostname.includes('nutaku')) {
