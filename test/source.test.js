@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const {NOW, loadSource} = require('./helpers')
+const {NOW, createPage, loadSource} = require('./helpers')
 
 // objects created inside jsdom have other prototypes
 const plain = value => JSON.parse(JSON.stringify(value))
@@ -186,4 +186,20 @@ test('the season opponent with most expected mojo is marked', t => {
     assert.equal(window.$('.script-season-best').length, 1)
     assert.equal(window.$('.opponent-1 .script-season-best').length, 1)
     assert.deepEqual(plain(rankSeasonOpponents([{player: {nickname: 'x'}}])), [])
+})
+
+test('the league sim lets the page respond, and one bad opponent does not stop the rest', async t => {
+    const {window, exports: {Module}} = loadSource('export {default as Module} from "./modules/BattleSimulatorModule"', createPage({page: '/leagues.html'}))
+    t.after(() => window.close())
+    window.console.error = () => {}
+    const events = []
+    const manager = id => ({extract: () => ({player: fighter(), opponent: fighter()}), display: ({win}) => {events.push(`${id}:${win > 0}`)}})
+    const module = new Module()
+    module.simManagers = [manager(1), {extract: () => {throw new Error('bad data')}}, manager(3)]
+    window.$(window.document).on('league:sim-done', () => events.push('done'))
+
+    const run = module.runManagedSim()
+    window.setTimeout(() => events.push('page'))
+    await run
+    assert.deepEqual(events, ['1:true', 'page', '3:true', 'done'])
 })

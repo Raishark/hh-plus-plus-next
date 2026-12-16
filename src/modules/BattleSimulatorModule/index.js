@@ -1,4 +1,5 @@
 import CoreModule from '../CoreModule'
+import { reportError } from '../../common/diagnostics'
 import Helpers from '../../common/Helpers'
 import Sheet from '../../common/Sheet'
 import I18n from '../../i18n'
@@ -12,6 +13,9 @@ import SimHelpers from './SimHelpers'
 import { lsKeys } from '../../common/Constants'
 
 const MODULE_KEY = 'simFight'
+
+// lets the page draw and respond; scheduler.yield isn't slowed down on background tabs
+const yieldToPage = () => window.scheduler?.yield ? window.scheduler.yield() : new Promise(resolve => setTimeout(resolve))
 
 class BattleSimulatorModule extends CoreModule {
     constructor () {
@@ -124,30 +128,39 @@ class BattleSimulatorModule extends CoreModule {
         Sheet.registerVar('mojo-icon-s', `url(${Helpers.getCDNHost()}/pictures/design/ic_mojo_white.svg)`)
     }
 
-    runManagedSim () {
+    async runManagedSim () {
         const isMainLeague = Helpers.isCurrentPage('leagues.html')
-        this.simManagers.forEach(simManager => {
-            const {player, opponent} = simManager.extract()
-            const {logging, preSim} = this
+        for (const simManager of this.simManagers) {
+            // one opponent with unexpected data must not leave the others without result
+            try {
+                const {player, opponent} = simManager.extract()
+                const {logging, preSim} = this
 
-            const simulator = new Simulator({player, opponent, logging, preSim})
-            const result = simulator.run()
+                const simulator = new Simulator({player, opponent, logging, preSim})
+                const result = simulator.run()
 
-            if (!isMainLeague) {
-                const waitOpnt = () => {
-                    setTimeout(function() {
-                        if ($('.average-lvl')) {
-                            simManager.display(result)
-                        } else {
-                            waitOpnt()
-                        }
-                    }, 50)
+                if (!isMainLeague) {
+                    const waitOpnt = () => {
+                        setTimeout(function() {
+                            if ($('.average-lvl')) {
+                                simManager.display(result)
+                            } else {
+                                waitOpnt()
+                            }
+                        }, 50)
+                    }
+                    waitOpnt()
+                } else {
+                    simManager.display(result)
                 }
-                waitOpnt()
-            } else {
-                simManager.display(result)
+            } catch (e) {
+                reportError('battle simulation', e)
             }
-        })
+
+            if (isMainLeague) {
+                await yieldToPage()
+            }
+        }
 
         if (isMainLeague) {
             $(document).trigger('league:sim-done')

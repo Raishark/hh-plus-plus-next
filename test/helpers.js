@@ -63,6 +63,8 @@ const loadSource = (source, page = createPage()) => {
         bundle: true,
         write: false,
         format: 'iife',
+        loader: {'.scss': 'empty', '.svg': 'dataurl'},
+        logLevel: 'error',
         globalName: 'testExports'
     })
     page.window.HHPlusPlus = {}

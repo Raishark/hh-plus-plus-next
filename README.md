@@ -58,7 +58,7 @@ Reglas:
 
 1. **Hecha:** base nueva (esbuild, TypeScript, tests), corrección de errores, datos de forks y panel con temporizadores y avisos.
 2. Validar en el juego real y migrar a TypeScript `Helpers`, los colectores y los simuladores.
-3. Simulador de liga en un Web Worker, para que no bloquee la página con ~100 rivales.
+3. **Hecha:** el simulador de liga cede el control entre rivales, para que no bloquee la página. Si un solo rival llegara a bloquear, pasarlo a un Web Worker.
 4. **Hecha, falta validarla en el juego:** recomendaciones de rivales de liga y temporada, y villanos.
 5. **Empezada:** puntos de liga por día. Pendiente: temporada y más historial.
 

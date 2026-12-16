@@ -1,3 +1,11 @@
+// The result of each state takes SIZE numbers of a shared array: the probability of each number of points
+// (3-13 when losing, 15-25 when winning) and the average turns. Long fights go through ~100k states,
+// creating an object for each one is what made the league slow.
+const FIRST_WIN = 15
+const TURNS = 26
+const SIZE = 27
+const MAX_TURNS = 50 // avoid a stack overflow
+
 class Simulator {
     constructor({player, opponent, logging, preSim}) {
         this.player = player
@@ -25,13 +33,17 @@ class Simulator {
         setup(this.player)
         setup(this.opponent)
 
-        this.cache = new Map()
+        this.cache = []
+        this.damages = []
+        this.results = new Float64Array(SIZE * 1024)
+        this.states = 0
         this.runs = 0
 
-        let ret
+        let result
         try {
             // start simulation from player's turn
-            ret = this.playerTurn(this.player.hp, this.opponent.hp, 0)
+            const start = this.playerTurn(this.player.hp, this.opponent.hp, 0)
+            result = this.results.slice(start, start + SIZE)
         } catch (error) {
             if (this.logging) console.log(`An error occurred during the simulation against ${this.opponent.name}`, error)
             return {
@@ -43,6 +55,12 @@ class Simulator {
             }
         }
 
+        const ret = {points: {}, win: 0, loss: 0, avgTurns: result[TURNS]}
+        result.subarray(0, TURNS).forEach((probability, point) => {
+            if (!probability) {return}
+            ret.points[point] = probability
+            ret[point >= FIRST_WIN ? 'win' : 'loss'] += probability
+        })
         const sum = ret.win + ret.loss
         ret.win /= sum
         ret.loss /= sum
@@ -58,109 +76,76 @@ class Simulator {
         return ret
     }
 
-    getDamages(x, turn) {
+    getAttacks(x, turn) {
         const dmg = Math.max(0, x.atk*(x.atkMult ** turn) - x.def*(x.defMult ** turn))
 
-        return {
-            baseAtk: {
-                probability: 1 - x.critchance,
-                damageAmount: Math.ceil(dmg),
-                healAmount: Math.ceil(dmg * x.bonuses.healOnHit)
-            },
-            critAtk: {
-                probability: x.critchance,
-                damageAmount: Math.ceil(dmg * x.critMultiplier),
-                healAmount: Math.ceil(dmg * x.critMultiplier * x.bonuses.healOnHit)
-            }
+        return [[1 - x.critchance, dmg], [x.critchance, dmg * x.critMultiplier]].map(([probability, damage]) => ({
+            probability,
+            damage: Math.ceil(damage),
+            heal: Math.ceil(damage * x.bonuses.healOnHit)
+        }))
+    }
+
+    newResult() {
+        const start = SIZE * this.states++
+        if (start + SIZE > this.results.length) {
+            const larger = new Float64Array(this.results.length * 2)
+            larger.set(this.results)
+            this.results = larger
         }
+        return start
     }
 
-    mergeResult(x, xProbability, y, yProbability) {
-        const points = {}
-        Object.entries(x.points).map(([point, probability]) => [point, probability * xProbability])
-            .concat(Object.entries(y.points).map(([point, probability]) => [point, probability * yProbability]))
-            .forEach(([point, probability]) => {
-                points[point] = (points[point] || 0) + probability
-            })
-        const merge = (x, y) =>  x * xProbability + y * yProbability
-        const win = merge(x.win, y.win)
-        const loss = merge(x.loss, y.loss)
-        const avgTurns = merge(x.avgTurns, y.avgTurns)
-        return { points, win, loss, avgTurns }
-    }
-
+    // the player's attack and the opponent's answer. Returns where the result starts in `results`
     playerTurn(playerHP, opponentHP, turns) {
         turns += 1
-        // avoid a stack overflow
-        const maxAllowedTurns = 50
-        if (turns > maxAllowedTurns) throw new Error()
+        if (turns > MAX_TURNS) throw new Error()
 
-        // the turn is part of the key because atkMult and defMult scale with it
-        const cacheKey = `${turns}|${playerHP}|${opponentHP}`
-        const cachedResult = this.cache.get(cacheKey)
-        if (cachedResult) return cachedResult
+        // by turn, because atkMult and defMult scale with it
+        const cache = this.cache[turns] ??= new Map()
+        const numericKey = playerHP * (this.opponent.hp + 1) + opponentHP
+        const cacheKey = numericKey <= Number.MAX_SAFE_INTEGER ? numericKey : `${playerHP}|${opponentHP}`
+        const cachedResult = cache.get(cacheKey)
+        if (cachedResult !== undefined) return cachedResult
 
-        // simulate base attack and critical attack
-        const {baseAtk, critAtk} = this.getDamages(this.player, turns)
-        const baseAtkResult = this.playerAttack(playerHP, opponentHP, baseAtk, turns)
-        const critAtkResult = this.playerAttack(playerHP, opponentHP, critAtk, turns)
-        // merge result
-        const mergedResult = this.mergeResult(baseAtkResult, baseAtk.probability, critAtkResult, critAtk.probability)
+        const {player, opponent} = this
+        const [playerAttacks, opponentAttacks] = this.damages[turns] ??= [this.getAttacks(player, turns), this.getAttacks(opponent, turns)]
+        const result = this.newResult()
+
+        for (const attack of playerAttacks) {
+            const opponentLeft = opponentHP - attack.damage
+            const playerHealed = Math.min(playerHP + attack.heal, player.hp)
+
+            if (opponentLeft <= 0) {
+                this.results[result + FIRST_WIN + Math.ceil(10 * playerHealed / player.hp)] += attack.probability
+                this.runs += 1
+                continue
+            }
+
+            for (const answer of opponentAttacks) {
+                const probability = attack.probability * answer.probability
+                const playerLeft = playerHealed - answer.damage
+                const opponentHealed = Math.min(opponentLeft + answer.heal, opponent.hp)
+
+                if (playerLeft <= 0) {
+                    this.results[result + 3 + Math.ceil(10 * (opponent.hp - opponentHealed) / opponent.hp)] += probability
+                    this.runs += 1
+                    continue
+                }
+
+                const next = this.playerTurn(playerLeft, opponentHealed, turns)
+                const {results} = this // after the call, which may have replaced it
+                for (let i = 0; i < SIZE; i++) {
+                    results[result + i] += probability * results[next + i]
+                }
+            }
+        }
 
         // count player's turn
-        mergedResult.avgTurns += 1
+        this.results[result + TURNS] += 1
+        cache.set(cacheKey, result)
 
-        // write cache
-        this.cache.set(cacheKey, mergedResult)
-
-        return mergedResult
-    }
-
-    playerAttack(playerHP, opponentHP, attack, turns) {
-        // damage
-        opponentHP -= attack.damageAmount
-
-        // heal on hit
-        playerHP += attack.healAmount
-        playerHP = Math.min(playerHP, this.player.hp)
-
-        // check win
-        if (opponentHP <= 0) {
-            const point = 15 + Math.ceil(10 * playerHP / this.player.hp)
-            this.runs += 1
-            return { points: { [point]: 1 }, win: 1, loss: 0, avgTurns: 0 }
-        }
-
-        // next turn
-        return this.opponentTurn(playerHP, opponentHP, turns)
-    }
-
-    opponentTurn(playerHP, opponentHP, turns) {
-        // simulate base attack and critical attack
-        const {baseAtk, critAtk} = this.getDamages(this.opponent, turns)
-        const baseAtkResult = this.opponentAttack(playerHP, opponentHP, baseAtk, turns)
-        const critAtkResult = this.opponentAttack(playerHP, opponentHP, critAtk, turns)
-        // merge result
-        return this.mergeResult(baseAtkResult, baseAtk.probability, critAtkResult, critAtk.probability)
-    }
-
-    opponentAttack(playerHP, opponentHP, attack, turns) {
-        // damage
-        playerHP -= attack.damageAmount
-
-        // heal on hit
-        opponentHP += attack.healAmount
-        opponentHP = Math.min(opponentHP, this.opponent.hp)
-
-        // check loss
-        if (playerHP <= 0) {
-            const point = 3 + Math.ceil(10 * (this.opponent.hp - opponentHP) / this.opponent.hp)
-            this.runs += 1
-            return { points: { [point]: 1 }, win: 0, loss: 1, avgTurns: 0 }
-        }
-
-        // next turn
-        return this.playerTurn(playerHP, opponentHP, turns)
+        return result
     }
 }
 
