@@ -1,4 +1,5 @@
 .script-dashboard {
+    color-scheme: dark;
     position: fixed;
     left: 8px;
     bottom: 8px;
@@ -12,6 +13,7 @@
     font-size: 13px;
     line-height: 1.4;
     color: #f4f1f6;
+    text-align: left;
     text-shadow: none;
 
     button {
@@ -23,8 +25,13 @@
         font: inherit;
         cursor: pointer;
 
-        &:hover {
+        &:hover:enabled {
             background: #3b3246;
+        }
+
+        &:disabled {
+            opacity: 0.4;
+            cursor: default;
         }
     }
 
@@ -37,6 +44,12 @@
         }
     }
 
+    small {
+        display: block;
+        color: #b9aec4;
+        font-size: 11px;
+    }
+
     :focus-visible {
         outline: 2px solid #ffcf70;
         outline-offset: 2px;
@@ -47,15 +60,15 @@
     font-weight: 700;
 }
 
-.script-dashboard-panel {
+.script-dashboard .script-dashboard-panel {
+    position: static;
     box-sizing: border-box;
-    width: 270px;
+    width: 580px;
     max-width: calc(100vw - 16px);
-    max-height: min(480px, calc(100vh - 70px));
+    max-height: min(560px, calc(100vh - 60px));
     overflow-y: auto;
-    padding: 12px;
     border: 1px solid #6d6179;
-    border-radius: 10px;
+    border-radius: 12px;
     background: #1d1823;
     box-shadow: 0 6px 24px rgb(0 0 0 / 50%);
 
@@ -63,17 +76,44 @@
         display: none;
     }
 
+    .script-dashboard-header,
+    .script-dashboard-footer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .script-dashboard-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #1d1823;
+    }
+
     h3,
-    h4 {
+    h4,
+    h5,
+    p {
         margin: 0;
-        font-size: 15px;
+    }
+
+    h3 {
+        flex: 1;
+        font-size: 16px;
         font-weight: 700;
     }
 
     h4 {
-        margin-top: 10px;
-        font-size: 12px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    h5 {
+        margin-top: 8px;
         color: #b9aec4;
+        font-size: 12px;
+        font-weight: 600;
     }
 
     ul {
@@ -86,31 +126,112 @@
         display: flex;
         justify-content: space-between;
         gap: 10px;
-        padding: 3px 0;
-    }
+        padding: 4px 0;
 
-    details {
-        margin-top: 10px;
-
-        label {
-            display: block;
-            cursor: pointer;
+        & + li {
+            border-top: 1px solid #3b3246;
         }
-    }
 
-    summary {
-        cursor: pointer;
+        > div {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
     }
 }
 
-.script-dashboard-time {
+.script-dashboard-value {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
-.script-dashboard .script-dashboard-allow {
-    width: 100%;
-    margin-top: 10px;
+.script-dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    align-items: start;
+    gap: 10px;
+    padding: 0 12px;
+}
+
+.script-dashboard-card {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #3b3246;
+    border-radius: 10px;
+    background: #272030;
+
+    &.recommended {
+        grid-column: 1 / -1;
+    }
+}
+
+.script-dashboard .script-dashboard-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 64px;
+    margin: 6px 0 4px;
+    border-bottom: 1px solid #6d6179;
+
+    // the whole column is the target, not only the bar
+    button {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        justify-content: center;
+        max-width: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px 4px 0 0;
+        background: none;
+    }
+
+    span {
+        width: 100%;
+        min-height: 1px;
+        border-radius: 4px 4px 0 0;
+        background: #3987e5;
+    }
+}
+
+.script-dashboard-editor {
+    padding: 0 12px;
+
+    h4 {
+        margin: 8px 0 4px;
+    }
+
+    label {
+        display: block;
+        cursor: pointer;
+    }
+
+    li span {
+        display: flex;
+        gap: 4px;
+    }
+}
+
+.script-dashboard-toggles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 4px 12px;
+}
+
+.script-dashboard-diagnostic {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 0 12px;
+
+    textarea {
+        box-sizing: border-box;
+        width: 100%;
+        border: 1px solid #6d6179;
+        border-radius: 8px;
+        background: #120f16;
+        color: inherit;
+        font: 11px ui-monospace, monospace;
+    }
 }
 
 .script-dashboard-toast {

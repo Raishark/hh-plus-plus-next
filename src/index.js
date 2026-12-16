@@ -15,6 +15,7 @@ import {
     TeamsCollector,
     TimerCollector
 } from './collectors'
+import { reportError } from './common/diagnostics'
 import Helpers from './common/Helpers'
 import TableAnnotation from './common/TableAnnotation'
 import Config from './config'
@@ -46,7 +47,7 @@ const runScript = () => {
         try {
             collector.collect()
         } catch (e) {
-            console.error('HH++: error in collector', i, e)
+            reportError(`collector ${i}`, e)
         }
     })
 

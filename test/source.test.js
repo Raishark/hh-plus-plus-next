@@ -115,3 +115,55 @@ test('path end time is stored when the timer is filled in late', async t => {
     await new Promise(resolve => setTimeout(resolve, 5))
     assert.equal(window.localStorage.HHPlusPlusPathTimePoV, String(NOW + 60))
 })
+
+test('league opponents are ranked by expected points, the ones whose boosters run out go last', t => {
+    const {window, exports: {rankOpponents}} = loadSource('export * from "./modules/DashboardModule/recommendations"')
+    t.after(() => window.close())
+    const opponent = (id, power, changes = {}) => ({
+        player: {id_fighter: id, nickname: `p${id}`}, match_history: {[id]: [null, null, null]}, boosters: [], power, sim: {win: 0.5}, ...changes
+    })
+    const tips = plain(rankOpponents([
+        opponent(1, 10),
+        opponent(2, 24, {boosters: [{expiration: 50}, {expiration: 90}]}),
+        opponent(3, 20, {match_history: {3: [{attacker_won: 'won'}, null, null]}}),
+        opponent(4, 25, {match_history: {4: [{}, {}, {}]}}),
+        opponent(5, 0, {match_history: {5: false}}),
+        opponent(6, undefined, {sim: undefined}),
+        opponent(7, 15, {boosters: [{expiration: 5000}]})
+    ], NOW, NOW + 1000))
+
+    assert.deepEqual(tips.map(({id}) => id), ['3', '7', '1', '2'])
+    assert.equal(tips[0].remaining, 2)
+    assert.equal(tips[1].waitUntil, undefined, 'boosted until after the end, waiting is useless')
+    assert.equal(tips[3].waitUntil, NOW + 90)
+})
+
+test('villains are ranked by limited drops, rarity and progress', t => {
+    const {window, exports: {rankVillains, recordDay}} = loadSource('export * from "./modules/DashboardModule/recommendations"')
+    t.after(() => window.close())
+    const villains = [
+        {key: 'a', world: 2, girls: {1: ['1']}},
+        {key: 'b', world: 3, girls: {1: ['2'], 2: ['3']}},
+        {key: 'c', world: 4, girls: {1: ['4']}},
+        {key: 'done', world: 5, girls: {1: ['5']}},
+        {key: 'far', world: 9, girls: {1: ['6']}},
+        {key: 'side', world: 2, opponent: 20, adventure: 2, girls: {1: ['7']}}
+    ]
+    const girls = new window.Map(Object.entries({
+        1: {name: 'One', rarity: 'common', shards: 90},
+        2: {name: 'Two', rarity: 'common', shards: 10},
+        3: {name: 'Three', rarity: 'epic', shards: 40},
+        4: {name: 'Four', rarity: 'epic', shards: 60},
+        5: {name: 'Five', rarity: 'epic', shards: 100},
+        8: {name: 'Eight', rarity: 'rare', shards: 5}
+    }))
+    const rank = limited => plain(rankVillains(villains, adventure => adventure === 1 ? 6 : 1, limited, girls))
+
+    assert.deepEqual(rank([]).map(({key}) => key), ['c', 'b', 'a'])
+    assert.deepEqual(rank([])[1].missing.map(({name}) => name), ['Three', 'Two'])
+    const [first] = rank([{troll: '1', id: '8'}, {troll: '3', id: '5'}])
+    assert.deepEqual(first, {id: '1', key: 'a', world: 2, limited: true, missing: [{name: 'Eight', shards: 5}]})
+
+    const history = plain(recordDay([{day: '1', points: 1}, {day: '2', points: 2}], '2', 5))
+    assert.deepEqual(history, [{day: '1', points: 1}, {day: '2', points: 5}])
+})

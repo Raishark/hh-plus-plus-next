@@ -1,7 +1,9 @@
+import { reportError } from '../common/diagnostics'
 import Helpers from '../common/Helpers'
 import { colors, lsKeys } from '../common/Constants'
 import Sheet from '../common/Sheet'
 import Supporters from '../data/Supporters'
+import I18n from '../i18n'
 import tierIconGold from '../assets/hh-plus-plus-gold.svg'
 import tierIconSilver from '../assets/hh-plus-plus-silver.svg'
 import styles from './styles.lazy.scss'
@@ -32,6 +34,16 @@ const sortSupporters = (a,b) => {
     }
     return 0
 }
+
+const label = I18n.getModuleLabel.bind(I18n, 'configPane')
+
+const getHelp = (group, baseKey) => {
+    const help = group === 'core' ? I18n.getModuleLabel('configHelp', baseKey) : baseKey
+    return help === baseKey ? '' : `<p class="setting-help">${help}</p>`
+}
+
+// without accents, so that "informacion" finds "información"
+const searchable = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 class Config {
     constructor() {
@@ -153,7 +165,7 @@ class Config {
                 try {
                     this.runModule(module)
                 } catch (e) {
-                    console.error('HH++: error running module', module.configSchema.baseKey, e)
+                    reportError(`module ${module.configSchema.baseKey}`, e)
                 }
             }
         })
@@ -204,9 +216,11 @@ class Config {
 
     buildConfigPaneContent () {
         return $(`
-            <div class="tabs hh-scroll">
-                ${this.groups.map(({key, name}) => `<h4 class="${key}" rel="${key}">${name}</h4>`).join('')}
+            <div class="config-header">
+                ${this.groups.map(({key, name}) => `<button type="button" class="config-tab" rel="${key}">${name}</button>`).join('')}
+                <input type="search" class="config-search" placeholder="${label('search')}" aria-label="${label('search')}" />
             </div>
+            <p class="no-results" role="status"></p>
             ${this.groups.map(({key: groupKey}) => `
             <div class="group-panel" rel="${groupKey}">
                 <div class="panel-contents hh-scroll">
@@ -219,6 +233,7 @@ class Config {
                         <span>${configSchema.label}</span>
                         <input type="checkbox" name="${baseKey}" ${baseVal ? 'checked="checked"' : ''} />
                     </label>
+                    ${getHelp(groupKey, configSchema.baseKey)}
                     ${configSchema.subSettings ? `
                     <div class="sub-settings">
                         ${configSchema.subSettings.map(subSetting => {
@@ -282,8 +297,6 @@ class Config {
             .prepend($creditsButton)
         $('#contains_all').append(this.$configPane)
 
-        this.$configPane.find('.group-panel')
-        this.$configPane.find('.credits-panel')
         this.setupEvents()
         this.selectConfigTab(this.groups[0].key)
     }
@@ -311,23 +324,51 @@ class Config {
     selectConfigTab(key) {
         this.currentKey = key
         $('.hh-plus-plus-config-panel .credits-panel').removeClass('shown')
-        $('.hh-plus-plus-config-panel .tabs h4').removeClass('selected')
-        $(`.hh-plus-plus-config-panel .tabs h4[rel=${key}]`).addClass('selected')
+        $('.hh-plus-plus-config-panel .config-tab').removeClass('selected')
+        $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).addClass('selected')
         $('.hh-plus-plus-config-panel .group-panel').removeClass('shown')
         $(`.hh-plus-plus-config-panel .group-panel[rel=${key}]`).addClass('shown')
         this.creditsShown = false
     }
 
+    search (text) {
+        const words = searchable(text).split(/\s+/).filter(Boolean)
+        this.creditsShown = false
+        this.$configPane.find('.credits-panel').removeClass('shown')
+        this.$configPane.toggleClass('searching', words.length > 0)
+
+        let results = 0
+        this.$configPane.find('.config-setting').each((i, setting) => {
+            const content = searchable(setting.textContent)
+            const matches = words.every(word => content.includes(word))
+            setting.hidden = !matches
+            results += matches
+        })
+        this.$configPane.find('.no-results').text(results ? '' : label('noResults'))
+        if (!words.length) {
+            this.selectConfigTab(this.currentKey)
+        }
+    }
+
+    clearSearch () {
+        const $search = this.$configPane.find('.config-search')
+        if ($search.val()) {
+            $search.val('')
+            this.search('')
+        }
+    }
+
     toggleCredits() {
+        this.clearSearch()
         if (this.creditsShown) {
             const key = this.currentKey
             $('.hh-plus-plus-config-panel .credits-panel').removeClass('shown')
-            $(`.hh-plus-plus-config-panel .tabs h4[rel=${key}]`).addClass('selected')
+            $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).addClass('selected')
             $(`.hh-plus-plus-config-panel .group-panel[rel=${key}]`).addClass('shown')
             this.creditsShown = false
         } else {
             $('.hh-plus-plus-config-panel .credits-panel').addClass('shown')
-            $('.hh-plus-plus-config-panel .tabs h4').removeClass('selected')
+            $('.hh-plus-plus-config-panel .config-tab').removeClass('selected')
             $('.hh-plus-plus-config-panel .group-panel').removeClass('shown')
             this.creditsShown = true
         }
@@ -335,8 +376,12 @@ class Config {
 
     setupEvents () {
         this.groups.forEach(({key}) => {
-            $(`.hh-plus-plus-config-panel .tabs h4[rel=${key}]`).click(this.selectConfigTab.bind(this, key))
+            $(`.hh-plus-plus-config-panel .config-tab[rel=${key}]`).click(() => {
+                this.clearSearch()
+                this.selectConfigTab(key)
+            })
         })
+        this.$configPane.find('.config-search').on('input', e => this.search(e.target.value))
         Object.keys(this.config).forEach(key => {
             $(`.hh-plus-plus-config-panel input[name=${key}]`).change((e) => {
                 this.updateConfig(key, $(e.target).prop('checked'))

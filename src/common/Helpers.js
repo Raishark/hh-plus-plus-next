@@ -1,3 +1,4 @@
+import { reportError } from './diagnostics'
 import { lsKeys } from './Constants'
 
 let isHH
@@ -249,9 +250,9 @@ class Helpers {
                     if(!responseData || !responseData.success) {
                         return
                     }
-                    Promise.resolve(callback(responseData, opt, xhr, evt)).catch(e => console.error('HH++: error handling response for', pattern, e))
+                    Promise.resolve(callback(responseData, opt, xhr, evt)).catch(e => reportError(`response ${pattern}`, e))
                 } catch (e) {
-                    console.error('HH++: error handling response for', pattern, e)
+                    reportError(`response ${pattern}`, e)
                 }
             }
         })
@@ -347,7 +348,7 @@ class Helpers {
                 try {
                     callback()
                 } catch (e) {
-                    console.error('Error in deferred function', e)
+                    reportError('deferred function', e)
                 }
             })
 

@@ -22,7 +22,19 @@ test('every module is registered, configurable and the config pane opens', async
 
     window.$('.hh-plus-plus-config-button').trigger('click')
     // 86 settings from HH++ 1.41.7 on Hentai Heroes + 2 from the dashboard; update it when adding settings
-    assert.equal(window.$('.hh-plus-plus-config-panel input').length, 88)
+    assert.equal(window.$('.hh-plus-plus-config-panel input[type=checkbox]').length, 88)
+
+    const visible = () => window.$('.config-setting').filter((i, setting) => !setting.hidden).length
+    const total = visible()
+    const search = text => window.$('.config-search').val(text).trigger('input')
+    search('VILLAIN')
+    assert.ok(visible() > 0 && visible() < total)
+    search('no such setting')
+    assert.equal(visible(), 0)
+    assert.match(window.$('.no-results').text(), /No settings/)
+    window.$('.config-tab[rel=st]').trigger('click')
+    assert.equal(visible(), total)
+    assert.ok(window.$('.group-panel[rel=st]').hasClass('shown'))
 })
 
 test('the dashboard shows tracked times, remembers being open and can be disabled', async t => {
@@ -56,6 +68,43 @@ test('the dashboard alerts when something finishes between page loads', async t 
     t.after(() => window.close())
     await ready(window)
     assert.match(window.$('.script-dashboard-toast').text(), /Places of Power: ready/)
+})
+
+test('league recommendations, customisation and diagnostic', async t => {
+    const {window} = runUserscript({storage: {HHPlusPlusDashboard: {open: true}, HHPlusPlusLeagueHistory: [{day: '2020-01-01', points: 10}]}})
+    t.after(() => window.close())
+    await ready(window)
+    const {$} = window
+    const text = () => $('.script-dashboard-panel').text()
+    assert.equal($('.script-dashboard').find('section, header, footer').length, 0, 'the game restyles these tags')
+    assert.match(text(), /Open the league to calculate them/)
+
+    const row = (id, name, history, power) => ({
+        player: {id_fighter: id, nickname: name}, match_history: {[id]: history}, boosters: [], power, sim: {win: 0.987}, player_league_points: 500
+    })
+    window.season_end_at = 5000
+    window.opponents_list = [row(1, 'Me', false, 0), row(22, '<b>Rival</b>', [null, null, null], 24.14)]
+    $(window.document).trigger('league:sim-done')
+    assert.match(text(), /<b>Rival<\/b>98% win · 3 left24\.1 pts/)
+    assert.equal(JSON.parse(window.localStorage.HHPlusPlusLeagueHistory).at(-1).points, 500)
+    assert.equal($('.script-dashboard-chart button').length, 2)
+
+    const cards = () => Array.from($('.script-dashboard-card h4'), ({textContent}) => textContent)
+    const customise = () => $('.script-dashboard-header button').first().trigger('click')
+    assert.equal(cards()[0], 'Recommended')
+    customise()
+    $('[data-card=ready] button').first().trigger('click')
+    $('[data-card=stats] input').prop('checked', false)[0].dispatchEvent(new window.Event('change'))
+    customise()
+    assert.deepEqual(cards(), ['Ready now', 'Recommended', 'In progress', 'Ending'])
+
+    window.document.elementsFromPoint = () => [] // not in jsdom
+    $('.script-dashboard-footer button').last().trigger('click')
+    const diagnostic = $('.script-dashboard-panel textarea').val()
+    assert.equal(JSON.parse(diagnostic).leagueTips.length, 1)
+    assert.doesNotMatch(diagnostic, /Rival|22/)
+    customise()
+    assert.equal(cards().length, 4)
 })
 
 test('corrupt stored data does not stop the script', async t => {
