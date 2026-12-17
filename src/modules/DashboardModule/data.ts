@@ -23,6 +23,8 @@ export interface DashboardState {
     order?: string[]
     tab?: string
     pending?: PendingAlerts
+    /** where the button was dragged, in fractions of the window */
+    button?: {x: number, y: number}
 }
 
 export interface StoredTips {

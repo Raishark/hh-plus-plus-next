@@ -97,7 +97,9 @@
         }
     }
 
+    .toggle-backup,
     .toggle-credits,
+    .backup-panel button,
     .close-config-panel {
         @include button;
 
@@ -259,6 +261,36 @@
         padding-top: 9px;
         border-top: 1px solid $line;
         font-size: 13px;
+    }
+
+    .backup-panel {
+        display: none;
+
+        &.shown {
+            display: block;
+        }
+
+        p {
+            max-width: 60ch;
+            margin: 0;
+            padding-bottom: 12px;
+        }
+
+        .backup-message {
+            padding-top: 14px;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        .backup-restore {
+            border-color: $accent;
+        }
+
+        [hidden] {
+            display: none;
+        }
     }
 
     .credits-panel {

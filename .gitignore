@@ -1,1 +1,6 @@
 node_modules
+# local only: secrets, logs, editor settings and backups made with the script (they have game data)
+.env*
+*.log
+.claude/settings.local.json
+hh-plus-plus-*-*.json

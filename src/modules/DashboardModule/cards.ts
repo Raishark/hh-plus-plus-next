@@ -251,12 +251,17 @@ export const buildNext = ({now, villainTips}: CardContext) => {
     }))]
 }
 
-const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: DashboardEntry) => boolean) => {
-    // the energies have their own card
-    const rows = visible.filter(entry => !entry.id.startsWith('energy_') && filter(entry)).map(({id, href}) => {
+const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: DashboardEntry) => boolean, ready = false) => {
+    // the energies have their own card, but full ones also count as ready
+    const rows = visible.filter(entry => (ready || !entry.id.startsWith('energy_')) && filter(entry)).map(({id, href}) => {
         const time = el('span', 'script-dashboard-value')
-        timeElements.set(id, time)
-        return buildRow(buildLink(label(id), href), time)
+        // the card is rebuilt when something stops being ready; the energies card keeps their time element
+        if (ready) {
+            time.textContent = '✓'
+        } else {
+            timeElements.set(id, time)
+        }
+        return buildRow(buildLink(label(id.replace(/^energy_/, 'short_')), href), time)
     })
     return rows.length ? [buildList(rows)] : [el('p', '', label('empty'))]
 }
@@ -268,7 +273,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     league: buildLeague,
     teams: buildTeams,
     villains: buildVillains,
-    ready: context => buildEntries(context, entry => isReady(entry, context.now)),
+    ready: context => buildEntries(context, entry => isReady(entry, context.now), true),
     waiting: context => buildEntries(context, entry => entry.kind === 'ready' && !isReady(entry, context.now)),
     ending: context => buildEntries(context, ({kind}) => kind === 'deadline'),
     stats: buildStats

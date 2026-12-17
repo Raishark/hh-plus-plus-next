@@ -125,6 +125,60 @@ test('teams are compared against the opponents as they would be for each team', 
     assert.ok(broken.fights === 0 || broken.points.every(Number.isFinite))
 })
 
+test('a backup restores the settings without losing newer data', t => {
+    const page = createPage({storage: {
+        HHPlusPlusConfig: {core_villain: false}, HHPlusPlusLeagueHistory: [{day: '2020-01-01', points: 5}, {day: '2020-01-02', points: 6}],
+        HHPlusPlusSeasonStats: {fights: 9}, HHPlusPlusSeasonEndTime: NOW + 10, HHPlusPlusPlayerData: {name: 'private'}, HHPlusPlusTeamStats: {updatedAt: 1}, HHPlusPlusLeagueTime: 5
+    }})
+    const {window, exports: {buildBackup, parseBackup, restoreBackup}} = loadSource('export * from "./common/backup"', page)
+    t.after(() => window.close())
+    const storage = window.localStorage
+    const get = key => JSON.parse(storage.getItem(`HHPlusPlus${key}`))
+    const set = (key, value) => storage.setItem(`HHPlusPlus${key}`, JSON.stringify(value))
+    const text = JSON.stringify(buildBackup('1', NOW))
+    assert.doesNotMatch(text, /private|LeagueTime/)
+
+    set('Config', {core_villain: true})
+    set('LeagueHistory', [{day: '2020-01-02', points: 60}, {day: '2020-01-03', points: 70}])
+    set('SeasonStats', {fights: 12})
+    set('TeamStats', {updatedAt: 2})
+    set('EquipFavorites', [1])
+    restoreBackup(parseBackup(text), NOW)
+    assert.equal(get('Config').core_villain, false)
+    assert.deepEqual(get('LeagueHistory').map(({points}) => points), [5, 60, 70])
+    assert.equal(get('SeasonStats').fights, 12)
+    assert.equal(get('TeamStats').updatedAt, 2)
+    assert.equal(get('EquipFavorites'), null, 'it had the default value')
+
+    storage.clear()
+    restoreBackup(parseBackup(text), NOW + 20)
+    assert.equal(get('SeasonStats'), null, 'that season is over')
+    assert.equal(get('TeamStats').updatedAt, 1)
+    storage.clear()
+    restoreBackup(parseBackup(text), NOW)
+    assert.equal(get('SeasonStats').fights, 9)
+
+    const change = changes => JSON.stringify({...JSON.parse(text), ...changes})
+    for (const bad of ['{', 'null', '{}', change({data: {HHPlusPlusConfig: 1}}), change({createdAt: 'x'})]) {
+        assert.throws(() => parseBackup(bad), /backupInvalid/)
+    }
+    assert.throws(() => parseBackup(change({game: 'GH'})), /backupOtherGame/)
+    restoreBackup(parseBackup(change({data: {other: 'x', HHPlusPlusPlayerData: '1'}})), NOW)
+    assert.deepEqual([storage.getItem('other'), get('PlayerData')], [null, null], 'only known keys')
+
+    // full storage
+    const {setItem} = window.Storage.prototype
+    const before = storage.getItem('HHPlusPlusConfig')
+    let writes = 0
+    window.Storage.prototype.setItem = function (key, value) {
+        if (++writes === 2) {throw new Error('quota')}
+        setItem.call(this, key, value)
+    }
+    assert.throws(() => restoreBackup(parseBackup(change({data: {HHPlusPlusConfig: '{"a":1}', HHPlusPlusDashboard: '{}'}})), NOW), /backupFailed/)
+    assert.equal(storage.getItem('HHPlusPlusConfig'), before)
+    assert.equal(storage.getItem('HHPlusPlusDashboard'), null)
+})
+
 test('a failing or invalid response does not affect the other handlers', t => {
     const {window, exports: {Helpers}} = loadSource('export {default as Helpers} from "./common/Helpers"')
     t.after(() => window.close())

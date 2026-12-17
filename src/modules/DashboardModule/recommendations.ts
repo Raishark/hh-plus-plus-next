@@ -105,7 +105,7 @@ export interface HistoryDay {
     points: number
 }
 
-const MAX_DAYS = 14
+export const MAX_DAYS = 14
 
 /** Keeps the last value seen each day */
 export const recordDay = (history: HistoryDay[], day: string, points: number): HistoryDay[] =>

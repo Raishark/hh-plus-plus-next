@@ -35,6 +35,8 @@ class DashboardModule extends CoreModule {
     private tab = 'home'
     private view: 'cards' | 'editor' | 'diagnostic' = 'cards'
     private signature = ''
+    // the click that ends a drag doesn't open the window
+    private dragged = false
     /** 0 to 1 while the teams are being compared */
     private progress?: number
     private timeElements = new Map<string, HTMLElement>()
@@ -216,7 +218,16 @@ class DashboardModule extends CoreModule {
         footer.append(buildButton('', label('diagnostic'), () => this.showDiagnostic()))
         this.panel.append(header, this.tabs, this.content, footer)
 
-        this.button = buildButton('script-dashboard-toggle', '', () => this.setOpen(!!this.panel!.hidden))
+        this.button = buildButton('script-dashboard-toggle', '', () => {
+            if (this.dragged) {
+                this.dragged = false
+            } else {
+                this.setOpen(!!this.panel!.hidden)
+            }
+        })
+        this.button.title = label('dragHint')
+        this.button.addEventListener('pointerdown', start => this.drag(start))
+        this.placeButton(loadState().button)
         this.button.innerHTML = CLOCK_ICON
         this.badge = el('span')
         this.button.append(this.badge)
@@ -249,6 +260,40 @@ class DashboardModule extends CoreModule {
     openSettings () {
         this.selectTab('settings')
         this.setOpen(true)
+    }
+
+    // in fractions of the window, so that it keeps its place at any size
+    private placeButton (position?: {x: number, y: number}) {
+        if (position) {
+            Object.assign(this.button!.style, {
+                left: `clamp(0px, calc(${position.x * 100}vw - 24px), calc(100vw - 48px))`,
+                top: `clamp(0px, calc(${position.y * 100}vh - 24px), calc(100vh - 48px))`,
+                right: 'auto'
+            })
+        }
+    }
+
+    private drag (start: PointerEvent) {
+        if (start.button !== 0) {
+            return
+        }
+        this.dragged = false
+        const at = (event: PointerEvent) => ({x: Math.min(Math.max(event.clientX / innerWidth, 0), 1), y: Math.min(Math.max(event.clientY / innerHeight, 0), 1)})
+        const move = (event: PointerEvent) => {
+            if (this.dragged || Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 5) {
+                this.dragged = true
+                this.placeButton(at(event))
+            }
+        }
+        const end = (event: PointerEvent) => {
+            removeEventListener('pointermove', move)
+            removeEventListener('pointerup', end)
+            if (this.dragged) {
+                updateState({button: at(event)})
+            }
+        }
+        addEventListener('pointermove', move)
+        addEventListener('pointerup', end)
     }
 
     private setOpen (open: boolean) {

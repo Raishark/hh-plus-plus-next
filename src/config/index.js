@@ -1,3 +1,4 @@
+import { buildBackup, parseBackup, restoreBackup } from '../common/backup'
 import { reportError } from '../common/diagnostics'
 import Helpers from '../common/Helpers'
 import { colors, lsKeys } from '../common/Constants'
@@ -248,6 +249,7 @@ class Config {
             <div class="config-header">
                 <h3>${label('title')}</h3>
                 <input type="search" class="config-search" placeholder="${label('search')}" aria-label="${label('search')}" />
+                <button type="button" class="toggle-backup">${label('backup')}</button>
                 <button type="button" class="toggle-credits">${label('credits')}</button>
                 <button type="button" class="close-config-panel" aria-label="${label('close')}">×</button>
             </div>
@@ -259,6 +261,14 @@ class Config {
                     <p class="no-results" role="status"></p>
                     <div class="config-list">
                         ${this.modules.map(module => this.buildSetting(module)).join('')}
+                    </div>
+                    <div class="backup-panel">
+                        <p>${label('backupHelp')}</p>
+                        <button type="button" class="backup-save">${label('backupSave')}</button>
+                        <button type="button" class="backup-choose">${label('backupChoose')}</button>
+                        <input type="file" accept=".json,application/json" hidden />
+                        <p class="backup-message" role="status"></p>
+                        <button type="button" class="backup-restore" hidden>${label('backupRestore')}</button>
                     </div>
                     <div class="credits-panel">${this.buildCreditsPane()}</div>
                 </div>
@@ -368,33 +378,36 @@ class Config {
 
     selectConfigTab (key) {
         this.currentKey = key
-        this.creditsShown = false
+        this.panel = null
         this.$configPane.find('.config-search').val('')
         this.showSettings()
     }
 
-    toggleCredits () {
-        this.creditsShown = !this.creditsShown
+    /** The credits or the backup, instead of the settings */
+    togglePanel (name) {
+        this.panel = this.panel === name ? null : name
         this.$configPane.find('.config-search').val('')
         this.showSettings()
     }
 
-    /** The credits, the results of the search in every tab, or the current tab */
+    /** The credits or the backup, the results of the search in every tab, or the current tab */
     showSettings () {
         const words = searchable(this.$configPane.find('.config-search').val()).split(/\s+/).filter(Boolean)
 
         let results = 0
         this.$configPane.find('.config-setting').each((i, setting) => {
             const content = searchable(setting.textContent)
-            const matches = !this.creditsShown && (words.length ? words.every(word => content.includes(word)) : setting.dataset.tab === this.currentKey)
+            const matches = !this.panel && (words.length ? words.every(word => content.includes(word)) : setting.dataset.tab === this.currentKey)
             setting.hidden = !matches
             results += matches
         })
-        this.$configPane.find('.no-results').text(results || this.creditsShown ? '' : label('noResults'))
-        this.$configPane.find('.credits-panel').toggleClass('shown', this.creditsShown)
-        this.$configPane.find('.toggle-credits').toggleClass('selected', this.creditsShown)
+        this.$configPane.find('.no-results').text(results || this.panel ? '' : label('noResults'))
+        ;['credits', 'backup'].forEach(name => {
+            this.$configPane.find(`.${name}-panel`).toggleClass('shown', this.panel === name)
+            this.$configPane.find(`.toggle-${name}`).toggleClass('selected', this.panel === name)
+        })
         this.$configPane.find('.config-tab').each((i, tab) => {
-            $(tab).toggleClass('selected', !this.creditsShown && !words.length && $(tab).attr('rel') === this.currentKey)
+            $(tab).toggleClass('selected', !this.panel && !words.length && $(tab).attr('rel') === this.currentKey)
         })
         this.$configPane.find('.config-content').scrollTop(0)
     }
@@ -408,17 +421,64 @@ class Config {
 
     setupEvents () {
         this.$configPane.find('.config-tab').on('click', e => this.selectConfigTab($(e.currentTarget).attr('rel')))
-        this.$configPane.find('.toggle-credits').on('click', () => this.toggleCredits())
+        this.$configPane.find('.toggle-credits').on('click', () => this.togglePanel('credits'))
+        this.$configPane.find('.toggle-backup').on('click', () => this.togglePanel('backup'))
+        this.setupBackup()
         this.$configPane.find('.config-reload button').on('click', () => location.reload())
         this.$configPane.find('.close-config-panel').on('click', () => this.closeConfigPane())
         this.$configPane.find('.config-search').on('input', () => {
-            this.creditsShown = false
+            this.panel = null
             this.showSettings()
         })
         Object.keys(this.config).forEach(key => {
             this.$configPane.find(`input[name=${key}]`).change((e) => {
                 this.updateConfig(key, $(e.target).prop('checked'))
             })
+        })
+    }
+
+    setupBackup () {
+        const $panel = this.$configPane.find('.backup-panel')
+        const $file = $panel.find('input')
+        const $restore = $panel.find('.backup-restore')
+        const now = () => Math.floor(Date.now() / 1000)
+        let backup
+
+        const show = (key, data) => {
+            $panel.find('.backup-message').text(label(key, data))
+            $restore.prop('hidden', !backup)
+        }
+
+        $panel.find('.backup-save').on('click', () => {
+            const url = URL.createObjectURL(new Blob([JSON.stringify(buildBackup(GM_info.script.version, now()))], {type: 'application/json'}))
+            const link = document.createElement('a')
+            link.href = url
+            link.download = `hh-plus-plus-${Helpers.getGameKey()}-${new Date().toLocaleDateString('sv')}.json`
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(url), 10000)
+            show('backupSaved', {file: link.download})
+        })
+        $panel.find('.backup-choose').on('click', () => $file.trigger('click'))
+        $file.on('change', async () => {
+            const [file] = $file[0].files
+            if (!file) {return}
+            backup = undefined
+            try {
+                backup = parseBackup(await file.text())
+                show('backupReady', {date: new Date(backup.createdAt * 1000).toLocaleString(I18n.getLang()), version: backup.version})
+            } catch (e) {
+                show(e.message === 'backupOtherGame' ? e.message : 'backupInvalid')
+            }
+            $file.val('') // so that the same file can be chosen again
+        })
+        $restore.on('click', () => {
+            try {
+                restoreBackup(backup, now())
+                location.reload()
+            } catch (e) {
+                reportError('backup', e)
+                show('backupFailed')
+            }
         })
     }
 

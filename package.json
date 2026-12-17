@@ -1,6 +1,6 @@
 {
   "name": "hh-plus-plus-next",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Independent, modernised version of HH++: information, simulators and quality of life tools for HHCore-based games.",
   "private": true,
   "type": "commonjs",
@@ -13,12 +13,15 @@
     "build-all": "npm run build && npm run build-dev",
     "watch": "node build/build.js --dev --watch",
     "generate-module": "node ./build/generate-module.js",
+    "game": "node build/game.js",
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "node --test",
     "check": "npm run lint && npm run typecheck && npm run build-all && npm test"
   },
-  "author": "45026831 (Numbers), zoopokemon",
+  "author": "45026831 (Numbers), zoopokemon, Raishark",
+  "homepage": "https://github.com/Raishark/hh-plus-plus-next",
+  "bugs": "https://github.com/Raishark/hh-plus-plus-next/issues",
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^10.0.1",

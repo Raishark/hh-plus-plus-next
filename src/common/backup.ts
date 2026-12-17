@@ -1,0 +1,93 @@
+import { lsKeys } from './Constants'
+import Helpers from './Helpers'
+import { MAX_DAYS, type HistoryDay } from '../modules/DashboardModule/recommendations'
+
+const FORMAT = 'hh-plus-plus-next'
+
+/** What the player chose: the backup replaces it */
+const SETTINGS = [
+    lsKeys.CONFIG, lsKeys.DASHBOARD, lsKeys.WAIFU_INFO, lsKeys.EQUIP_FAVORITES, lsKeys.HAREM_FILTER_IDS, lsKeys.HAREM_FILTER_COLORS,
+    lsKeys.MARKET_GIRLS_FILTER, lsKeys.SELL_BUTTON_HIDDEN, lsKeys.OPPONENT_FILTER, lsKeys.LEAGUE_PIN_PLAYER
+]
+/** Restored only when there's nothing, what's stored is newer */
+const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY]
+// the rest is read again from the game, and an old copy would replace current times and results
+const KEYS = [...SETTINGS, ...IF_MISSING, lsKeys.LEAGUE_HISTORY, lsKeys.SEASON_STATS, lsKeys.SEASON_END_TIME]
+
+interface Backup {
+    format: typeof FORMAT
+    version: string
+    game: string | null
+    /** seconds */
+    createdAt: number
+    /** as they're stored; null for a setting that had its default value */
+    data: Record<string, string | null>
+}
+
+export const buildBackup = (version: string, now: number): Backup => ({
+    format: FORMAT,
+    version,
+    game: Helpers.getGameKey() ?? null,
+    createdAt: now,
+    data: Object.fromEntries(KEYS.flatMap(key => {
+        const value = Helpers.lsGetRaw(key)
+        return value === null && !SETTINGS.includes(key) ? [] : [[key, value]]
+    }))
+})
+
+/** Throws the key of the message to show */
+export const parseBackup = (text: string): Backup => {
+    let backup: Partial<Backup> | null
+    try {
+        backup = JSON.parse(text)
+    } catch {
+        throw new Error('backupInvalid')
+    }
+    if (backup?.format !== FORMAT || !backup.data || typeof backup.data !== 'object' || !Number.isFinite(backup.createdAt)
+        || !Object.values(backup.data).every(value => value === null || typeof value === 'string')) {
+        throw new Error('backupInvalid')
+    }
+    if (backup.game !== (Helpers.getGameKey() ?? null)) {throw new Error('backupOtherGame')}
+    return backup as Backup
+}
+
+const parse = (text: string | null | undefined) => {
+    try {
+        return JSON.parse(text ?? 'null')
+    } catch {
+        return null
+    }
+}
+
+export const restoreBackup = ({data}: Backup, now: number) => {
+    const changes: Record<string, string | null> = {}
+    SETTINGS.filter(key => key in data).forEach(key => {changes[key] = data[key]!})
+    IF_MISSING.filter(key => key in data && Helpers.lsGetRaw(key) === null).forEach(key => {changes[key] = data[key]!})
+
+    const history = parse(data[lsKeys.LEAGUE_HISTORY])
+    if (Array.isArray(history)) {
+        const current: HistoryDay[] = Helpers.lsGet(lsKeys.LEAGUE_HISTORY) ?? []
+        const missing = history.filter((entry: Partial<HistoryDay> | null) =>
+            typeof entry?.day === 'string' && Number.isFinite(entry.points) && !current.some(({day}) => day === entry.day))
+        changes[lsKeys.LEAGUE_HISTORY] = JSON.stringify([...missing, ...current].sort((a, b) => a.day < b.day ? -1 : 1).slice(-MAX_DAYS))
+    }
+
+    // the fights of a season are counted one by one, so the copy with more of them is the complete one
+    const season = parse(data[lsKeys.SEASON_STATS])
+    const fights = Helpers.lsGet(lsKeys.SEASON_STATS)?.fights ?? 0
+    if (Number(parse(data[lsKeys.SEASON_END_TIME])) > now && season?.fights > fights) {
+        changes[lsKeys.SEASON_STATS] = data[lsKeys.SEASON_STATS]!
+        changes[lsKeys.SEASON_END_TIME] = data[lsKeys.SEASON_END_TIME]!
+    }
+
+    // all or nothing: the storage can be full
+    const previous = Object.keys(changes).map(key => [key, Helpers.lsGetRaw(key)] as const)
+    const store = (key: string, value: string | null) => value === null ? Helpers.lsRm(key) : Helpers.lsSetRaw(key, value)
+    try {
+        Object.entries(changes).forEach(([key, value]) => store(key, value))
+    } catch {
+        previous.forEach(([key]) => Helpers.lsRm(key))
+        previous.forEach(([key, value]) => store(key, value))
+        throw new Error('backupFailed')
+    }
+}

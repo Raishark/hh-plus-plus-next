@@ -13,12 +13,14 @@
 // @run-at          document-body
 // @namespace       hh-plus-plus-next
 // @grant           none
-// @author          45026831 (Numbers), zoopokemon
-// ==/UserScript==
+// @author          {{author}}
+// @homepageURL     {{homepage}}
+// @supportURL      {{bugs}}
+{{updates}}// ==/UserScript==
 
 window.HHPlusPlus={
     // The changelog can be found at:
-    CHANGELOG: 'https://raw.githubusercontent.com/zoop0kemon/hh-plus-plus/main/CHANGELOG',
+    CHANGELOG: '{{homepage}}/blob/main/CHANGELOG',
     SPECIAL_THANKS: {
         CODE_CONTRIBUTIONS: [
             'Raphael',

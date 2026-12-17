@@ -465,6 +465,7 @@ export const dashboard = {
     allowNotifications: 'Permitir avisos del navegador',
     close: 'Cerrar',
     readyCount: '{{count}} listos',
+    dragHint: 'Arrástralo para moverlo',
     alertReady: '{{name}}: listo',
     alertEnding: '{{name}}: termina pronto',
     energy_quest: 'Energía de aventura',
@@ -496,6 +497,16 @@ export const dashboard = {
 }
 
 export const configPane = {
+    backup: 'Copia de seguridad',
+    backupHelp: 'Un archivo con tus ajustes, filtros, favoritos, equipos guardados, estadísticas de temporada y puntos de liga por día. No lleva tu sesión ni tu contraseña. Lo demás se vuelve a leer del juego.',
+    backupSave: 'Guardar una copia',
+    backupChoose: 'Abrir una copia',
+    backupRestore: 'Usar esta copia y recargar',
+    backupSaved: 'Descargando {{file}}. Si no se descarga nada, tu navegador lo ha bloqueado.',
+    backupReady: 'Copia del {{date}} (versión {{version}}). Sustituirá tus ajustes, y conservará los días y combates que ya tengas.',
+    backupInvalid: 'Este archivo no es una copia de HH++ Next.',
+    backupOtherGame: 'Esta copia es de otro juego.',
+    backupFailed: 'No se pudo recuperar. Tus datos no han cambiado.',
     needsReload: 'Algunos cambios se aplican al recargar la página.',
     reload: 'Recargar ahora',
     title: 'Configuración de HH++',

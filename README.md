@@ -6,21 +6,28 @@ Versión independiente y modernizada de [HH++](https://github.com/zoop0kemon/hh-
 
 1. Instala Tampermonkey y activa el *Modo de desarrollador* en `brave://extensions`. Las versiones recientes también piden activar *Permitir scripts de usuario* en los detalles de la extensión.
 2. **Desactiva el HH++ original** en Tampermonkey. Los dos a la vez se pisan.
-3. En Tampermonkey: *Utilidades → Importar desde archivo* → `dist/hh-plus-plus-next.user.js`.
+3. Abre **[hh-plus-plus-next.user.js](https://raw.githubusercontent.com/Raishark/hh-plus-plus-next/main/dist/hh-plus-plus-next.user.js)** y pulsa *Instalar* (o *Actualizar*, si ya tenías una versión importada a mano).
+
+Tampermonkey se actualiza solo: consulta `dist/hh-plus-plus-next.meta.js` (por defecto una vez al día) y, si tiene una `@version` mayor, descarga el script. Para comprobarlo al momento: *Panel de control → Utilidades → Buscar actualizaciones de scripts*.
 
 Usa las mismas claves de `localStorage` que el original, así que conserva tu configuración y tus datos, y puedes volver atrás cuando quieras.
 
-El script no tiene `@updateURL`: se actualiza importando el archivo nuevo. Cuando el proyecto tenga repositorio propio, añade `@updateURL` y `@downloadURL` en `build/hh-plus-plus.meta.template.js`.
+### Publicar una versión
+
+1. Sube la versión en `package.json` (si no sube, Tampermonkey no la instala) y añádela a `CHANGELOG`.
+2. `npm run check`: genera `dist/` (script y `.meta.js`) y comprueba que las versiones y direcciones coinciden.
+3. Commit y push a `main`. GitHub puede tardar unos 5 minutos en servir los archivos nuevos.
 
 ## Panel
 
-El botón ⏱ (abajo a la izquierda) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
+El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el sitio a cualquier tamaño de ventana) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
 - Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego.
 - **Rivales de liga:** ordenados por los puntos esperados del simulador. Se calculan al abrir la liga, con el equipo que llevas en ese momento. Los rivales cuyos potenciadores caducan antes de que acabe la liga van al final, porque conviene esperar.
 - **Rivales de temporada:** en la Arena de temporada, los tres rivales ordenados por el mojo esperado. El mejor lleva una ★ en la página.
 - **Villanos:** primero los que tienen premios por tiempo limitado, después la mejor rareza que te falta y la más cercana a completarse. Necesita que hayas abierto el harén.
 - **Comparador de equipos:** abre tu página de equipos para guardarlos y pulsa *Comparar* en la liga. Simula cada equipo contra los rivales con combates pendientes y suma los puntos esperados. Si mejoras o cambias un equipo, vuelve a abrir esa página.
+- **Copia de seguridad:** en *Ajustes*. Guarda en un archivo tus ajustes, filtros, favoritos, equipos, estadísticas de temporada y puntos por día, y los recupera sin pisar datos más nuevos.
 - **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión. En la página de equipos incluye el formato de sus datos (nombres de los campos, sin valores).
 - Avisa cuando algo pasa a estar listo y antes de que acabe un evento (1 h) o un potenciador (10 min), siempre con una pestaña del juego abierta.
 
@@ -35,6 +42,7 @@ Necesita Node 24.15 o superior.
 | `npm run build-all` | Genera las versiones normal y de desarrollo en `dist/` |
 | `npm run watch` | Recompila la versión de desarrollo al guardar |
 | `npm run generate-module core Example example` | Crea un módulo nuevo (`st` para un ajuste de estilo) |
+| `npm run game -- open` | Abre el juego en Brave con un perfil aparte y le carga la versión de desarrollo en cada página, sin Tampermonkey. `eval` y `shot` leen la página desde la consola |
 
 Para no importar el script en cada cambio, crea en Tampermonkey un script con los mismos `@match` que `dist/hh-plus-plus-next.user.js`, `@grant none`, `@run-at document-body` y `@require file:///C:/ruta/al/proyecto/dist/hh-plus-plus-next.dev.user.js`, y activa *Permitir acceso a URL de archivo* en la extensión.
 

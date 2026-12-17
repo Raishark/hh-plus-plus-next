@@ -7,12 +7,19 @@ const {NOW, createPage, runUserscript, root} = require('./helpers')
 
 const ready = (window) => new Promise(resolve => window.$(resolve)).then(() => wait(20))
 
-test('the release starts with a metadata block that cannot be replaced by the original script', () => {
-    const script = fs.readFileSync(path.join(root, 'dist/hh-plus-plus-next.user.js'), 'utf8')
-    const meta = script.slice(0, script.indexOf('// ==/UserScript=='))
+test('the release updates itself from this repository only, and the dev build never does', () => {
+    const read = file => fs.readFileSync(path.join(root, 'dist', file), 'utf8')
+    const header = script => script.slice(0, script.indexOf('// ==/UserScript==') + 19)
+    const meta = read('hh-plus-plus-next.meta.js')
+    const raw = 'https://raw.githubusercontent.com/Raishark/hh-plus-plus-next/main/dist/'
     assert.ok(meta.startsWith('// ==UserScript=='))
-    assert.match(meta, new RegExp(`@version +${require('../package.json').version.replaceAll('.', '\\.')}`))
-    assert.doesNotMatch(meta, /\{\{|updateURL|downloadURL/)
+    // Tampermonkey compares this @version with the installed one
+    assert.equal(meta, header(read('hh-plus-plus-next.user.js')))
+    assert.match(meta, new RegExp(`@version +${require('../package.json').version.replaceAll('.', '\\.')}\n`))
+    assert.match(meta, new RegExp(`@updateURL +${raw}hh-plus-plus-next\\.meta\\.js\n`))
+    assert.match(meta, new RegExp(`@downloadURL +${raw}hh-plus-plus-next\\.user\\.js\n`))
+    assert.doesNotMatch(meta, /\{\{|zoop0kemon\/hh-plus-plus/)
+    assert.doesNotMatch(header(read('hh-plus-plus-next.dev.user.js')), /updateURL|downloadURL/)
 })
 
 test('every module is registered, configurable and the config pane opens', async t => {

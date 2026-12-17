@@ -582,6 +582,7 @@ export const dashboard = {
     allowNotifications: 'Allow browser notifications',
     close: 'Close',
     readyCount: '{{count}} ready',
+    dragHint: 'Drag it to move it',
     alertReady: '{{name}}: ready',
     alertEnding: '{{name}}: ending soon',
     energy_quest: 'Quest energy',
@@ -613,6 +614,16 @@ export const dashboard = {
 }
 
 export const configPane = {
+    backup: 'Backup',
+    backupHelp: 'A file with your settings, filters, favourites, saved teams, season stats and league points per day. It has no session nor password. The rest is read again from the game.',
+    backupSave: 'Save a copy',
+    backupChoose: 'Open a copy',
+    backupRestore: 'Use this copy and reload',
+    backupSaved: 'Downloading {{file}}. If nothing is downloaded, your browser blocked it.',
+    backupReady: 'Copy from {{date}} (version {{version}}). It will replace your settings, and keep the days and fights that you already have.',
+    backupInvalid: 'This file is not a copy from HH++ Next.',
+    backupOtherGame: 'This copy is from another game.',
+    backupFailed: 'It could not be restored. Your data has not changed.',
     needsReload: 'Some changes apply when the page is loaded again.',
     reload: 'Reload now',
     title: 'HH++ settings',
