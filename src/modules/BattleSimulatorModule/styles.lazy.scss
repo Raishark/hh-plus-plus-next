@@ -132,12 +132,28 @@ $minus-bg: #ff2f2f28;
 }
 
 #season-arena {
+    // the mojo to expect in big, the win chance in a pill, as in the league table
     .matchRating {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
         text-align: center;
         text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000;
-        line-height: 21px;
-        font-size: 16px;
-        margin-top: -10px;
+        line-height: 20px;
+        font-size: 18px;
+        margin-top: -14px;
+
+        .matchRating-win {
+            min-width: 44px;
+            padding: 1px 7px;
+            border-radius: 9px;
+            background: rgb(0 0 0 / 55%);
+            box-shadow: inset 0 0 0 1px currentcolor;
+            font: 700 12px/16px t.$body;
+            text-shadow: none;
+        }
+
 
         [cur="victory_points"]::before {
             content: " ";
@@ -155,14 +171,33 @@ $minus-bg: #ff2f2f28;
     }
 
     .plus {
-        color: $plus;
+        color: t.$good;
     }
     .minus {
-        color: $minus;
+        color: t.$bad;
     }
     .close {
-        color: $close;
+        color: t.$close;
     }
+
+    .season_arena_opponent_container.script-season-best-card .player_team_block {
+        position: relative;
+        outline: 2px solid t.$accent;
+        outline-offset: -2px;
+
+        .script-season-best {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 1;
+            padding: 1px 8px;
+            border-radius: 9px;
+            background: t.$accent;
+            color: t.$on-accent;
+            font: 700 11px/15px t.$body;
+        }
+    }
+
     .season_arena_block.opponent .hero_team {
         padding: 0px;
     }

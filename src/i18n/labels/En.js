@@ -412,6 +412,9 @@ export const league = {
 export const simFight = {
     simResults: 'Forecast',
     bestOpponent: 'Best opponent: most mojo on average',
+    best: 'Best',
+    expectedMojo: 'Mojo you can expect from this fight, wins and losses included',
+    winChance: 'Chance of winning',
     guaranteed: 'Guaranteed',
     impossible: 'Impossible',
 }

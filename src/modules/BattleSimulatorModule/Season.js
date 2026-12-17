@@ -134,7 +134,12 @@ class Season {
         const points = parseInt(pointsReward.value)
         const expected = result.win * points - (1 - result.win) * Math.min(current_season_mojo < 7300 ? 10 : 40, Math.max(40 - points, 1))
         const pointClass = expected > 15 ? 'plus' : expected < 0 ? 'minus' : 'close'
-        $gridWrapper.append(`<span class="matchRating"><span class="${result.scoreClass}">${I18n.nRounding(100 * result.win, 2, -1)}%</span><br/><span class="${pointClass}">E[<span cur="victory_points"></span>]=${I18n.nRounding(expected, 1, -1)}</span></span>`)
+        const label = key => I18n.getModuleLabel('simFight', key)
+        const sign = expected > 0 ? '+' : expected < 0 ? '−' : ''
+        $gridWrapper.append(`<span class="matchRating">`
+            + `<span class="matchRating-expected ${pointClass}" tooltip="${label('expectedMojo')}"><span cur="victory_points"></span>${sign}${I18n.nRounding(Math.abs(expected), 1, -1)}</span>`
+            + `<span class="matchRating-win ${result.scoreClass}" tooltip="${label('winChance')}">${I18n.nRounding(100 * result.win, 2, -1)}%</span>`
+            + `</span>`)
 
         Object.assign(opponents[this.idOpponent - 1], {sim: result, expected})
         this.markBest()
@@ -147,8 +152,11 @@ class Season {
 
         const best = all.reduce((a, b) => b.expected > a.expected ? b : a)
         $('.script-season-best').remove()
-        $(`#season-arena .season_arena_opponent_container.opponent-${all.indexOf(best)} .matchRating`)
-            .prepend(`<span class="script-season-best" tooltip="${I18n.getModuleLabel('simFight', 'bestOpponent')}">★ </span>`)
+        $('.script-season-best-card').removeClass('script-season-best-card')
+        // a badge in the corner of the card, so that nothing in it moves
+        $(`#season-arena .season_arena_opponent_container.opponent-${all.indexOf(best)}`).addClass('script-season-best-card')
+            .find('.player_team_block').first()
+            .append(`<span class="script-season-best" tooltip="${I18n.getModuleLabel('simFight', 'bestOpponent')}">★ ${I18n.getModuleLabel('simFight', 'best')}</span>`)
     }
 }
 

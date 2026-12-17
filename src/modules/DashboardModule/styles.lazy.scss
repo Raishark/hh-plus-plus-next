@@ -58,6 +58,12 @@
     body:has(#leagues) & {
         top: 18%;
     }
+
+    // the season cards fill the right edge: next to the «choose an opponent» title
+    body:has(#season-arena) & {
+        top: 12%;
+        right: 42%;
+    }
     right: 8px;
     touch-action: none;
     width: 48px;
@@ -684,6 +690,17 @@
         color: inherit;
         font: 11px ui-monospace, monospace;
     }
+}
+
+// on top, in the middle: at the bottom they covered the energy bars and buttons of the game
+.script-dashboard .script-dashboard-toasts {
+    position: fixed;
+    top: 4px;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    transform: translateX(-50%);
 }
 
 .script-dashboard .script-dashboard-toast {

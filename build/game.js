@@ -166,7 +166,11 @@ const screenshot = async file => {
     await target.send('Runtime.evaluate', {expression: 'scrollTo(0, 0)'})
     // the game frame is painted again after the scroll, a capture right away can come out blank
     await new Promise(resolve => setTimeout(resolve, 800))
-    const {data} = await target.send('Page.captureScreenshot', {format: 'png'})
+    // a frame that has just loaded can still be blank: a second capture later, the one with more detail (bigger) wins
+    const first = (await target.send('Page.captureScreenshot', {format: 'png'})).data
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    const second = (await target.send('Page.captureScreenshot', {format: 'png'})).data
+    const data = second.length >= first.length ? second : first
     target.close()
     fs.writeFileSync(file, Buffer.from(data, 'base64'))
     return file

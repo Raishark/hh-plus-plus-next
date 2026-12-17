@@ -299,6 +299,9 @@ export const league = {
 
 export const simFight = {
     bestOpponent: 'Mejor rival: más mojo de media',
+    best: 'Mejor',
+    expectedMojo: 'Mojo que puedes esperar de este combate, contando victorias y derrotas',
+    winChance: 'Probabilidad de ganar',
     simResults: 'Previsión',
     guaranteed: 'Garantizado',
     impossible: 'Imposible',

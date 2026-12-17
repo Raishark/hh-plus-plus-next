@@ -25,6 +25,7 @@ import styles from './styles.lazy.scss'
 const MODULE_KEY = 'dashboard'
 const REFRESH_SECONDS = 15
 const MAX_TIPS = 5
+const TOAST_SECONDS = 12
 const DAY = 24 * 60 * 60
 
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5v3"/></svg>'
@@ -521,6 +522,8 @@ class DashboardModule extends CoreModule {
         close.setAttribute('aria-label', label('close'))
         toast.append(buildLink(text, href), close)
         this.toasts!.append(toast)
+        // it is in the list of the panel too: it doesn't need to stay over the game
+        setTimeout(() => toast.remove(), TOAST_SECONDS * 1000)
     }
 }
 
