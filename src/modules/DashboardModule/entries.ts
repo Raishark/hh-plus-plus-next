@@ -1,3 +1,4 @@
+import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { lsKeys } from '../../common/Constants'
 
 export interface DashboardEntry {
@@ -9,6 +10,8 @@ export interface DashboardEntry {
     /** seconds before `endsAt` to alert */
     lead: number
     href?: string
+    /** the game's own name, for the events that only it knows */
+    name?: string
 }
 
 export interface EnergyState {
@@ -31,6 +34,9 @@ export const ENERGY_LINKS: Record<string, string> = {
     reply: '/messenger.html',
 }
 
+// the ids that the event pages already used, so that hidden ones stay hidden
+const EVENT_IDS: Record<string, string> = {event: 'event', mythic_event: 'mythicEvent'}
+
 const min = (values: number[]) => values.length ? Math.min(...values) : undefined
 
 export const alertAt = ({endsAt, lead}: DashboardEntry) => endsAt - lead
@@ -45,11 +51,12 @@ export const collectEntries = (read: Read, energies: EnergyState[], now: number)
             entries.push({id, endsAt, kind: 'ready', lead: 0, href})
         }
     }
-    const deadline = (id: string, endsAt: unknown, lead: number, href?: string) => {
-        if (typeof endsAt === 'number' && endsAt > now) {
-            entries.push({id, endsAt, kind: 'deadline', lead, href})
+    const deadline = (id: string, endsAt: unknown, lead: number, href?: string, name?: string) => {
+        if (typeof endsAt === 'number' && endsAt > now && !entries.some(entry => entry.id === id)) {
+            entries.push({id, endsAt, kind: 'deadline', lead, href, name})
         }
     }
+    const home: HomeSnapshot | null = read(lsKeys.HOME_SNAPSHOT)
 
     energies.forEach(({type, fullIn}) => ready(`energy_${type}`, fullIn > 0 ? now + fullIn : 0, ENERGY_LINKS[type]))
 
@@ -62,13 +69,17 @@ export const collectEntries = (read: Read, energies: EnergyState[], now: number)
     if (times?.clubChamp) {
         ready('clubChampion', times.clubChamp, '/club-champion.html')
     }
-    ready('market', read(lsKeys.MARKET_INFO)?.refreshTime, '/shop.html')
+    // the newest of the market page and the home screen, the other one may be from an earlier restock
+    const marketTimes = [read(lsKeys.MARKET_INFO)?.refreshTime, home?.marketAt].filter(time => typeof time === 'number')
+    ready('market', marketTimes.length ? Math.max(...marketTimes) : undefined, '/shop.html')
 
     const boosters: {endAt: number}[] = read(lsKeys.BOOSTER_STATUS)?.normal ?? []
     deadline('booster', min(boosters.map(({endAt}) => endAt).filter(endAt => endAt > now)), 10 * 60, '/shop.html?type=player-stats&subtab=booster')
 
     const raids: {start: number, end: number}[] = read(lsKeys.RAIDS) ?? []
     deadline('raid', min(raids.filter(({start, end}) => start <= now && end > now).map(({end}) => end)), HOUR, '/love-raids.html')
+    // the home screen has every event with its name; first, so that the older times of the event pages don't repeat them
+    home?.events.forEach(({tab, type, name, endsAt}) => deadline(EVENT_IDS[type] ?? `event_${type}`, endsAt, HOUR, `/event.html?tab=${tab}`, name || undefined))
     deadline('event', read(lsKeys.EVENT_TIME), HOUR, '/event.html?tab=event')
     deadline('mythicEvent', read(lsKeys.MYTHIC_EVENT_TIME), HOUR, '/event.html?tab=mythic_event')
     deadline('season', read(lsKeys.SEASON_END_TIME), HOUR, '/season.html')

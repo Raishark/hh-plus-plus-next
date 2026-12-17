@@ -2,6 +2,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 
 export const label = (key: string, data?: Record<string, unknown>): string => I18n.getModuleLabel('dashboard', key, data)
+export const entryName = ({id, name}: {id: string, name?: string}) => name ?? label(id)
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => {
     const element = document.createElement(tag)

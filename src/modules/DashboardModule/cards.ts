@@ -4,10 +4,12 @@ import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { getAccuracyLog, getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { ENERGY_LINKS, isReady, type DashboardEntry } from './entries'
+import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
-import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, formatTime, label } from './ui'
+import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, entryName, formatTime, label } from './ui'
 
 const MAX_TEAMS = 5
+const MAX_FOCUS = 6
 
 // classes of the game, in the order of its own bars
 const ENERGY_ICONS: Record<string, string> = {
@@ -24,6 +26,7 @@ export interface CardContext {
     now: number
     /** entries that aren't hidden */
     visible: DashboardEntry[]
+    focus: FocusItem[]
     villainTips?: VillainTip[]
     /** 0 to 1 while the teams are being compared */
     progress?: number
@@ -254,7 +257,8 @@ export const buildNext = ({now, villainTips}: CardContext) => {
 
 const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: DashboardEntry) => boolean, ready = false) => {
     // the energies have their own card, but full ones also count as ready
-    const rows = visible.filter(entry => (ready || !entry.id.startsWith('energy_')) && filter(entry)).map(({id, href}) => {
+    const rows = visible.filter(entry => (ready || !entry.id.startsWith('energy_')) && filter(entry)).map(entry => {
+        const {id, href} = entry
         const time = el('span', 'script-dashboard-value')
         // the card is rebuilt when something stops being ready; the energies card keeps their time element
         if (ready) {
@@ -262,7 +266,7 @@ const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: Dash
         } else {
             timeElements.set(id, time)
         }
-        return buildRow(buildLink(label(id.replace(/^energy_/, 'short_')), href), time)
+        return buildRow(buildLink(id.startsWith('energy_') ? label(id.replace(/^energy_/, 'short_')) : entryName(entry), href), time)
     })
     return rows.length ? [buildList(rows)] : [el('p', '', label('empty'))]
 }
@@ -288,7 +292,35 @@ const buildAccuracy = () => {
     }))]
 }
 
+/** The text of an item of the focus, also used by its notification */
+export const focusText = (item: FocusItem, now?: number) => {
+    const text = label(item.key, {...item.data, name: entryName(item)})
+    if (now === undefined || !item.at || item.at <= now) {return text}
+    const {format_time_short} = window.shared ? window.shared.timer : window as unknown as GameTimer
+    return `${text} (${format_time_short(item.at - now)})`
+}
+
+const buildFocusCard = ({focus, timeElements}: CardContext) => {
+    if (!focus.length) {return [el('p', '', label('focusEmpty'))]}
+    return [buildList(focus.slice(0, MAX_FOCUS).map(item => {
+        const name = buildLink(focusText(item), item.href)
+        name.classList.add('script-dashboard-name')
+        const level = item.score >= URGENT ? 'urgent' : item.score >= 55 ? 'soon' : ''
+        const value = el('span', 'script-dashboard-value', item.key === 'focusReady' ? '✓' : '')
+        if (item.at) {
+            timeElements.set(`focus:${item.id}`, value)
+        }
+        const detail = typeof item.data.updatedAt === 'number' ? label('focusUpdated', {time: formatTime(item.data.updatedAt)}) : ''
+        const row = buildRow(name, value, detail)
+        if (level) {
+            row.querySelector('.script-dashboard-main')!.prepend(el('span', `script-dashboard-tag ${level}`, label(`focus_${level}`)))
+        }
+        return row
+    }))]
+}
+
 const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
+    focus: buildFocusCard,
     energies: buildEnergies,
     next: buildNext,
     season: buildSeason,

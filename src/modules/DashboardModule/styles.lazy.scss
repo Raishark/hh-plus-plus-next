@@ -497,6 +497,21 @@
     color: #0d2b18;
 }
 
+// before the text instead of after it
+.script-dashboard-card.focus .script-dashboard-tag {
+    margin: 0 6px 0 0;
+}
+
+.script-dashboard-tag.urgent {
+    background: $bad;
+    color: #3a0d08;
+}
+
+.script-dashboard-tag.soon {
+    background: $close;
+    color: #3a2a08;
+}
+
 // stats
 .script-dashboard-tiles {
     display: grid;

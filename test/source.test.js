@@ -330,3 +330,70 @@ test('the simulator accuracy pairs each fight with the prediction made before it
     assert.equal(summarize(log.outcomes, 'season').surprises, 1)
     assert.equal(summarize([], 'league'), undefined)
 })
+
+test('the focus puts first what is about to be lost and alerts each plan once', t => {
+    const {window, exports: {buildFocus, focusAlerts, fightsUntil}} = loadSource('export * from "./modules/DashboardModule/focus"')
+    t.after(() => window.close())
+    const HOUR = 3600
+    const energy = (type, amount, max, fullIn, secondsPerPoint = 1800) => ({type, amount, max, fullIn, secondsPerPoint})
+
+    assert.equal(fightsUntil(energy('challenge', 5, 15, 100, 2100), NOW, NOW + 4 * HOUR), 5 + 6, 'what there is plus what regenerates')
+
+    const items = buildFocus({
+        now: NOW,
+        energies: [energy('challenge', 2, 15, 9000, 2100), energy('worship', 10, 10, 0), energy('drill', 9, 10, 1200), energy('kiss', 3, 10, 5000)],
+        league: {endsAt: NOW + 2 * HOUR, fightsLeft: 12, updatedAt: NOW - 60},
+        seasonEndsAt: NOW + 30 * HOUR,
+        entries: [
+            {id: 'pop', endsAt: NOW - 5, kind: 'ready', lead: 0},
+            {id: 'market', endsAt: NOW + 600, kind: 'ready', lead: 0},
+            {id: 'event_sm_event', name: 'Misterios', endsAt: NOW + 2 * HOUR, kind: 'deadline', lead: HOUR},
+            {id: 'league', endsAt: NOW + 2 * HOUR, kind: 'deadline', lead: HOUR},
+            {id: 'pathOfValor', endsAt: NOW + 3 * 24 * HOUR, kind: 'deadline', lead: HOUR}
+        ],
+        flags: {updatedAt: NOW - 60, values: {'pvp-arena': 'action', shop: 'expired', 'god-path': 'new'}}
+    })
+    assert.deepEqual(plain(items.map(({id, key}) => [id, key])), [
+        ['leaguePlan', 'focusLeagueShort'],
+        ['energy_worship', 'focusFull'],
+        ['event_sm_event', 'focusEnding'],
+        ['energy_drill', 'focusFillsSoon'],
+        ['pop', 'focusReady'],
+        ['flag_pvp-arena', 'focusFlag']
+    ], 'the league ending replaces its timer; the season ends in more than a day; the market isn\'t ready')
+    assert.deepEqual(plain(items[0].data), {fights: 12, energy: 2, regen: 3, possible: 2 + 3, updatedAt: NOW - 60})
+    assert.equal(items[0].alert, true)
+    assert.equal(items[2].name, 'Misterios')
+
+    const old = buildFocus({now: NOW, energies: [], entries: [], flags: {updatedAt: NOW - 3 * HOUR, values: {'pvp-arena': 'action'}}})
+    assert.deepEqual(plain(old), [], 'the menu marks are only trusted for a while')
+
+    const first = focusAlerts(items, {gone: NOW - 1}, NOW)
+    assert.deepEqual(plain(first.due.map(({id}) => id)), ['leaguePlan'])
+    assert.deepEqual(plain(first.notified), {leaguePlan: NOW + 2 * HOUR}, 'until the league ends; expired ones are dropped')
+    assert.deepEqual(plain(focusAlerts(items, first.notified, NOW + 60).due), [], 'only once')
+})
+
+test('the home screen gives the end of every event, the menu marks and the market restock', async t => {
+    const {window, exports: {Collector, Helpers}} = loadSource('export {default as Collector} from "./collectors/HomeCollector"; export {default as Helpers} from "./common/Helpers"')
+    t.after(() => window.close())
+    window.notificationData = {'pvp-arena': 'action', shop: 'expired'}
+    window.dom_element_timers = [{dom_element: 'market', time_remaining: 1937}, {dom_element: 'club', time_remaining: null}]
+    window.$('body').append(`
+        <a href="/event.html?tab=sm_event_52"><div><span>Misterios Sensuales</span></div><div class="timer-box" data-time="95843"><span>1d 2h</span></div></a>
+        <a href="/event.html?tab=event_560"><span>Días de orgías</span><div class="timer-box" data-time="182243"></div></a>
+        <a href="/event.html?tab=event_560"><div class="timer-box" data-time="182243"></div></a>
+        <a href="/shop.html"><div class="timer-box" data-time="50"></div></a>`)
+    Collector.collect()
+    Helpers.runDeferred()
+    await new Promise(resolve => setTimeout(resolve, 5))
+    assert.deepEqual(JSON.parse(window.localStorage.HHPlusPlusHomeSnapshot), {
+        updatedAt: NOW,
+        events: [
+            {tab: 'sm_event_52', type: 'sm_event', name: 'Misterios Sensuales', endsAt: NOW + 95843},
+            {tab: 'event_560', type: 'event', name: 'Días de orgías', endsAt: NOW + 182243}
+        ],
+        flags: {'pvp-arena': 'action', shop: 'expired'},
+        marketAt: NOW + 1937
+    })
+})

@@ -9,13 +9,15 @@ import { compareTeams, type Team } from '../BattleSimulatorModule/compareTeams'
 import CoreModule from '../CoreModule'
 import { buildCards } from './cards'
 import {
-    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getEnergies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
+    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, isReady, type DashboardEntry } from './entries'
-import { rankOpponents, rankVillains, recordDay, type KnownGirl, type Villain, type VillainTip } from './recommendations'
-import { buildButton, buildLink, el, label } from './ui'
+import { focusAlerts, type FocusItem } from './focus'
+import { countFightsLeft, rankOpponents, rankVillains, recordDay, type KnownGirl, type Villain, type VillainTip } from './recommendations'
+import { buildButton, buildLink, el, entryName, label } from './ui'
+import { focusText } from './cards'
 
 import styles from './styles.lazy.scss'
 
@@ -34,6 +36,7 @@ class DashboardModule extends CoreModule {
     private notifications = true
     private timer?: number
     private entries: DashboardEntry[] = []
+    private focus: FocusItem[] = []
     private villainTips?: VillainTip[]
     private tab = 'home'
     private view: 'cards' | 'editor' | 'diagnostic' = 'cards'
@@ -164,7 +167,7 @@ class DashboardModule extends CoreModule {
             const now = this.now()
             const endsAt = window.server_now_ts + Number(season_end_at)
             const tips = rankOpponents(opponents_list, now, endsAt).slice(0, MAX_TIPS)
-            Helpers.lsSet(lsKeys.LEAGUE_TIPS, {updatedAt: now, endsAt, tips} satisfies StoredTips)
+            Helpers.lsSet(lsKeys.LEAGUE_TIPS, {updatedAt: now, endsAt, tips, fightsLeft: countFightsLeft(opponents_list)} satisfies StoredTips)
             this.saveAccuracy(log => recordLeague(log, opponents_list, now))
 
             const self = opponents_list.find(({match_history}) => !Array.isArray(Object.values(match_history)[0]))
@@ -342,14 +345,17 @@ class DashboardModule extends CoreModule {
 
     private refresh () {
         const now = this.now()
-        const {hidden = [], pending = {}} = loadState()
+        const {hidden = [], pending = {}, notified = {}} = loadState()
         this.entries = collectEntries(Helpers.lsGet, getEnergies(), now)
 
         const visible = this.entries.filter(({id}) => !hidden.includes(id))
+        this.focus = getFocus(now, visible)
         const alerts = checkAlerts(visible, pending, now)
-        updateState({pending: alerts.pending})
+        const plans = focusAlerts(this.focus, notified, now)
+        updateState({pending: alerts.pending, notified: plans.notified})
         if (this.notifications) {
-            alerts.due.forEach(entry => this.notify(entry))
+            alerts.due.forEach(entry => this.notify(entry.id, label(entry.kind === 'ready' ? 'alertReady' : 'alertEnding', {name: entryName(entry)}), entry.href))
+            plans.due.forEach(item => this.notify(item.id, focusText(item, now), item.href))
         }
 
         const readyCount = visible.filter(entry => isReady(entry, now)).length
@@ -359,7 +365,7 @@ class DashboardModule extends CoreModule {
 
         // rebuild only when the layout changes, so that focus and clicks aren't lost
         const signature = JSON.stringify([
-            this.entries.map(entry => [entry.id, isReady(entry, now)]), getAmounts(), getStats(), getLeagueTips(now), getSeasonTips(), this.villainTips,
+            this.entries.map(entry => [entry.id, isReady(entry, now)]), this.focus.map(({id, key, data}) => [id, key, data]), getAmounts(), getStats(), getLeagueTips(now), getSeasonTips(), this.villainTips,
             getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined
         ])
         if (this.view !== 'diagnostic' && signature !== this.signature) {
@@ -382,7 +388,7 @@ class DashboardModule extends CoreModule {
             } else {
                 const ids = getCardOrder().filter(id => TABS[this.tab]!.includes(id) && !hidden.includes(`card_${id}`))
                 this.content!.replaceChildren(buildCards(ids, {
-                    now, visible, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), timeElements: this.timeElements
+                    now, visible, focus: this.focus, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), timeElements: this.timeElements
                 }))
             }
         }
@@ -424,6 +430,12 @@ class DashboardModule extends CoreModule {
             if (element) {
                 element.textContent = entry.endsAt > now ? format_time_short(entry.endsAt - now) : entry.id.startsWith('energy_') ? label('full') : '✓'
                 element.classList.toggle('soon', entry.kind === 'deadline' && entry.endsAt - now < DAY)
+            }
+        })
+        this.focus.forEach(({id, at}) => {
+            const element = this.timeElements.get(`focus:${id}`)
+            if (element && at) {
+                element.textContent = at > now ? format_time_short(at - now) : '✓'
             }
         })
     }
@@ -471,9 +483,7 @@ class DashboardModule extends CoreModule {
         this.editButton!.textContent = label('done')
     }
 
-    private notify ({id, kind, href}: DashboardEntry) {
-        const text = label(kind === 'ready' ? 'alertReady' : 'alertEnding', {name: label(id)})
-
+    private notify (id: string, text: string, href?: string) {
         if ('Notification' in window && Notification.permission === 'granted' && !document.hasFocus()) {
             try {
                 // the tag collapses the same alert coming from several tabs

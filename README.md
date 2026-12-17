@@ -30,7 +30,8 @@ El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el
 - **Copia de seguridad:** en *Ajustes*. Guarda en un archivo tus ajustes, filtros, favoritos, equipos, estadísticas de temporada y puntos por día, y los recupera sin pisar datos más nuevos.
 - **Precisión del simulador:** en *Estadísticas*. Guarda lo que el simulador esperaba de cada rival al abrir la liga o la arena de temporada y lo compara con el combate real: victorias y puntos (o mojo) esperados frente a reales, y derrotas con un 90 % o más. Los combates x10 de temporada no cuentan, porque el juego da el mojo de todos juntos.
 - **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión. En la página de equipos incluye el formato de sus datos (nombres de los campos, sin valores).
-- Avisa cuando algo pasa a estar listo y antes de que acabe un evento (1 h) o un potenciador (10 min), siempre con una pestaña del juego abierta.
+- **Lo más importante ahora:** la primera tarjeta de *Inicio*. Ordena por urgencia lo que vas a perder si no actúas: energías llenas o que se llenan en menos de 1 h, la liga o la temporada a punto de acabar con combates por hacer (cuántas fichas o besos tienes y cuántos regenerarás antes del final), eventos que terminan en menos de 1 día, temporizadores listos y lo que el propio juego marca como pendiente en su menú (Arena de Lujuria, Camino del Sex God). Los eventos y sus nombres salen de la pantalla de inicio del juego.
+- **Avisos:** cuando algo pasa a estar listo, antes de que acabe un evento (1 h) o un potenciador (10 min), y una vez cuando la liga o la temporada acaban en menos de 3 h y aún tienes energía para ellas. Necesitan una pestaña del juego abierta.
 
 ## Desarrollo
 
@@ -56,7 +57,7 @@ Para no importar el script en cada cambio, crea en Tampermonkey un script con lo
 | `src/common` | Utilidades compartidas: almacenamiento, respuestas AJAX, estilos, tooltips |
 | `src/data`, `src/i18n` | Datos del juego y traducciones |
 | `src/config` | Ajustes (pestaña de la ventana) y arranque de los módulos |
-| `src/modules/DashboardModule` | La ventana: `data` lee y guarda, `entries` y `recommendations` calculan, `cards`, `editor` y `ui` dibujan, `index` lo une |
+| `src/modules/DashboardModule` | La ventana: `data` lee y guarda, `entries`, `focus`, `accuracy` y `recommendations` calculan, `cards`, `editor` y `ui` dibujan, `index` lo une |
 | `test` | Tests de la lógica y del script compilado sobre una página simulada (jsdom) |
 
 Reglas:
@@ -65,13 +66,9 @@ Reglas:
 - La lógica se separa del DOM para poder probarla (ver `src/modules/DashboardModule/entries.ts`).
 - Un módulo o colector que falla se registra en la consola y no detiene a los demás.
 
-### Etapas
+### Tareas
 
-1. **Hecha:** base nueva (esbuild, TypeScript, tests), corrección de errores, datos de forks y panel con temporizadores y avisos.
-2. Validar en el juego real y migrar a TypeScript `Helpers`, los colectores y los simuladores.
-3. **Hecha:** el simulador de liga cede el control entre rivales, para que no bloquee la página. Si un solo rival llegara a bloquear, pasarlo a un Web Worker.
-4. **Hecha, falta validarla en el juego:** recomendaciones de rivales de liga y temporada, y villanos.
-5. **Empezada:** puntos de liga por día. Pendiente: temporada y más historial.
+Lo hecho, lo pendiente y lo que se está investigando está en [ROADMAP.md](ROADMAP.md).
 
 ## Créditos y licencia
 

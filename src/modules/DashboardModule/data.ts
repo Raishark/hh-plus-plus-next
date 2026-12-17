@@ -3,12 +3,14 @@ import { lsKeys } from '../../common/Constants'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { adjustRival, type Rival, type Team } from '../BattleSimulatorModule/compareTeams'
-import type { EnergyState, PendingAlerts } from './entries'
+import type { HomeSnapshot } from '../../collectors/HomeCollector'
+import type { DashboardEntry, EnergyState, PendingAlerts } from './entries'
+import { buildFocus, type Notified } from './focus'
 import { rankOpponents, rankSeasonOpponents, type OpponentTip } from './recommendations'
 
 /** The cards of each tab. The settings aren't cards, see Config.mountSettings */
 export const TABS: Record<string, string[]> = {
-    home: ['energies', 'next', 'ready', 'waiting', 'ending'],
+    home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending'],
     combat: ['season', 'league', 'villains'],
     teams: ['teams'],
     stats: ['stats', 'accuracy'],
@@ -24,6 +26,8 @@ export interface DashboardState {
     order?: string[]
     tab?: string
     pending?: PendingAlerts
+    /** the plans already alerted, until when */
+    notified?: Notified
     /** where the button was dragged, in fractions of the window */
     button?: {x: number, y: number}
 }
@@ -32,6 +36,8 @@ export interface StoredTips {
     updatedAt: number
     endsAt: number
     tips: OpponentTip[]
+    /** against every opponent, not only the tips; missing before 3.3.0 */
+    fightsLeft?: number
 }
 
 export interface TeamStats {
@@ -86,7 +92,21 @@ export const getAmounts = () => {
     const {Hero} = window.shared ?? window
     return ENERGIES.flatMap(type => {
         const energy = Hero?.energies?.[type]
-        return energy ? [{type, amount: Number(energy.amount), max: Number(energy.max_regen_amount)}] : []
+        return energy ? [{type, amount: Number(energy.amount), max: Number(energy.max_regen_amount), secondsPerPoint: Number(energy.seconds_per_point) || 0}] : []
+    })
+}
+
+export const getFocus = (now: number, entries: DashboardEntry[]) => {
+    const fullIn = Object.fromEntries(getEnergies().map(({type, fullIn}) => [type, fullIn]))
+    const league = getLeagueTips(now)
+    const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
+    return buildFocus({
+        now,
+        energies: getAmounts().map(amount => ({...amount, fullIn: fullIn[amount.type] ?? 0})),
+        league: league?.fightsLeft === undefined ? undefined : {endsAt: league.endsAt, fightsLeft: league.fightsLeft, updatedAt: league.updatedAt},
+        seasonEndsAt: Number(Helpers.lsGet(lsKeys.SEASON_END_TIME)) || undefined,
+        entries,
+        flags: home ? {updatedAt: home.updatedAt, values: home.flags} : undefined
     })
 }
 

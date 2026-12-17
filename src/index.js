@@ -5,6 +5,7 @@ import {
     EventVillainsCollector,
     GirlDictionaryCollector,
     HaremFilterCollector,
+    HomeCollector,
     LabyrinthInfoCollector,
     LeagueInfoCollector,
     MarketInfoCollector,
@@ -41,7 +42,8 @@ const runScript = () => {
         ClubStatusCollector,
         QuestStatusCollector,
         SidequestStatusCollector,
-        PathEventCollector
+        PathEventCollector,
+        HomeCollector
     ]
     collectors.forEach((collector, i) => {
         try {

@@ -37,6 +37,12 @@ export const rankOpponents = (opponents: LeagueOpponent[], now: number, leagueEn
         return [{id: `${player.id_fighter}`, name: player.nickname, expected: power, win: sim.win, remaining, waitUntil}]
     }).sort((a, b) => Number(!!a.waitUntil) - Number(!!b.waitUntil) || b.expected - a.expected)
 
+/** Fights left against everyone, simulated or not */
+export const countFightsLeft = (opponents: LeagueOpponent[]) => opponents.reduce((sum, {match_history}) => {
+    const history = Object.values(match_history)[0]
+    return Array.isArray(history) ? sum + Math.max(0, CHALLENGES_PER_PLAYER - history.filter(match => match != null).length) : sum
+}, 0)
+
 /** One of the three opponents of the season arena; `expected` (mojo) and `sim` are set by the battle simulator */
 export interface SeasonOpponent {
     player: {nickname: string, id_fighter: number | string}

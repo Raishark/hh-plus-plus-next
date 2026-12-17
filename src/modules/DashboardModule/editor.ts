@@ -1,6 +1,6 @@
 import { getCardOrder, loadState, TABS, updateState } from './data'
 import type { DashboardEntry } from './entries'
-import { buildButton, buildList, buildRow, el, label } from './ui'
+import { buildButton, buildList, buildRow, el, entryName, label } from './ui'
 
 /** Order and visibility of the cards of a tab, and which timers are followed */
 export const buildEditor = (tab: string, entries: DashboardEntry[], onChange: () => void, onMove: (id: string) => void) => {
@@ -43,7 +43,7 @@ export const buildEditor = (tab: string, entries: DashboardEntry[], onChange: ()
     })
 
     const timers = el('div', 'script-dashboard-toggles')
-    timers.append(...entries.map(({id}) => buildToggle(id, label(id))))
+    timers.append(...entries.map(entry => buildToggle(entry.id, entryName(entry))))
     ;[['cards', buildList(cards)], ...(tab === 'home' ? [['timers', timers]] : [])].forEach(([key, content]) => {
         const card = el('div', 'script-dashboard-card')
         card.append(el('h4', '', label(key as string)), content as HTMLElement)

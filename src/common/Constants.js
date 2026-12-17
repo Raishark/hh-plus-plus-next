@@ -102,4 +102,5 @@ export const lsKeys = {
     SIM_ACCURACY:               lsKey('SimAccuracy'),
     LEAGUE_TIPS:                lsKey('LeagueTips'),
     LEAGUE_HISTORY:             lsKey('LeagueHistory'),
+    HOME_SNAPSHOT:              lsKey('HomeSnapshot'),
 }
