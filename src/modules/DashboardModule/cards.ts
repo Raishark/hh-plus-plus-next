@@ -1,7 +1,8 @@
 import { lsKeys } from '../../common/Constants'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
-import { getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
+import { summarize } from './accuracy'
+import { getAccuracyLog, getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { ENERGY_LINKS, isReady, type DashboardEntry } from './entries'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
 import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, formatTime, label } from './ui'
@@ -266,6 +267,27 @@ const buildEntries = ({visible, timeElements}: CardContext, filter: (entry: Dash
     return rows.length ? [buildList(rows)] : [el('p', '', label('empty'))]
 }
 
+const buildAccuracy = () => {
+    const {outcomes} = getAccuracyLog()
+    const modes = (['league', 'season'] as const).flatMap(mode => {
+        const result = summarize(outcomes, mode)
+        return result ? [[mode, result] as const] : []
+    })
+    if (!modes.length) {return [el('p', '', label('accuracyEmpty'))]}
+    return [buildList(modes.map(([mode, {fights, wins, predictedWins, points, expectedPoints, surprises}]) => {
+        // within 5 points of win rate the simulator is right; otherwise it says which way it's wrong
+        const bias = (predictedWins - wins) / fights
+        const verdict = Math.abs(bias) <= 0.05 ? 'accuracyGood' : bias > 0 ? 'accuracyOptimistic' : 'accuracyPessimistic'
+        const name = el('span', '', label(`accuracy_${mode}`, {count: fights}))
+        name.append(el('span', `script-dashboard-tag ${verdict === 'accuracyGood' ? 'good' : ''}`, label(verdict)))
+        const unit = label(mode === 'league' ? 'points' : 'mojo')
+        return buildRow(name, buildScore(`${I18n.nRounding(100 * wins / fights, 0, 0)}%`, label('accuracyWon', {expected: I18n.nRounding(100 * predictedWins / fights, 0, 0)})), [
+            label('accuracyPoints', {real: I18n.nRounding(points / fights, 1, 0), expected: I18n.nRounding(expectedPoints / fights, 1, 0), unit}),
+            ...surprises ? [label('accuracySurprises', {count: surprises})] : []
+        ].join(' · '))
+    }))]
+}
+
 const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     energies: buildEnergies,
     next: buildNext,
@@ -276,7 +298,8 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     ready: context => buildEntries(context, entry => isReady(entry, context.now), true),
     waiting: context => buildEntries(context, entry => entry.kind === 'ready' && !isReady(entry, context.now)),
     ending: context => buildEntries(context, ({kind}) => kind === 'deadline'),
-    stats: buildStats
+    stats: buildStats,
+    accuracy: buildAccuracy
 }
 
 export const buildCards = (ids: string[], context: CardContext) => {

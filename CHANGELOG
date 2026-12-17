@@ -1,3 +1,4 @@
+3.2.0: Simulator accuracy: each league and season fight is compared with what the simulator expected before it (wins, points or mojo, and losses at 90% or more), in Stats. It is kept in the backup.
 3.1.0: Backup of the settings, history and teams to a file, from the settings. Updates itself from GitHub with Tampermonkey. The ⏱ button moves to the right edge and can be dragged, and full energies are listed as ready.
 3.0.0: A single window with tabs (home, combat, teams, stats and settings) on every page, a list of what to do now, and a notice when a setting needs the page to be reloaded.
 2.4.0: Team comparison: expected league points of each saved team in the fights left.

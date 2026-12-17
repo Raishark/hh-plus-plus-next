@@ -1,3 +1,4 @@
+import { predictSeason, recordLeague, recordSeason, type AccuracyLog } from './accuracy'
 import { colors, lsKeys } from '../../common/Constants'
 import { buildDiagnostic, describeShape, reportError } from '../../common/diagnostics'
 import Helpers from '../../common/Helpers'
@@ -8,7 +9,7 @@ import { compareTeams, type Team } from '../BattleSimulatorModule/compareTeams'
 import CoreModule from '../CoreModule'
 import { buildCards } from './cards'
 import {
-    diagnoseComparison, getAmounts, getCardOrder, getComparison, getEnergies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
+    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getEnergies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
 import { buildEditor } from './editor'
@@ -26,6 +27,8 @@ const DAY = 24 * 60 * 60
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5v3"/></svg>'
 
 /** The window of HH++: its tabs, the button that opens it and the alerts */
+let seasonResultsHooked = false
+
 class DashboardModule extends CoreModule {
     private clockOffset = 0
     private notifications = true
@@ -81,10 +84,14 @@ class DashboardModule extends CoreModule {
             this.build()
             this.refresh()
             this.updateVillainTips()
+            this.collectSeasonResults()
 
             window.$(document)
                 .on('league:sim-done.dashboard', () => this.collectLeague())
-                .on('season:sim-done.dashboard', () => this.refresh())
+                .on('season:sim-done.dashboard', () => {
+                    this.saveAccuracy(log => predictSeason(log, Object.values(window.opponents ?? {})))
+                    this.refresh()
+                })
                 .on('girl-dictionary:updated.dashboard', () => this.updateVillainTips())
 
             let ticks = 0
@@ -127,6 +134,30 @@ class DashboardModule extends CoreModule {
         return Math.floor(Date.now() / 1000 + this.clockOffset)
     }
 
+    /** Each prediction and the result of the fight, to see how good the simulator is */
+    private saveAccuracy (update: (log: AccuracyLog) => AccuracyLog) {
+        try {
+            Helpers.lsSet(lsKeys.SIM_ACCURACY, update(getAccuracyLog()))
+        } catch (e) {
+            reportError('simulator accuracy', e)
+        }
+    }
+
+    private collectSeasonResults () {
+        // the game's ajax handlers can't be removed: only once, even if the module is turned off and on
+        if (seasonResultsHooked) {return}
+        seasonResultsHooked = true
+        Helpers.onAjaxResponse(/action=do_battles_seasons/i, ({rewards}: {rewards?: {data?: {rewards?: {type: string, value: string}[]}}}, opt: {data: string}) => {
+            const mojo = rewards?.data?.rewards?.find(({type}) => type === 'victory_points')
+            const param = (name: string) => new URLSearchParams(opt.data).get(name) ?? new URLSearchParams(location.search).get(name)
+            const id = param('id_opponent')
+            // x10 gives the mojo of all the fights together, which can't be split into wins and losses
+            if (mojo && id && Number(param('number_of_battles') ?? 1) === 1) {
+                this.saveAccuracy(log => recordSeason(log, id, Number.parseInt(mojo.value, 10), this.now()))
+            }
+        })
+    }
+
     private collectLeague () {
         try {
             const {opponents_list = [], season_end_at} = window
@@ -134,6 +165,7 @@ class DashboardModule extends CoreModule {
             const endsAt = window.server_now_ts + Number(season_end_at)
             const tips = rankOpponents(opponents_list, now, endsAt).slice(0, MAX_TIPS)
             Helpers.lsSet(lsKeys.LEAGUE_TIPS, {updatedAt: now, endsAt, tips} satisfies StoredTips)
+            this.saveAccuracy(log => recordLeague(log, opponents_list, now))
 
             const self = opponents_list.find(({match_history}) => !Array.isArray(Object.values(match_history)[0]))
             if (self?.player_league_points !== undefined) {

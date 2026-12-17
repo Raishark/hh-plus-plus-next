@@ -39,7 +39,7 @@ export const rankOpponents = (opponents: LeagueOpponent[], now: number, leagueEn
 
 /** One of the three opponents of the season arena; `expected` (mojo) and `sim` are set by the battle simulator */
 export interface SeasonOpponent {
-    player: {nickname: string}
+    player: {nickname: string, id_fighter: number | string}
     expected?: number
     sim?: {win: number}
 }

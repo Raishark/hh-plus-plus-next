@@ -1,3 +1,4 @@
+import { emptyLog, type AccuracyLog } from './accuracy'
 import { lsKeys } from '../../common/Constants'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
@@ -10,7 +11,7 @@ export const TABS: Record<string, string[]> = {
     home: ['energies', 'next', 'ready', 'waiting', 'ending'],
     combat: ['season', 'league', 'villains'],
     teams: ['teams'],
-    stats: ['stats'],
+    stats: ['stats', 'accuracy'],
     settings: []
 }
 const CARDS = Object.values(TABS).flat()
@@ -106,6 +107,8 @@ export const getRivals = (now: number): Rival[] => {
         remaining
     }))
 }
+
+export const getAccuracyLog = (): AccuracyLog => ({...emptyLog(), ...Helpers.lsGet(lsKeys.SIM_ACCURACY)})
 
 export const getStats = (): [string, string][] => {
     const stats: [string, string][] = []

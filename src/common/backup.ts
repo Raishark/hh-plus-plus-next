@@ -10,7 +10,7 @@ const SETTINGS = [
     lsKeys.MARKET_GIRLS_FILTER, lsKeys.SELL_BUTTON_HIDDEN, lsKeys.OPPONENT_FILTER, lsKeys.LEAGUE_PIN_PLAYER
 ]
 /** Restored only when there's nothing, what's stored is newer */
-const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY]
+const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY, lsKeys.SIM_ACCURACY]
 // the rest is read again from the game, and an old copy would replace current times and results
 const KEYS = [...SETTINGS, ...IF_MISSING, lsKeys.LEAGUE_HISTORY, lsKeys.SEASON_STATS, lsKeys.SEASON_END_TIME]
 

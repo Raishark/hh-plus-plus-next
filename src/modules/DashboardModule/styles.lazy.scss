@@ -492,6 +492,11 @@
     font-weight: 700;
 }
 
+.script-dashboard-tag.good {
+    background: $good;
+    color: #0d2b18;
+}
+
 // stats
 .script-dashboard-tiles {
     display: grid;

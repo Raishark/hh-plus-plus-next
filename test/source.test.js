@@ -297,3 +297,36 @@ test('the league sim lets the page respond, and one bad opponent does not stop t
     await run
     assert.deepEqual(events, ['1:true', 'page', '3:true', 'done'])
 })
+
+test('the simulator accuracy pairs each fight with the prediction made before it', t => {
+    const {window, exports: {emptyLog, recordLeague, predictSeason, recordSeason, summarize}} = loadSource('export * from "./modules/DashboardModule/accuracy"')
+    t.after(() => window.close())
+    const match = (won, points) => ({attacker_won: won ? 'won' : 'lost', match_points: `${points}`})
+    const opponent = (id, history, power = 20, win = 0.8) => ({player: {id_fighter: id, nickname: `p${id}`}, match_history: {[id]: history}, power, sim: {win}})
+
+    let log = recordLeague(emptyLog(), [opponent(1, [null, null, null]), opponent(2, [match(true, 25), null, null]), {player: {id_fighter: 9}, match_history: {9: false}}], NOW)
+    assert.deepEqual(plain(log.outcomes), [], 'nothing to compare yet')
+    assert.deepEqual(plain(log.league), {1: {expected: 20, win: 0.8, done: 0}, 2: {expected: 20, win: 0.8, done: 1}})
+
+    log = recordLeague(log, [opponent(1, [match(true, 23), match(false, 9), null], 18, 0.6), opponent(2, [match(true, 25), null, null])], NOW + 60)
+    assert.deepEqual(plain(log.outcomes), [
+        {mode: 'league', at: NOW + 60, expected: 20, win: 0.8, points: 23, won: true},
+        {mode: 'league', at: NOW + 60, expected: 20, win: 0.8, points: 9, won: false}
+    ], 'both fights since the last visit use the old prediction')
+    assert.deepEqual(plain(log.league[1]), {expected: 18, win: 0.6, done: 2})
+
+    assert.equal(recordLeague(log, [opponent(1, [null, null, null])], NOW + 120).outcomes.length, 2, 'a new week adds nothing')
+
+    log = predictSeason(log, [{player: {id_fighter: 5}, expected: 30, sim: {win: 0.95}}, {player: {id_fighter: 6}, expected: Number.NaN, sim: {win: 0.5}}])
+    assert.deepEqual(Object.keys(log.season), ['5'])
+    assert.equal(recordSeason(log, '6', 30, NOW).outcomes.length, 2, 'no prediction, no outcome')
+    log = recordSeason(log, '5', -10, NOW)
+    assert.deepEqual(plain(log.outcomes[2]), {mode: 'season', at: NOW, expected: 30, win: 0.95, points: -10, won: false})
+    assert.deepEqual(plain(log.season), {}, 'a prediction is used once')
+
+    const {brier, ...league} = plain(summarize(log.outcomes, 'league'))
+    assert.deepEqual(league, {fights: 2, wins: 1, predictedWins: 1.6, points: 32, expectedPoints: 40, surprises: 0})
+    assert.ok(Math.abs(brier - 0.34) < 1e-9)
+    assert.equal(summarize(log.outcomes, 'season').surprises, 1)
+    assert.equal(summarize([], 'league'), undefined)
+})

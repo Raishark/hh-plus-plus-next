@@ -28,6 +28,7 @@ El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el
 - **Villanos:** primero los que tienen premios por tiempo limitado, después la mejor rareza que te falta y la más cercana a completarse. Necesita que hayas abierto el harén.
 - **Comparador de equipos:** abre tu página de equipos para guardarlos y pulsa *Comparar* en la liga. Simula cada equipo contra los rivales con combates pendientes y suma los puntos esperados. Si mejoras o cambias un equipo, vuelve a abrir esa página.
 - **Copia de seguridad:** en *Ajustes*. Guarda en un archivo tus ajustes, filtros, favoritos, equipos, estadísticas de temporada y puntos por día, y los recupera sin pisar datos más nuevos.
+- **Precisión del simulador:** en *Estadísticas*. Guarda lo que el simulador esperaba de cada rival al abrir la liga o la arena de temporada y lo compara con el combate real: victorias y puntos (o mojo) esperados frente a reales, y derrotas con un 90 % o más. Los combates x10 de temporada no cuentan, porque el juego da el mojo de todos juntos.
 - **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión. En la página de equipos incluye el formato de sus datos (nombres de los campos, sin valores).
 - Avisa cuando algo pasa a estar listo y antes de que acabe un evento (1 h) o un potenciador (10 min), siempre con una pestaña del juego abierta.
 

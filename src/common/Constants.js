@@ -99,6 +99,7 @@ export const lsKeys = {
     DASHBOARD:                  lsKey('Dashboard'),
     TEAM_STATS:                 lsKey('TeamStats'),
     TEAM_COMPARISON:            lsKey('TeamComparison'),
+    SIM_ACCURACY:               lsKey('SimAccuracy'),
     LEAGUE_TIPS:                lsKey('LeagueTips'),
     LEAGUE_HISTORY:             lsKey('LeagueHistory'),
 }
