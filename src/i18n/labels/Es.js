@@ -338,6 +338,7 @@ export const teamsFilter = {
 export const champions = {
     participants: 'Participantes: {{participants}}/{{members}}',
     clubChampDuration: '{{duration}} desde el comienzo de la ronda',
+    poses: 'Pose correcta: {{rightPose}} de {{total}} ({{inPlace}} en su sitio)',
 }
 
 export const resourceBars = {

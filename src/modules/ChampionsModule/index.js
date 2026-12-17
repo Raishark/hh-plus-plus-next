@@ -239,7 +239,30 @@ class ChampionsModule extends CoreModule {
         const figures = poses.map(fig=>parseInt(fig))
         const figuresExtrapolated = [...figures, ...figures]
 
+        // the impression bar in numbers, and how many girls of the draft have the right pose
+        const place = (selector, parent, text) => {
+            let $el = $(parent).find(selector)
+            if (!$el.length) {
+                $el = $(`<div class="${selector.slice(1)}"></div>`)
+                $(parent).append($el)
+            }
+            $el.text(text)
+        }
+        const showProgress = () => {
+            const {team} = championData
+            const {bar} = champion
+            if (bar && +bar.max) {
+                place('.script-champ-impression', '.stage-progress-text', `${I18n.nRounding(+bar.current, 1, -1)} / ${I18n.nRounding(+bar.max, 1, -1)}`)
+            }
+            if (poseMatching && team.length) {
+                const inPlace = team.filter(({figure}, i) => figuresExtrapolated[i] === parseInt(figure)).length
+                const rightPose = team.filter(({figure}) => figures.includes(parseInt(figure))).length
+                place('.script-champ-poses', '.champions-middle__champion-description', this.label('poses', {inPlace, rightPose, total: team.length}))
+            }
+        }
+
         const attachMatches = () => {
+            showProgress()
             const $girlSelection = $('.champions-middle__girl-selection')
             const {team} = championData
 

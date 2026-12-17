@@ -64,6 +64,12 @@
         top: 21%;
     }
 
+    // a champion's bubble, rewards and fight button fill the right edge: in the empty bottom bar, right of «change the draft»
+    body.page-champions & {
+        top: 88%;
+        right: 60%;
+    }
+
     // the season cards fill the right edge: next to the «choose an opponent» title
     body:has(#season-arena) & {
         top: 12%;
