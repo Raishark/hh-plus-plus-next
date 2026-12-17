@@ -533,6 +533,21 @@ test('teams: the strongest team, by synergy, and what changes from the saved one
     assert.deepEqual(plain(change.synergies.map(({type}) => type)), [], 'one fire and one water in both: no synergy moves')
 })
 
+test('teams: fight stats estimated from the hero, the power and the synergy, calibrated on saved teams', t => {
+    const {window, exports: {calibrate, estimateStats}} = loadSource('export * from "./modules/HaremListModule/teams"')
+    t.after(() => window.close())
+    const hero = {carac1: 1000, endurance: 5000, secondary_caracs_sum: 800, chance: 300}
+    // made with the rule and constants 100 (damage), 50 (ego), 10 (defence), 0 (harmony)
+    const team = (power, darkness) => ({power, synergies: {darkness, nature: 0.1, light: 0, psychic: 0.05},
+        caracs: {damage: (1000 + power / 4 + 100) * (1 + darkness), ego: (5000 + 2 * power + 50) * 1.1, defense: 200 + power / 8 + 10, chance: 300 * 1.05}})
+    const plan = {hero, teams: [team(4000, 0.1), team(8000, 0.2)]}
+    const calibration = calibrate(plan)
+    assert.deepEqual(Object.values(calibration).map(({constant, error}) => [Math.round(constant), +error.toFixed(9)]), [[100, 0], [50, 0], [10, 0], [0, 0]], 'the constants found and no error when the rule holds')
+    const stats = estimateStats({power: 6000, synergies: [{type: 'darkness', value: 0.3}, {type: 'nature', value: 0}]}, plan, calibration)
+    assert.deepEqual(plain(stats), {damage: Math.round(2600 * 1.3), ego: 17050, defense: 960, chance: 300})
+    assert.equal(calibrate({teams: []}), null, 'nothing to calibrate on')
+})
+
 test('blessings: the condition line names the category in any language', t => {
     const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
     t.after(() => window.close())

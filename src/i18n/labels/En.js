@@ -486,6 +486,12 @@ export const haremList = {
     allRoles: 'All roles',
     col_role: 'Role',
     filter_role: 'Role',
+    teamCol_stats: 'Fight stats',
+    stat_ego: 'Ego',
+    stat_damage: 'Damage',
+    stat_defense: 'Defence',
+    stat_chance: 'Harmony',
+    teamStatsNote: 'Stats without ≈ are the game\'s. The ≈ ones are an estimate: the game works them out on its server; HH++ uses (hero + team power) × (1 + synergy), calibrated on your {{count}} saved teams. Measured error: {{errors}}.',
 }
 export const harem = {
     marketRestocked: '> The <a href="{{href}}">Market</a> restocked since your last visit.',

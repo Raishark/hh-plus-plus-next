@@ -53,8 +53,11 @@ class TeamsCollector {
                         size: saved[0].max_team_size || 7,
                         elements: synergies.map(({element: {type}, bonus_identifier, team_bonus_per_girl, team_bonus_max_amount, harem_bonus_multiplier}) =>
                             ({type, name: `${bonus_identifier || ''}`.trim(), perGirl: +team_bonus_per_girl, max: +team_bonus_max_amount, harem: +harem_bonus_multiplier})),
-                        teams: saved.map(({id_team, girls_ids, total_power, selected_for_battle_type}) =>
-                            ({id: id_team, girls: girls_ids.map(String), power: +total_power, modes: selected_for_battle_type || []})),
+                        teams: saved.map(({id_team, girls_ids, total_power, selected_for_battle_type, caracs, synergies: teamSynergies}) =>
+                            ({id: id_team, girls: girls_ids.map(String), power: +total_power, modes: selected_for_battle_type || [],
+                                // the game's fight stats of the team, to calibrate the estimates of other teams
+                                caracs, synergies: Object.fromEntries((teamSynergies || []).map(({element: {type}, bonus_multiplier}) => [type, +bonus_multiplier]))})),
+                        hero: window.shared?.Hero?.infos?.caracs,
                     })
                 }
                 const teamsDict = {}

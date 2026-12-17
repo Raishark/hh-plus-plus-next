@@ -5,7 +5,7 @@ import { lsKeys } from '../../common/Constants'
 import { ELEMENTS } from '../../data/Elements'
 import { RARITIES } from '../../data/Rarities'
 import { toRows, filterRows, sortRows, summarize, recommend } from './rows'
-import { planTeams, savedTeam, difference } from './teams'
+import { planTeams, savedTeam, difference, calibrate, estimateStats } from './teams'
 
 import styles from './styles.lazy.scss'
 
@@ -186,13 +186,28 @@ class HaremListModule extends CoreModule {
                 const {best, byElement} = planTeams(rows, plan, mode)
                 const options = [{title: label('teamBest'), ...best}, ...byElement.map(team => ({title: label('teamElement', {element: names.element(team.element)}), ...team}))]
                     .sort((a, b) => b.power - a.power).slice(0, 6)
+                // fight stats: the game's own for a saved team, an estimate (≈) for the others, in the classic modes only
+                const calibration = mode === 'classic' ? calibrate(plan) : null
+                const currentStats = current?.caracs || (calibration && current && estimateStats(current, plan, calibration))
+                const statsCell = team => {
+                    // the same girls as your team: the game's own stats, not an estimate
+                    const same = current && team.girls.length === current.girls.length && team.girls.every(girl => current.girls.includes(girl))
+                    const official = same && current.caracs
+                    const stats = official ? current.caracs : estimateStats(team, plan, calibration)
+                    if (!stats) {return '—'}
+                    return ['ego', 'damage', 'defense', 'chance'].map(stat => {
+                        const change = !official && currentStats ? stats[stat] / currentStats[stat] - 1 : 0
+                        return `<span class="${change > 0.0005 ? 'up' : change < -0.0005 ? 'down' : ''}">${label(`stat_${stat}`)} ${official ? '' : '≈'}${I18n.nRounding(stats[stat], 1, 0)}${Math.abs(change) > 0.0005 ? ` <small>${percent(change)}</small>` : ''}</span>`
+                    }).join(' ')
+                }
                 const synergyText = list => list.filter(({count}) => count).map(({type, name, count, value}) => `<span tooltip="${esc(names.element(type))}">${esc(name)} ${percent(value)}<small>×${count}</small></span>`).join(' ')
                 const row = (team, title, against) => {
                     const diff = against && difference(team, against)
                     return `<tr><th scope="row">${title}</th>
                         <td>${team.girls.map(girl => esc(girl.name)).join(', ')}</td>
                         <td>${I18n.nThousand(team.power)}${diff ? `<small class="${diff.power >= 0 ? 'up' : 'down'}">${diff.power >= 0 ? '+' : ''}${I18n.nThousand(diff.power)}</small>` : ''}</td>
-                        <td>${diff ? diff.synergies.map(({name, change}) => `<span class="${change > 0 ? 'up' : 'down'}">${esc(name)} ${percent(change)}</span>`).join(' ') || label('teamSame') : synergyText(team.synergies)}</td></tr>`
+                        <td>${diff ? diff.synergies.map(({name, change}) => `<span class="${change > 0 ? 'up' : 'down'}">${esc(name)} ${percent(change)}</span>`).join(' ') || label('teamSame') : synergyText(team.synergies)}</td>
+                        <td class="harem-list-team-stats">${statsCell(team)}</td></tr>`
                 }
                 return `
                     <div class="harem-list-controls harem-list-team-controls">
@@ -203,12 +218,13 @@ class HaremListModule extends CoreModule {
                         <span class="harem-list-hint">${label('teamsNote', {date: new Date(plan.at * 1000).toLocaleDateString(I18n.getLang(), {day: 'numeric', month: 'short'}), teams: teamsLink})}</span>
                     </div>
                     <div class="harem-list-scroll"><table class="harem-list-teams">
-                        <thead><tr><th scope="col">${label('teamCol_team')}</th><th scope="col">${label('teamCol_girls')}</th><th scope="col">${label('teamCol_power')}</th><th scope="col">${label('teamCol_synergies')}</th></tr></thead>
+                        <thead><tr><th scope="col">${label('teamCol_team')}</th><th scope="col">${label('teamCol_girls')}</th><th scope="col">${label('teamCol_power')}</th><th scope="col">${label('teamCol_synergies')}</th><th scope="col">${label('teamCol_stats')}</th></tr></thead>
                         <tbody>
                             ${current ? row(current, `${label('teamCurrent')}${current.missing ? ` <small>${label('teamMissing', {count: current.missing})}</small>` : ''}`) : ''}
                             ${options.map(team => row(team, team.title, current)).join('')}
                         </tbody>
-                    </table></div>`
+                    </table></div>
+                    ${calibration ? `<p class="harem-list-hint">${label('teamStatsNote', {count: plan.teams.filter(team => team.caracs).length, errors: Object.entries(calibration).filter(([, {error}]) => error != null).map(([stat, {error}]) => `${label(`stat_${stat}`)} ±${I18n.nRounding(100 * error, 2, 0)} %`).join(', ') || '—'})}</p>` : ''}`
             }
             const teams = `
                 <details class="harem-list-advice harem-list-team-plan"${state.teamsOpen ? ' open' : ''}>

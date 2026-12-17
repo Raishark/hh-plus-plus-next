@@ -383,6 +383,12 @@ export const haremList = {
     allRoles: 'Todos los roles',
     col_role: 'Rol',
     filter_role: 'Rol',
+    teamCol_stats: 'Stats de combate',
+    stat_ego: 'Ego',
+    stat_damage: 'Daño',
+    stat_defense: 'Defensa',
+    stat_chance: 'Armonía',
+    teamStatsNote: 'Las stats sin ≈ son las del juego. Las ≈ son una estimación: el juego las calcula en su servidor; HH++ usa (héroe + poder del equipo) × (1 + sinergia), calibrado con tus {{count}} equipos guardados. Error medido: {{errors}}.',
 }
 export const harem = {
     itemSummary: '{{count}} ({{value}} {{type}})',

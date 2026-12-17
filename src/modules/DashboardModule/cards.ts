@@ -200,9 +200,10 @@ const buildTiles = (stats: [string, string, string?][], compact = false) => {
 const buildStats = () => {
     const stats = getStats()
     const history: HistoryDay[] = Helpers.lsGet(lsKeys.LEAGUE_HISTORY) ?? []
-    if (!stats.length && !history.length) {return [el('p', '', label('empty'))]}
+    // one day of history draws no chart: without stats too, the card would be empty
+    if (!stats.length && history.length < 2) {return [el('p', '', label('empty'))]}
     return [
-        buildTiles(stats.map(([key, value]) => [label(key), value])),
+        ...(stats.length ? [buildTiles(stats.map(([key, value]) => [label(key), value]))] : []),
         // a single bar says nothing that isn't in the list
         ...(history.length > 1 ? buildChart(history, label('leagueHistory')) : [])
     ]
