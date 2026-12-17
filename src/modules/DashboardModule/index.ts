@@ -161,7 +161,9 @@ class DashboardModule extends CoreModule {
             const {goldToStars, awakenGems, awakenUnknown} = summarize(rows)
             Helpers.lsSet(lsKeys.HAREM_NEEDS, {at: window.server_now_ts, gold: goldToStars, gems: awakenGems, gemsUnknown: awakenUnknown})
             // every open upgrade, for the account plan (the `plan` card)
-            Helpers.lsSet(lsKeys.STRATEGY_ACTIONS, {at: window.server_now_ts, actions: buildActions(rows)})
+            Helpers.lsSet(lsKeys.STRATEGY_ACTIONS, {at: window.server_now_ts, actions: buildActions(rows),
+                // every girl's strength, to measure an upgrade by what it does to a team
+                girls: rows.map(({id, name, element, permanent, bless}) => ({id, name, element, permanent, bless}))})
             this.refresh()
         } catch (e) {
             reportError('stars ready', e)

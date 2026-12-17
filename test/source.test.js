@@ -632,10 +632,32 @@ test('strategy: one plan shares out every resource, the scarce ones cost more, n
     assert.deepEqual(plain(first('power')), [['b', 1200], ['a', 1000]], 'power: no blessings')
     assert.deepEqual(plain(first('next')), [['a', 1400], ['b', 1200]], 'next week A is blessed (+40 %)')
     assert.deepEqual(plain(first('roles')), [['b', 1500], ['a', 1000]], 'with roles, B has the role blessing')
-    assert.deepEqual(plain(planActions(pair, {xp: 1000}, 10, 'week', ['a']).actions.map(({id}) => id)), ['a'], 'only the girls of a team')
+    assert.deepEqual(plain(planActions(pair, {xp: 1000}, 10, 'week', ({id}, own) => id === 'a' ? own / 2 : 0).actions.map(({id, own, value}) => [id, own, value])), [['a', 1000, 500]], 'measured by a team: what it gains, girls that do not help it are left out')
     assert.equal(goalMultiplier({now: 1.2, next: null, rolesNow: 1, rolesNext: null}, 'next'), 1, 'next week unknown: no bonus assumed')
 })
 
+test('strategy: an upgrade counts for what it does to a team', t => {
+    const {window, exports: {teamImpact, bestTeam, girlScore}} = loadSource('export * from "./modules/DashboardModule/strategy"')
+    t.after(() => window.close())
+    const girl = (id, element, permanent, now = 1, next = 1) => ({id, name: `G${id}`, element, permanent, bless: {now, next, rolesNow: now, rolesNext: next}})
+    const girls = [girl('1', 'fire', 1000), girl('2', 'fire', 900), girl('3', 'water', 800), girl('4', 'water', 700, 1, 1.5), girl('5', 'water', 300)]
+    assert.deepEqual(plain(bestTeam(girls, 'week', 3)), ['1', '2', '3'])
+    assert.deepEqual(plain(bestTeam(girls, 'next', 3)), ['4', '1', '2'], 'next week G4 is blessed (+50 %)')
+    assert.equal(girlScore(girls[3], 'next'), 1050)
+    const team = ['1', '2', '3']
+    assert.deepEqual(plain(teamImpact(girls, team, '2', 100, 'week')), {power: 100, percent: 100 / 2700, inTeam: true}, 'a girl of the team adds all her gain')
+    const enters = teamImpact(girls, team, '4', 300, 'week')
+    assert.deepEqual(plain([enters.power, enters.replaces.id, enters.inTeam]), [200, '3', false], '700 + 300 replaces the weakest (800): the team gains 200')
+    assert.deepEqual(plain(teamImpact(girls, team, '5', 100, 'week')), {power: 0, percent: 0, inTeam: false, gap: 400}, 'still too weak: no gain, and what she lacks')
+    assert.deepEqual(plain(teamImpact(girls, [], '1', 100, 'week')), {power: 0, percent: 0, inTeam: false}, 'no team known')
+    // fight stats: the calibrated estimate, here ego = (endurance + 2 x power + c) x (1 + nature synergy)
+    const plan = {elements: [{type: 'nature', name: 'ego', perGirl: 0.03, max: 0.21, harem: 0}, {type: 'fire', name: 'crit', perGirl: 0.1, max: 0.7, harem: 0}],
+        hero: {carac1: 0, endurance: 0, secondary_caracs_sum: 0, chance: 100}}
+    const calibration = {damage: {constant: 0}, ego: {constant: 0}, defense: {constant: 0}, chance: {constant: 0}}
+    const withStats = teamImpact(girls, team, '2', 270, 'week', plan, calibration)
+    assert.equal(+withStats.stats.ego.toFixed(4), 0.1, 'power +10 % -> ego +10 %')
+    assert.equal(withStats.stats.chance, 0, 'harmony does not depend on power')
+})
 test('blessings: which of a week\'s blessings a girl gets, the role one only with roles', t => {
     const {window, exports: {blessingBonuses, blessingMultiplier}} = loadSource('export * from "./common/blessings"')
     t.after(() => window.close())

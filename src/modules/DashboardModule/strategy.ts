@@ -1,3 +1,5 @@
+import { estimateStats, synergiesOf } from '../HaremListModule/teams'
+
 /** The resources the plan shares out: gold, XP (books), affection (gifts) and the gems of each element */
 export type Budget = Record<string, number>
 
@@ -34,7 +36,9 @@ export type Goal = 'power' | 'week' | 'next' | 'roles' | 'rolesNext'
 export const GOALS: Goal[] = ['power', 'week', 'next', 'roles', 'rolesNext']
 
 export interface PlannedAction extends Action {
-    /** the gain that counts for the goal: the estimate times the goal's blessings */
+    /** her own gain for the goal: the estimate times the goal's blessings */
+    own: number
+    /** what counts: her own gain, or what a team gains when the plan is measured by a team */
     value: number
     /** power per share of what you have: the higher, the better the deal */
     score: number
@@ -69,13 +73,15 @@ export const goalMultiplier = (bless: Bless | undefined, goal: Goal) => {
  * Reserve (a design choice, not a game rule): when the best deal still unpaid has at least half its missing resource already,
  * the worse deals that would eat that resource wait, and that resource is kept for it.
  */
-export const planActions = (actions: Action[], budget: Budget, limit = 10, goal: Goal = 'power', team?: string[]) => {
+export const planActions = (actions: Action[], budget: Budget, limit = 10, goal: Goal = 'power', impact?: (action: Action, value: number) => number) => {
     const share = (cost: Record<string, number>) => Object.entries(cost).reduce((total, [key, amount]) => total + amount / Math.max(budget[key] ?? 0, 0), 0)
-    const weighed: PlannedAction[] = actions.filter(({id}) => !team || team.includes(id)).map(action => {
+    const weighed: PlannedAction[] = actions.map(action => {
         const main = Object.entries(action.cost).sort((a, b) => b[1] / (budget[b[0]] || 0) - a[1] / (budget[a[0]] || 0))[0]?.[0] ?? ''
         const total = share(action.cost)
-        const value = Math.round(action.gain * goalMultiplier(action.bless, goal))
-        return {...action, value, main, score: Number.isFinite(total) && total > 0 ? value / total : 0}
+        const own = Math.round(action.gain * goalMultiplier(action.bless, goal))
+        // measured by a team: what the team gains, nothing when she stays out of it
+        const value = impact ? Math.round(impact(action, own)) : own
+        return {...action, own, value, main, score: Number.isFinite(total) && total > 0 ? value / total : 0}
     }).filter(({score}) => score > 0)
         .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
 
@@ -113,4 +119,65 @@ export const planActions = (actions: Action[], budget: Budget, limit = 10, goal:
         /** deals that wait so the resource goes to `saveFor` */
         waiting: waiting.length,
     }
+}
+
+/** what HH++ keeps of each girl to build teams: her stats without blessings and her blessings */
+export interface TeamGirl {
+    id: string
+    name: string
+    element: string
+    /** her stats without blessings (level, stars, equipment, skills' flat part) */
+    permanent: number
+    bless?: Bless
+}
+
+/** her strength for a goal: the blessings of the goal times her stats without them */
+export const girlScore = (girl: TeamGirl, goal: Goal) => girl.permanent * goalMultiplier(girl.bless, goal)
+
+/** the strongest girls for a goal: the best team the plan can compare with (the team planner's rule, see planTeams) */
+export const bestTeam = (girls: TeamGirl[], goal: Goal, size = 7) =>
+    [...girls].sort((a, b) => girlScore(b, goal) - girlScore(a, goal) || a.name.localeCompare(b.name)).slice(0, size).map(({id}) => id)
+
+export interface TeamImpact {
+    /** how much the team's power goes up (stats with the goal's blessings, as the game sums them) */
+    power: number
+    /** that change in % of the team's power */
+    percent: number
+    inTeam: boolean
+    /** the girl she would take the place of */
+    replaces?: TeamGirl
+    /** what she still lacks to enter the team after this upgrade */
+    gap?: number
+    /** estimated change of the fight stats, in % (only with a calibration) */
+    stats?: Record<string, number>
+}
+
+type TeamPlan = {elements: {type: string, name: string, perGirl: number, max: number, harem: number}[], hero?: Record<string, number>}
+
+/**
+ * What one upgrade does to a team: a girl of the team adds her gain; a girl out of it enters only if she ends up stronger
+ * than the weakest one, and then the team gains the difference (and her element may change the synergies).
+ * Exact for the team's power (a sum of the girls' stats); the fight stats are the calibrated estimate of the team planner.
+ */
+export const teamImpact = (girls: TeamGirl[], teamIds: string[], girlId: string, gain: number, goal: Goal, plan?: TeamPlan, calibration?: Record<string, {constant: number}> | null): TeamImpact => {
+    const byId = new Map(girls.map(girl => [girl.id, girl]))
+    const team = teamIds.map(id => byId.get(id)).filter((girl): girl is TeamGirl => !!girl)
+    const girl = byId.get(girlId)
+    const power = team.reduce((total, member) => total + girlScore(member, goal), 0)
+    const result = (change: number, after: TeamGirl[], extra: Partial<TeamImpact>): TeamImpact => {
+        const impact: TeamImpact = {power: change, percent: power ? change / power : 0, inTeam: false, ...extra}
+        if (plan?.hero && calibration && change > 0) {
+            const describe = (members: TeamGirl[], total: number) => ({power: total, synergies: synergiesOf(members, plan.elements)})
+            const before = estimateStats(describe(team, power), plan, calibration)
+            const later = estimateStats(describe(after, power + change), plan, calibration)
+            impact.stats = Object.fromEntries(Object.keys(before).map(stat => [stat, before[stat] ? later[stat] / before[stat] - 1 : 0]))
+        }
+        return impact
+    }
+    if (!girl || !team.length) {return {power: 0, percent: 0, inTeam: false}}
+    if (team.includes(girl)) {return result(gain, team, {inTeam: true})}
+    const weakest = team.reduce((low, member) => girlScore(member, goal) < girlScore(low, goal) ? member : low)
+    const after = girlScore(girl, goal) + gain - girlScore(weakest, goal)
+    if (after <= 0) {return {power: 0, percent: 0, inTeam: false, gap: -after}}
+    return result(after, team.map(member => member === weakest ? girl : member), {replaces: weakest})
 }
