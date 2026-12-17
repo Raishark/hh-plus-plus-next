@@ -598,6 +598,29 @@ test('rewards: the game\'s "reward" marks from any page become an alert until th
     assert.deepEqual(ids(1000 + 12 * 3600 + 1), [['reward_season', true]], 'a mark older than 12 h may be claimed already')
 })
 
+test('strategy: one plan shares out every resource, the scarce ones cost more, nothing is spent twice', t => {
+    const {window, exports: {buildActions, planActions}} = loadSource('export * from "./modules/DashboardModule/strategy"')
+    t.after(() => window.close())
+    const row = (id, extra) => ({id, name: `G${id}`, element: 'fire', level: 100, levelCap: 250, levelGain: 0, xpToCap: 0, starsGain: 0, affToMax: 0, goldToStars: 0, awakenGain: 0, awakenXp: 0, awakenGems: 0, ...extra})
+    const actions = buildActions([
+        row('1', {levelGain: 1000, xpToCap: 1000}),
+        row('2', {starsGain: 900, goldToStars: 100, affToMax: 500}),
+        row('3', {level: 250, awakenGain: 600, awakenXp: 200, awakenGems: 100}),
+        row('4', {level: 250, awakenGain: 5000, awakenXp: 10, awakenGems: null}),
+        row('5', {levelGain: 800, xpToCap: 900}),
+    ])
+    assert.deepEqual(plain(actions.map(({id, kind, cost}) => [id, kind, cost])), [
+        ['1', 'level', {xp: 1000}], ['2', 'stars', {gold: 100, affection: 500}], ['3', 'awaken', {gems_fire: 100, xp: 200}], ['5', 'level', {xp: 900}],
+    ], 'the game\'s costs; an awakening of unknown cost is left out')
+    const plan = planActions(actions, {xp: 1500, gold: 1000, affection: 1000, gems_fire: 100})
+    // shares: G1 1000/1500 = 0.67 -> 1500; G2 0.1 + 0.5 = 0.6 -> 1500; G5 0.6 -> 1333 (500 XP left: 400 short); G3 1 + 0.13 -> 529
+    assert.deepEqual(plain(plan.actions.map(({id}) => id)), ['1', '2', '3'], 'best deals first while the resources last')
+    assert.deepEqual(plain(plan.left), {xp: 300, gold: 900, affection: 500, gems_fire: 0}, 'what is free after the plan')
+    assert.deepEqual(plain([plan.saveFor.action.id, plan.saveFor.missing]), ['5', {xp: 400}], 'the best deal still unpaid, and what it lacks')
+    assert.equal(plan.actions[1].main, 'affection', 'the resource that weighs the most')
+    assert.equal(planActions(actions, {}).count, 0, 'no resources known, nothing planned')
+})
+
 test('drops: what the game gives after each fight, summed by type and by girl', t => {
     const {window, exports: {toDrop, recordDrop, summarizeDrops, MAX_DROPS}} = loadSource('export * from "./modules/DashboardModule/economy"')
     t.after(() => window.close())

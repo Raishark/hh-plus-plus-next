@@ -624,7 +624,7 @@ export const dashboard = {
     leagueDone: 'No te quedan combates en esta liga',
     limited: 'tiempo limitado',
     missingCount: 'faltan {{count}}',
-    visitHarem: 'Abre el harén para conocer tu progreso',
+    visitHarem: 'Abre tu harén para que HH++ conozca a tus chicas',
     visitRaids: 'Abre las Incursiones del Amor para incluir sus premios temporales',
     villainsDone: 'Ya tienes todo lo de tus villanos.',
     leagueHistory: 'Puntos de liga por día',
@@ -802,6 +802,19 @@ export const dashboard = {
     dropsFight: 'combate',
     dropsShards: 'Fragmentos: {{list}}',
     dropsNote: 'Según la respuesta del juego a cada combate, guardado en este navegador (últimos 500). HH++ nunca combate por ti.',
+    card_plan: 'Plan: qué mejorar con lo que tienes',
+    planXp: 'XP',
+    planAffection: 'afecto',
+    plan_level: 'subir al tope de nivel',
+    plan_stars: 'todas sus estrellas',
+    plan_awaken: 'despertar y subir de nivel',
+    planSummary: 'Con lo que tienes ahora: {{count}} mejoras, ≈ +{{gain}} de poder. Las más rentables primero:',
+    planWhy: 'cuesta {{cost}} · pesa sobre todo en tu {{main}} ({{share}} de lo que tienes)',
+    planNone: 'Con lo que tienes ahora no se puede pagar ninguna mejora.',
+    planSaveFor: 'Reserva para: {{name}}, {{kind}} — faltan {{missing}}',
+    planLeft: 'Libre tras el plan: {{list}}',
+    planVisitMarket: 'Abre el mercado para que HH++ cuente tus libros de XP y regalos',
+    planNote: 'Costes, oro, gemas, libros y regalos: datos del juego (mercado y harén según tu última visita). Poder: estimación (≈) sin bendiciones. Orden: poder dividido por la parte de cada recurso que consume, así lo que tienes poco cuenta más. No se gasta nada por ti.',
 }
 
 export const configPane = {

@@ -662,7 +662,7 @@ export const dashboard = {
     leagueDone: 'Nessun combattimento rimasto in questa lega',
     limited: 'tempo limitato',
     missingCount: '{{count}} mancanti',
-    visitHarem: 'Apri l\'harem perché si conosca il tuo progresso',
+    visitHarem: 'Apri il tuo harem perché HH++ conosca le tue ragazze',
     visitRaids: 'Apri i Raid d\'amore per includere le loro ricompense a tempo',
     visitHome: 'Apri la pagina iniziale per vedere gli eventi in corso',
     visitWaifu: 'Apri la pagina Waifu perché HH++ conosca tutte le tue ragazze',
@@ -829,6 +829,19 @@ export const dashboard = {
     dropsFight: 'combattimento',
     dropsShards: 'Frammenti: {{list}}',
     dropsNote: 'Dalla risposta del gioco a ogni combattimento, salvato in questo browser (ultimi 500). HH++ non combatte mai per te.',
+    card_plan: 'Piano: cosa migliorare con ciò che hai',
+    planXp: 'XP',
+    planAffection: 'affetto',
+    plan_level: 'salire al livello massimo',
+    plan_stars: 'tutte le sue stelle',
+    plan_awaken: 'risvegliare e salire di livello',
+    planSummary: 'Con ciò che hai ora: {{count}} miglioramenti, ≈ +{{gain}} di potenza. I più convenienti prima:',
+    planWhy: 'costa {{cost}} · pesa soprattutto su {{main}} ({{share}} di ciò che hai)',
+    planNone: 'Con ciò che hai ora non si può pagare nulla.',
+    planSaveFor: 'Metti da parte per: {{name}}, {{kind}} — mancano {{missing}}',
+    planLeft: 'Libero dopo il piano: {{list}}',
+    planVisitMarket: 'Apri il mercato perché HH++ conti i tuoi libri XP e regali',
+    planNote: 'Costi, oro, gemme, libri e regali: dati del gioco (mercato e harem all\'ultima visita). Potenza: stima (≈) senza benedizioni. Ordine: potenza divisa per la parte di ogni risorsa consumata, ciò che hai poco conta di più. Non si spende nulla per te.',
 }
 
 export const configPane = {

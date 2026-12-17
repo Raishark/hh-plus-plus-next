@@ -727,7 +727,7 @@ export const dashboard = {
     leagueDone: 'No fights left in this league',
     limited: 'limited time',
     missingCount: '{{count}} missing',
-    visitHarem: 'Open the harem so your progress is known',
+    visitHarem: 'Open your harem so HH++ knows your girls',
     visitRaids: 'Open the Love Raids to include their limited time drops',
     villainsDone: 'You have everything from your villains.',
     leagueHistory: 'League points per day',
@@ -905,6 +905,19 @@ export const dashboard = {
     dropsFight: 'fight',
     dropsShards: 'Shards: {{list}}',
     dropsNote: 'From the game\'s answer to each fight, kept in this browser (last 500). HH++ never fights for you.',
+    card_plan: 'Plan: what to upgrade with what you have',
+    planXp: 'XP',
+    planAffection: 'affection',
+    plan_level: 'level to the cap',
+    plan_stars: 'all her stars',
+    plan_awaken: 'awaken and level up',
+    planSummary: 'With what you have now: {{count}} upgrades, ≈ +{{gain}} power. The best deals first:',
+    planWhy: 'costs {{cost}} · weighs most on your {{main}} ({{share}} of what you have)',
+    planNone: 'Nothing can be paid with what you have now.',
+    planSaveFor: 'Save for: {{name}}, {{kind}} — missing {{missing}}',
+    planLeft: 'Free after the plan: {{list}}',
+    planVisitMarket: 'Open the market so HH++ counts your XP books and gifts',
+    planNote: 'Costs, gold, gems, books and gifts: the game\'s data (the market and harem as last seen). Power: an estimate (≈) without blessings. Order: power over the share of each resource it takes, so what you have little of counts more. Nothing is spent for you.',
 }
 
 export const configPane = {

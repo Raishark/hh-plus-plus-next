@@ -3,6 +3,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
+import { planActions, type Action, type Budget } from './strategy'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { changeSince, listEvents, planResources, RESOURCES, summarizeDrops, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
@@ -293,6 +294,44 @@ const buildReserve = () => {
     if (!Object.keys(gems).length) {elements.push(buildHint(label('visitHaremGems'), '/characters.html'))}
     if (needs.gemsUnknown) {elements.push(buildHint(label('reserveUnknown', {count: needs.gemsUnknown}), '/teams.html?battle_type=leagues'))}
     elements.push(el('small', '', label('reserveNote')))
+    return elements
+}
+
+/** what to do with what you have: one plan for gold, XP, affection and gems, so no card advises spending what another needs */
+const buildPlan = () => {
+    const stored: {at: number, actions: Action[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
+    if (!stored) {return [buildHint(label('visitHarem'), '/characters.html')]}
+    const market = Helpers.lsGet(lsKeys.MARKET_INFO)
+    const gems: Record<string, {amount: number, name?: string}> = Helpers.lsGet(lsKeys.GEMS)?.gems ?? {}
+    const budget: Budget = {
+        gold: getCurrencies().soft_currency ?? 0,
+        xp: Number(market?.sellableItems?.xp?.value) || 0,
+        affection: Number(market?.sellableItems?.aff?.value) || 0,
+        ...Object.fromEntries(Object.entries(gems).map(([element, {amount}]) => [`gems_${element}`, Number(amount) || 0])),
+    }
+    const resource = (key: string) => key === 'gold' ? label('res_soft_currency') : key === 'xp' ? label('planXp') : key === 'affection' ? label('planAffection')
+        : gems[key.replace(/^gems_/, '')]?.name ?? key.replace(/^gems_/, '')
+    const costs = (cost: Record<string, number>) => Object.entries(cost).map(([key, amount]) => `${I18n.nRounding(amount, 1, 0)} ${resource(key)}`).join(' · ')
+    const plan = planActions(stored.actions, budget, 6)
+    const elements: HTMLElement[] = []
+    if (plan.count) {
+        elements.push(el('p', '', label('planSummary', {count: plan.count, gain: I18n.nThousand(plan.gain)})))
+        elements.push(buildList(plan.actions.map(action => buildRow(
+            el('span', 'script-dashboard-name', `${action.name}: ${label(`plan_${action.kind}`)}`),
+            el('span', 'script-dashboard-value up', `≈ +${I18n.nThousand(action.gain)}`),
+            label('planWhy', {cost: costs(action.cost), main: resource(action.main), share: (share => share < 1 ? '< 1 %' : `${Math.round(share)} %`)(100 * action.cost[action.main]! / (budget[action.main] || 1))})
+        ))))
+    } else {
+        elements.push(el('p', '', label('planNone')))
+    }
+    if (plan.saveFor) {
+        elements.push(el('p', '', label('planSaveFor', {name: plan.saveFor.action.name, kind: label(`plan_${plan.saveFor.action.kind}`), missing: costs(plan.saveFor.missing)})))
+    }
+    const left = Object.entries(plan.left).filter(([key]) => plan.used[key]! > 0).map(([key, amount]) => `${resource(key)} ${I18n.nRounding(amount, 1, 0)}`)
+    if (left.length) {elements.push(el('p', '', label('planLeft', {list: left.join(' · ')})))}
+    if (!market?.sellableItems) {elements.push(buildHint(label('planVisitMarket'), '/shop.html'))}
+    if (!Object.keys(gems).length) {elements.push(buildHint(label('visitHaremGems'), '/characters.html'))}
+    elements.push(el('small', '', label('planNote')))
     return elements
 }
 
@@ -588,6 +627,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     events: buildEvents,
     reserve: buildReserve,
     club: buildClub,
+    plan: buildPlan,
     drops: buildDrops,
     resources: buildResources,
     resourceHistory: buildResourceHistory,

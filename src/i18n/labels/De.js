@@ -625,7 +625,7 @@ export const dashboard = {
     leagueDone: 'Keine Kämpfe mehr in dieser Liga',
     limited: 'zeitlich begrenzt',
     missingCount: '{{count}} fehlen',
-    visitHarem: 'Öffne den Harem, damit dein Fortschritt bekannt ist',
+    visitHarem: 'Öffne deinen Harem, damit HH++ deine Mädchen kennt',
     visitRaids: 'Öffne die Liebesraids, um ihre zeitlich begrenzte Beute einzubeziehen',
     visitHome: 'Öffne die Startseite, um die laufenden Events zu sehen',
     visitWaifu: 'Öffne die Waifu-Seite, damit HH++ alle deine Mädchen kennt',
@@ -792,6 +792,19 @@ export const dashboard = {
     dropsFight: 'Kampf',
     dropsShards: 'Splitter: {{list}}',
     dropsNote: 'Aus der Antwort des Spiels auf jeden Kampf, in diesem Browser gespeichert (letzte 500). HH++ kämpft nie für dich.',
+    card_plan: 'Plan: was du mit deinen Mitteln verbesserst',
+    planXp: 'EP',
+    planAffection: 'Zuneigung',
+    plan_level: 'bis zur Stufengrenze',
+    plan_stars: 'alle Sterne',
+    plan_awaken: 'erwecken und aufleveln',
+    planSummary: 'Mit deinen jetzigen Mitteln: {{count}} Verbesserungen, ≈ +{{gain}} Stärke. Die lohnendsten zuerst:',
+    planWhy: 'kostet {{cost}} · belastet vor allem {{main}} ({{share}} deines Bestands)',
+    planNone: 'Mit deinen jetzigen Mitteln ist nichts bezahlbar.',
+    planSaveFor: 'Spare für: {{name}}, {{kind}} — es fehlen {{missing}}',
+    planLeft: 'Frei nach dem Plan: {{list}}',
+    planVisitMarket: 'Öffne den Markt, damit HH++ deine EP-Bücher und Geschenke zählt',
+    planNote: 'Kosten, Gold, Edelsteine, Bücher und Geschenke: Daten des Spiels (Markt und Harem vom letzten Besuch). Stärke: Schätzung (≈) ohne Segen. Reihenfolge: Stärke geteilt durch den Anteil jeder verbrauchten Ressource, Knappes zählt mehr. Nichts wird für dich ausgegeben.',
 }
 
 export const configPane = {

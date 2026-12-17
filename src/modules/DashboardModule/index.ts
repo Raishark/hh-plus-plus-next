@@ -14,6 +14,7 @@ import {
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
 import { incomePerHour, recordDrop, recordResources, toDrop, type SalaryGirl } from './economy'
+import { buildActions } from './strategy'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, findMissingData, isReady, type DashboardEntry } from './entries'
 import { focusAlerts, type FocusItem } from './focus'
@@ -95,6 +96,8 @@ class DashboardModule extends CoreModule {
             this.updateVillainTips()
             this.collectSeasonResults()
             this.collectDrops()
+            // the plan is built from what HH++ already knows of the harem, without requests
+            this.collectStarsReady()
 
             window.$(document)
                 .on('league:sim-done.dashboard', () => this.collectLeague())
@@ -155,6 +158,8 @@ class DashboardModule extends CoreModule {
             // what the harem still needs, for the resource plan
             const {goldToStars, awakenGems, awakenUnknown} = summarize(rows)
             Helpers.lsSet(lsKeys.HAREM_NEEDS, {at: window.server_now_ts, gold: goldToStars, gems: awakenGems, gemsUnknown: awakenUnknown})
+            // every open upgrade, for the account plan (the `plan` card)
+            Helpers.lsSet(lsKeys.STRATEGY_ACTIONS, {at: window.server_now_ts, actions: buildActions(rows)})
             this.refresh()
         } catch (e) {
             reportError('stars ready', e)
