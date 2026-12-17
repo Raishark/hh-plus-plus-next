@@ -161,6 +161,8 @@ const screenshot = async file => {
     }
     tab ??= targets.find(({type}) => type === 'page')
     const target = await connect(tab.webSocketDebuggerUrl)
+    // the game is at the top of Nutaku's page, which may have been scrolled
+    await target.send('Runtime.evaluate', {expression: 'scrollTo(0, 0)'})
     const {data} = await target.send('Page.captureScreenshot', {format: 'png'})
     target.close()
     fs.writeFileSync(file, Buffer.from(data, 'base64'))

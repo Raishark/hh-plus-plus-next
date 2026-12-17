@@ -1,4 +1,5 @@
 @use "../../common/constants.scss" as *;
+@use "../../common/theme.scss" as t;
 
 $plus: #66cd00;
 $minus: #ff2f2f;
@@ -54,9 +55,43 @@ $minus-bg: #ff2f2f28;
         z-index: 1;
     }
 
+    // in the table: the expected points first and the win chance as a coloured pill, the labels are only in the tooltip
+    .league_table .data-column[column=power] .matchRating {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+
+        .matchRating-label {
+            display: none;
+        }
+
+        .matchRating-expected .matchRating-value {
+            font-size: 17px;
+            line-height: 17px;
+        }
+
+        .matchRating-win-chance .matchRating-value {
+            display: inline-block;
+            min-width: 34px;
+            padding: 1px 6px;
+            border-radius: 8px;
+            background: rgb(0 0 0 / 55%);
+            box-shadow: inset 0 0 0 1px currentcolor;
+            font: 700 11px/14px system-ui, sans-serif;
+            text-shadow: none;
+        }
+
+        .matchRating-win-chance {
+            &.plus { color: t.$good; }
+            &.close { color: t.$close; }
+            &.minus { color: t.$bad; }
+        }
+    }
+
     .league_content .league_table .data-list .data-row .data-column {
         &[column=power] {
-            min-width: 6rem;
+            min-width: 4.5rem;
             text-align: center;
         }
 

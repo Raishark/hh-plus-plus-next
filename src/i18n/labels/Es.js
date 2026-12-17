@@ -298,7 +298,7 @@ export const league = {
 
 export const simFight = {
     bestOpponent: 'Mejor rival: más mojo de media',
-    simResults: 'Resultados del sim',
+    simResults: 'Previsión',
     guaranteed: 'Garantizado',
     impossible: 'Imposible',
 }
