@@ -351,7 +351,7 @@ export const haremList = {
     adviceCost_xp: 'con {{cost}} XP · {{ratio}} por cada 1K XP',
     adviceCost_affection: 'con {{cost}} de afecto · {{ratio}} por cada 1K',
     cmp_starsGain: '≈ Poder al subir estrellas',
-    adviceNote: 'Estimación (≈): poder sin bendiciones que gana cada chica, calculado con su nivel y estrellas. Usa las chicas que muestran los filtros. Los costes son los del juego.',
+    adviceNote: 'Estimación (≈): poder sin bendiciones que gana cada chica, calculado con su nivel y sus estrellas. Despertar no da poder por sí solo: sube su tope de nivel en 50, así que su ganancia son esos 50 niveles, que además cuestan XP. Usa las chicas que muestran los filtros (filtra por elemento para comparar las chicas de una misma gema). Los costes son los del juego.',
     cmp_equipment: 'Del equipo',
     staleBlessings: 'Las bendiciones son de otra semana: abre {{waifu}} para ponerlas al día.',
     advice_xp: 'Más poder por XP (subir al tope de nivel)',
@@ -389,6 +389,8 @@ export const haremList = {
     stat_defense: 'Defensa',
     stat_chance: 'Armonía',
     teamStatsNote: 'Las stats sin ≈ son las del juego. Las ≈ son una estimación: el juego las calcula en su servidor; HH++ usa (héroe + poder del equipo) × (1 + sinergia), calibrado con tus {{count}} equipos guardados. Error medido: {{errors}}.',
+    advice_gems: 'Más poder por gema (despertar)',
+    adviceCost_gems: 'por {{cost}} gemas de {{element}} y luego {{xp}} XP · {{ratio}} por 100 gemas',
 }
 export const harem = {
     itemSummary: '{{count}} ({{value}} {{type}})',

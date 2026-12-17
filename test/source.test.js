@@ -525,6 +525,12 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     const picks = recommend([...rows, split], 'xp')
     assert.deepEqual(plain(picks.map(({row}) => row.name)), ['Fia', 'Ana'], 'most power per XP first, maxed girls left out')
     assert.equal(recommend(rows, 'gold', 5).every(({ratio}) => ratio > 0), true)
+
+    // awakening: 50 more levels, from 250 to 300, with her own part; the gems are the game's cost
+    const [wake] = toRows(new Map([['8', girl('Hel', 'epic', 250, 250, 3, 3, {caracs: {carac1: 2000, carac2: 500, carac3: 500}})]]), 750, {'epic:0': 450})
+    assert.deepEqual([wake.awakenGems, wake.awakenGain], [450, Math.round(3000 * (300 / 250 - 1))], 'power the 50 levels give')
+    assert.ok(wake.awakenXp > 0, 'and the XP they cost')
+    assert.deepEqual(plain(recommend([wake, split], 'gems').map(({row, ratio}) => [row.name, Math.round(ratio)])), [['Hel', Math.round(600 / 450 * 100)]], 'per 100 gems, only girls that can awaken')
 })
 
 test('teams: the strongest team, by synergy, and what changes from the saved one', t => {

@@ -554,7 +554,7 @@ export const haremList = {
     adviceCost_xp: 'per {{cost}} XP · {{ratio}} ogni 1K XP',
     adviceCost_affection: 'per {{cost}} di affetto · {{ratio}} ogni 1K',
     adviceCost_gold: 'per {{cost}} soldi · {{ratio}} ogni 1M',
-    adviceNote: 'Stima (≈): potenza senza benedizioni che guadagna ogni ragazza, calcolata dal suo livello e dalle sue stelle. Usa le ragazze mostrate dai filtri. I costi sono quelli del gioco.',
+    adviceNote: 'Stima (≈): potenza senza benedizioni che guadagna ogni ragazza, calcolata dal suo livello e dalle sue stelle. Il risveglio non dà potenza da solo: alza il suo limite di livello di 50, quindi il suo guadagno sono quei 50 livelli, che costano anche XP. Usa le ragazze mostrate dai filtri (filtra per elemento per confrontare le ragazze di una stessa gemma). I costi sono quelli del gioco.',
     teamsTitle: 'Squadre: la più forte e per sinergia',
     teamsPage: 'la pagina Squadre',
     teamsNoData: 'Apri {{teams}} una volta perché HH++ legga le tue squadre e come il gioco conta le sinergie.',
@@ -577,6 +577,8 @@ export const haremList = {
     stat_defense: 'Difesa',
     stat_chance: 'Armonia',
     teamStatsNote: 'Le statistiche senza ≈ sono quelle del gioco. Quelle con ≈ sono una stima: il gioco le calcola sul suo server; HH++ usa (eroe + potenza della squadra) × (1 + sinergia), calibrato sulle tue {{count}} squadre salvate. Errore misurato: {{errors}}.',
+    advice_gems: 'Più potenza per gemma (risveglio)',
+    adviceCost_gems: 'per {{cost}} gemme {{element}}, poi {{xp}} XP · {{ratio}} ogni 100 gemme',
 }
 
 export const dashboard = {

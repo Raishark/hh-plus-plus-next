@@ -517,7 +517,7 @@ export const haremList = {
     adviceCost_xp: 'für {{cost}} EP · {{ratio}} pro 1K EP',
     adviceCost_affection: 'für {{cost}} Zuneigung · {{ratio}} pro 1K',
     adviceCost_gold: 'für {{cost}} Geld · {{ratio}} pro 1 Mio.',
-    adviceNote: 'Schätzung (≈): Stärke ohne Segen, die jedes Mädchen gewinnt, berechnet aus Stufe und Sternen. Nutzt die von den Filtern gezeigten Mädchen. Die Kosten sind die des Spiels.',
+    adviceNote: 'Schätzung (≈): Stärke ohne Segen, die jedes Mädchen gewinnt, berechnet aus Stufe und Sternen. Erwachen gibt selbst keine Stärke: Es hebt die Stufengrenze um 50, sein Gewinn sind also diese 50 Stufen, die auch EP kosten. Nutzt die von den Filtern gezeigten Mädchen (nach Element filtern, um die Mädchen eines Edelsteins zu vergleichen). Die Kosten sind die des Spiels.',
     teamsTitle: 'Teams: das stärkste und nach Synergie',
     teamsPage: 'die Team-Seite',
     teamsNoData: 'Öffne {{teams}} einmal, damit HH++ deine Teams liest und wie das Spiel Synergien zählt.',
@@ -540,6 +540,8 @@ export const haremList = {
     stat_defense: 'Verteidigung',
     stat_chance: 'Harmonie',
     teamStatsNote: 'Werte ohne ≈ sind die des Spiels. Die mit ≈ sind eine Schätzung: Das Spiel berechnet sie auf seinem Server; HH++ nutzt (Held + Teamstärke) × (1 + Synergie), kalibriert an deinen {{count}} gespeicherten Teams. Gemessener Fehler: {{errors}}.',
+    advice_gems: 'Meiste Stärke pro Edelstein (Erwachen)',
+    adviceCost_gems: 'für {{cost}} {{element}}-Edelsteine, dann {{xp}} EP · {{ratio}} pro 100 Edelsteine',
 }
 
 export const dashboard = {

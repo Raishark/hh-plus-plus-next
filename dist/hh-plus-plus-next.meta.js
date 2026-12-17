@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            HH++ Next
 // @description     Independent, modernised version of HH++: information, simulators and quality of life tools for HHCore-based games.
-// @version         3.11.2
+// @version         3.12.0
 // @match           https://*.hentaiheroes.com/*
 // @match           https://nutaku.haremheroes.com/*
 // @match           https://*.gayharem.com/*

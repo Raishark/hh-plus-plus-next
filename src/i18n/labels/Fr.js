@@ -539,7 +539,7 @@ export const haremList = {
     adviceCost_xp: 'pour {{cost}} XP · {{ratio}} par 1K XP',
     adviceCost_affection: 'pour {{cost}} d\'affection · {{ratio}} par 1K',
     adviceCost_gold: 'pour {{cost}} d\'argent · {{ratio}} par 1M',
-    adviceNote: 'Estimation (≈) : puissance sans bénédictions que gagne chaque fille, calculée à partir de son niveau et de ses étoiles. Utilise les filles affichées par les filtres. Les coûts sont ceux du jeu.',
+    adviceNote: 'Estimation (≈) : puissance sans bénédictions que gagne chaque fille, calculée à partir de son niveau et de ses étoiles. L\'éveil ne donne pas de puissance en soi : il relève son plafond de niveau de 50, son gain est donc ces 50 niveaux, qui coûtent aussi de l\'XP. Utilise les filles affichées par les filtres (filtre par élément pour comparer les filles d\'une même gemme). Les coûts sont ceux du jeu.',
     teamsTitle: 'Équipes : la plus forte et par synergie',
     teamsPage: 'la page Équipes',
     teamsNoData: 'Ouvre {{teams}} une fois pour que HH++ lise tes équipes et la façon dont le jeu compte les synergies.',
@@ -562,6 +562,8 @@ export const haremList = {
     stat_defense: 'Défense',
     stat_chance: 'Harmonie',
     teamStatsNote: 'Les stats sans ≈ sont celles du jeu. Celles avec ≈ sont une estimation : le jeu les calcule sur son serveur ; HH++ utilise (héros + puissance de l\'équipe) × (1 + synergie), calibré sur tes {{count}} équipes enregistrées. Erreur mesurée : {{errors}}.',
+    advice_gems: 'Le plus de puissance par gemme (éveil)',
+    adviceCost_gems: 'pour {{cost}} gemmes {{element}}, puis {{xp}} XP · {{ratio}} par 100 gemmes',
 }
 
 export const dashboard = {

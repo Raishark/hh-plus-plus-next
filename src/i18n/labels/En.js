@@ -454,7 +454,7 @@ export const haremList = {
     adviceCost_xp: 'for {{cost}} XP · {{ratio}} per 1K XP',
     adviceCost_affection: 'for {{cost}} affection · {{ratio}} per 1K',
     cmp_starsGain: '≈ Power from stars',
-    adviceNote: 'Estimate (≈): power without blessings each girl gains, worked out from her level and stars. Uses the girls the filters show. Costs are the game\'s.',
+    adviceNote: 'Estimate (≈): power without blessings each girl gains, worked out from her level and stars. Awakening gives no power by itself: it raises her level cap by 50, so its gain is the 50 levels it opens, which also cost XP. Uses the girls the filters show (filter by element to compare the girls of one gem). Costs are the game\'s.',
     cmp_equipment: 'From equipment',
     staleBlessings: 'The blessings are from another week: open {{waifu}} to update them.',
     advice_xp: 'Most power per XP (level to the cap)',
@@ -492,6 +492,8 @@ export const haremList = {
     stat_defense: 'Defence',
     stat_chance: 'Harmony',
     teamStatsNote: 'Stats without ≈ are the game\'s. The ≈ ones are an estimate: the game works them out on its server; HH++ uses (hero + team power) × (1 + synergy), calibrated on your {{count}} saved teams. Measured error: {{errors}}.',
+    advice_gems: 'Most power per gem (awakening)',
+    adviceCost_gems: 'for {{cost}} {{element}} gems, then {{xp}} XP · {{ratio}} per 100 gems',
 }
 export const harem = {
     marketRestocked: '> The <a href="{{href}}">Market</a> restocked since your last visit.',

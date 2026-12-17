@@ -30,6 +30,8 @@ export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary
         const growth = (toLevel, toStars) => Math.round(ownRaw * ((toLevel / level) * (1 + 0.3 * toStars) / (1 + 0.3 * graded) - 1))
         const xpToCap = Math.max((GirlXP[rarity][levelCap - 2] || 0) - xp, 0)
         const affToMax = graded < grade ? Math.max(Affection[rarity].totalAff(grade) - affection, 0) : 0
+        // awakening raises the level cap by 50: the power comes from levelling up to the new cap, which also costs XP
+        const canAwaken = level >= levelCap && levelCap < maxLevel
         const pending = []
         if (level < levelCap) {pending.push('level')}
         if (level >= levelCap && levelCap < maxLevel) {pending.push('awaken')}
@@ -52,7 +54,9 @@ export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary
             goldToStars: graded < grade ? Affection[rarity].totalSC(grade) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,
             mainStat: stats[carac - 1] || 0,
             xpToCap, affToMax, pending,
-            awakenGems: level >= levelCap && levelCap < maxLevel ? awakenCosts[`${rarity}:${(levelCap - 250) / 50}`] ?? null : 0,
+            awakenGain: canAwaken ? growth(levelCap + 50, graded) : 0,
+            awakenXp: canAwaken ? Math.max((GirlXP[rarity][levelCap + 48] || 0) - xp, 0) : 0,
+            awakenGems: canAwaken ? awakenCosts[`${rarity}:${(levelCap - 250) / 50}`] ?? null : 0,
         }
     })
 
@@ -105,6 +109,7 @@ const GOALS = {
     xp: {gain: 'levelGain', cost: 'xpToCap', per: 1000},
     affection: {gain: 'starsGain', cost: 'affToMax', per: 1000},
     gold: {gain: 'starsGain', cost: 'goldToStars', per: 1000000},
+    gems: {gain: 'awakenGain', cost: 'awakenGems', per: 100},
 }
 export const recommend = (rows, goal, count = 5) => {
     const {gain, cost, per} = GOALS[goal]

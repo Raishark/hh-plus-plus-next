@@ -168,9 +168,9 @@ class HaremListModule extends CoreModule {
                 <details class="harem-list-advice"${state.advice ? ' open' : ''}>
                     <summary>${label('adviceTitle')}</summary>
                     <p class="harem-list-hint">${label('adviceNote')}</p>
-                    <div class="harem-list-advice-grid">${['xp', 'affection', 'gold'].map(goal => {
+                    <div class="harem-list-advice-grid">${['xp', 'affection', 'gold', 'gems'].map(goal => {
         const picks = recommend(shown, goal)
-        return `<section><h2>${label(`advice_${goal}`)}</h2>${picks.length ? `<ol>${picks.map(({row, gain, cost, ratio}) => `<li><strong>${esc(row.name)}</strong> ≈ +${I18n.nThousand(gain)} <small>${label(`adviceCost_${goal}`, {cost: I18n.nRounding(cost, 1, 1), ratio: I18n.nRounding(ratio, 1, 0)})}</small></li>`).join('')}</ol>` : `<p class="harem-list-hint">${label('adviceNone')}</p>`}</section>`
+        return `<section><h2>${label(`advice_${goal}`)}</h2>${picks.length ? `<ol>${picks.map(({row, gain, cost, ratio}) => `<li><strong>${esc(row.name)}</strong> ≈ +${I18n.nThousand(gain)} <small>${label(`adviceCost_${goal}`, {cost: I18n.nRounding(cost, 1, 1), ratio: I18n.nRounding(ratio, 1, 0), element: names.element(row.element), xp: I18n.nRounding(row.awakenXp, 1, 1)})}</small></li>`).join('')}</ol>` : `<p class="harem-list-hint">${label('adviceNone')}</p>`}</section>`
     }).join('')}</div>
                 </details>`
             const gold = +window.shared?.Hero?.currencies?.soft_currency || 0
