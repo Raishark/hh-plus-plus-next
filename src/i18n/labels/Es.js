@@ -857,6 +857,17 @@ export const dashboard = {
     lineupHow: 'Las mejoras, en orden, y lo que cada una suma al equipo ya mejorado:',
     lineupOwn: 'ella ≈ +{{own}}',
     lineupNote: 'Poder de equipo: suma de las estadísticas de las chicas con las bendiciones del objetivo (exacto para las estadísticas que conoce HH++; la mejor alineación por poder son las chicas más fuertes). Tras las mejoras: las ganancias de cada chica son estimaciones (≈). Estadísticas de combate: estimación calibrada del planificador de equipos, solo liga y temporada. Tu equipo guardado es el de liga y temporada, así que no aparece en los modos con roles. No se cambia nada por ti.',
+    synergyLineups: 'Alineaciones por sinergia ({{count}})',
+    synergyAgainstYours: 'Cada una comparada con tu equipo: el poder que sacrifica y lo que gana.',
+    synergyAgainstBest: 'Cada una comparada con el equipo más fuerte: el poder que sacrifica y lo que gana.',
+    synergyAim: 'Más {{name}} ({{count}} chicas)',
+    synergyTheme: 'tema {{list}} (dominio)',
+    synergyThemeLost: 'pierde el tema {{list}}',
+    synergyHarmony: 'armonía {{chance}}',
+    synergyGirlsYours: 'Qué aporta cada chica a tu equipo',
+    synergyGirlsBest: 'Qué aporta cada chica al equipo más fuerte',
+    synergyWithout: 'frente a {{name}}, la mejor que queda fuera',
+    synergyNote: 'Sinergias: regla y cifras del juego (parte del harén + chicas en el equipo, cada una con su límite). Oscuridad, luz, naturaleza y psíquico suben ataque, defensa, ego y armonía; fuego, piedra, sol y agua actúan en el combate (daño y probabilidad crítica, defensa del rival, recuperación) y no aparecen en las estadísticas. Tema: un elemento con 3 chicas o más (visto en tus 3 equipos). Ataque, ego y defensa: estimaciones (≈). Armonía = la del héroe × (1 + sinergia psíquica), exacta en tu equipo de liga; los equipos con la chica inicial muestran un 2,8 % más, aún sin explicar. Habilidades: solo su parte fija, dentro de las estadísticas de cada chica; sus porcentajes no se cuentan.',
 }
 
 export const configPane = {

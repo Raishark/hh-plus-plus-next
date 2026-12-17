@@ -847,6 +847,17 @@ export const dashboard = {
     lineupHow: 'Die Verbesserungen der Reihe nach und was jede dem bereits verbesserten Team bringt:',
     lineupOwn: 'sie ≈ +{{own}}',
     lineupNote: 'Teamstärke: Summe der Werte der Mädchen mit dem Segen des Ziels (exakt für bekannte Werte; die beste Aufstellung nach Stärke sind die stärksten Mädchen). Nach Verbesserungen: Gewinne sind Schätzungen (≈). Kampfwerte: kalibrierte Schätzung, nur Liga und Saison. Dein gespeichertes Team ist das Liga- und Saisonteam und erscheint daher nicht für Modi mit Rollen. Nichts wird für dich geändert.',
+    synergyLineups: 'Aufstellungen nach Synergie ({{count}})',
+    synergyAgainstYours: 'Jede mit deinem Team verglichen: geopferte Stärke und was sie gewinnt.',
+    synergyAgainstBest: 'Jede mit dem stärksten Team verglichen: geopferte Stärke und was sie gewinnt.',
+    synergyAim: 'Mehr {{name}} ({{count}} Mädchen)',
+    synergyTheme: 'Thema {{list}} (Dominanz)',
+    synergyThemeLost: 'verliert das Thema {{list}}',
+    synergyHarmony: 'Harmonie {{chance}}',
+    synergyGirlsYours: 'Was jedes Mädchen deinem Team bringt',
+    synergyGirlsBest: 'Was jedes Mädchen dem stärksten Team bringt',
+    synergyWithout: 'gegenüber {{name}}, der besten draußen',
+    synergyNote: 'Synergien: Regel und Zahlen des Spiels (Harem-Anteil + Mädchen im Team, jeweils begrenzt). Dunkelheit, Licht, Natur und Psycho erhöhen Angriff, Verteidigung, Ego und Harmonie; Feuer, Stein, Sonne und Wasser wirken im Kampf (kritischer Schaden und Chance, gegnerische Verteidigung, Heilung) und erscheinen nicht in den Werten. Thema: ein Element mit 3 oder mehr Mädchen (an deinen 3 Teams gesehen). Angriff, Ego und Verteidigung: Schätzungen (≈). Harmonie = die des Helden × (1 + Psycho-Synergie), exakt für dein Liga-Team; Teams mit dem Startmädchen zeigen 2,8 % mehr, noch ungeklärt. Fähigkeiten: nur ihr fester Teil in den Werten jedes Mädchens; ihre Prozente zählen nicht.',
 }
 
 export const configPane = {

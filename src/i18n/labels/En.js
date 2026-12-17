@@ -960,6 +960,17 @@ export const dashboard = {
     lineupHow: 'The upgrades, in order, and what each adds to the team already upgraded:',
     lineupOwn: 'she ≈ +{{own}}',
     lineupNote: 'Team power: the sum of the girls\' stats with the goal\'s blessings (exact for the stats HH++ knows; the best lineup by power is the strongest girls). After upgrades: the girls\' gains are estimates (≈). Fight stats: the calibrated estimate of the team planner, league and season only. Your saved team is the league and season one, so it is not shown for the modes with roles. Nothing is changed for you.',
+    synergyLineups: 'Lineups by synergy ({{count}})',
+    synergyAgainstYours: 'Each one compared with your team: the power it gives up and what it gains.',
+    synergyAgainstBest: 'Each one compared with the strongest team: the power it gives up and what it gains.',
+    synergyAim: 'More {{name}} ({{count}} girls)',
+    synergyTheme: 'theme {{list}} (dominance)',
+    synergyThemeLost: 'loses the theme {{list}}',
+    synergyHarmony: 'harmony {{chance}}',
+    synergyGirlsYours: 'What each girl brings to your team',
+    synergyGirlsBest: 'What each girl brings to the strongest team',
+    synergyWithout: 'against {{name}}, the best girl left out',
+    synergyNote: 'Synergies: the game\'s rule and figures (harem part + girls in the team, each capped). Darkness, light, nature and psychic raise attack, defence, ego and harmony; fire, stone, sun and water act in the fight (critical damage and chance, the opponent\'s defence, healing) and don\'t appear in the stats. Theme: an element with 3 girls or more (seen on your 3 teams). Attack, ego and defence: estimates (≈). Harmony = hero\'s × (1 + psychic synergy), exact on your league team; teams with the starting girl show 2.8 % more, not explained yet. Skills: only their flat part, inside each girl\'s stats; their percentages are not counted.',
 }
 
 export const configPane = {

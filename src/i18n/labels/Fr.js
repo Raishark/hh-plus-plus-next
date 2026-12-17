@@ -869,6 +869,17 @@ export const dashboard = {
     lineupHow: 'Les améliorations, dans l\'ordre, et ce que chacune ajoute à l\'équipe déjà améliorée :',
     lineupOwn: 'elle ≈ +{{own}}',
     lineupNote: 'Puissance d\'équipe : somme des stats des filles avec les bénédictions de l\'objectif (exacte pour les stats connues ; la meilleure composition par puissance, ce sont les filles les plus fortes). Après améliorations : les gains sont des estimations (≈). Stats de combat : estimation calibrée, ligue et saison seulement. Ton équipe enregistrée est celle de ligue et saison, elle n\'apparaît donc pas pour les modes avec rôles. Rien n\'est changé à ta place.',
+    synergyLineups: 'Compositions par synergie ({{count}})',
+    synergyAgainstYours: 'Chacune comparée à ton équipe : la puissance sacrifiée et ce qu\'elle gagne.',
+    synergyAgainstBest: 'Chacune comparée à l\'équipe la plus forte : la puissance sacrifiée et ce qu\'elle gagne.',
+    synergyAim: 'Plus de {{name}} ({{count}} filles)',
+    synergyTheme: 'thème {{list}} (domination)',
+    synergyThemeLost: 'perd le thème {{list}}',
+    synergyHarmony: 'harmonie {{chance}}',
+    synergyGirlsYours: 'Ce que chaque fille apporte à ton équipe',
+    synergyGirlsBest: 'Ce que chaque fille apporte à l\'équipe la plus forte',
+    synergyWithout: 'face à {{name}}, la meilleure laissée de côté',
+    synergyNote: 'Synergies : règle et chiffres du jeu (part du harem + filles dans l\'équipe, chacune plafonnée). Ténèbres, lumière, nature et psychique augmentent attaque, défense, ego et harmonie ; feu, pierre, soleil et eau agissent en combat (dégâts et chance critiques, défense adverse, soin) et n\'apparaissent pas dans les stats. Thème : un élément avec 3 filles ou plus (vu sur tes 3 équipes). Attaque, ego et défense : estimations (≈). Harmonie = celle du héros × (1 + synergie psychique), exacte pour ton équipe de ligue ; les équipes avec la fille de départ affichent 2,8 % de plus, inexpliqué. Compétences : seulement leur part fixe, dans les stats de chaque fille ; leurs pourcentages ne sont pas comptés.',
 }
 
 export const configPane = {

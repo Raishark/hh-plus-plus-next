@@ -681,6 +681,33 @@ test('strategy: upgrades combined on the whole team, never counted twice', t => 
     const described = describeLineup(['A', 'Q'], girls, 'week')
     assert.deepEqual(plain([described.power, described.missing, described.stats]), [100, 1, null], 'a girl HH++ does not know is missing; no stats without a calibration')
 })
+test('lineups: teams that aim at each synergy, what they gain and what they give up', t => {
+    const {window, exports: {buildCandidates, synergyOf, themeOf, compareCandidates, contributions, describeCandidate}} = loadSource('export * from "./modules/DashboardModule/lineups"')
+    t.after(() => window.close())
+    // the game's own figures of a saved team: psychic harem part 0.0245 + 2 girls x 0.02 = 0.0645, fire 0.1085 + 2 x 0.1 = 0.3085
+    assert.equal(+synergyOf({perGirl: 0.02, max: 0.14, harem: 0.0245}, 2).toFixed(4), 0.0645)
+    assert.equal(+synergyOf({perGirl: 0.1, max: 0.7, harem: 0.1085}, 2).toFixed(4), 0.3085)
+    assert.equal(+synergyOf({perGirl: 0.1, max: 0.7, harem: 0.1085}, 9).toFixed(4), 0.8085, 'the team part is capped')
+    const girl = (id, element, permanent) => ({id, name: `G${id}`, element, permanent, bless: {now: 1, next: 1, rolesNow: 1, rolesNext: 1}})
+    assert.deepEqual(plain(themeOf([girl(1, 'water', 1), girl(2, 'water', 1), girl(3, 'water', 1), girl(4, 'fire', 1)])), ['water'], '3 girls of an element: its theme')
+    assert.deepEqual(plain(themeOf([girl(1, 'water', 1), girl(2, 'water', 1), girl(3, 'fire', 1)])), [])
+    const plan = {size: 3, elements: [{type: 'fire', name: 'crit', perGirl: 0.1, max: 0.7, harem: 0}, {type: 'nature', name: 'ego', perGirl: 0.03, max: 0.21, harem: 0}],
+        hero: {carac1: 0, endurance: 0, secondary_caracs_sum: 0, chance: 100}}
+    const girls = [girl('a', 'fire', 100), girl('b', 'nature', 95), girl('c', 'nature', 90), girl('d', 'fire', 50), girl('e', 'fire', 40), girl('f', 'nature', 30)]
+    const candidates = buildCandidates(girls, 'week', plan)
+    assert.deepEqual(plain(candidates.map(({aim, ids}) => [aim, ids])), [['power', ['a', 'b', 'c']], ['fire', ['a', 'd', 'e']], ['nature', ['b', 'c', 'f']]],
+        'the strongest team, then the strongest with 3 girls of each element; duplicates dropped')
+    const [best, fire] = candidates
+    const change = compareCandidates(fire, best)
+    assert.deepEqual(plain([+change.power.toFixed(4), change.themeGained, change.synergies.map(({type, change}) => [type, +change.toFixed(2)])]),
+        [+(190 / 285 - 1).toFixed(4), ['fire'], [['fire', 0.2], ['nature', -0.06]]], 'gives up a third of the power for +20 % critical damage and the fire theme')
+    const calibration = {damage: {constant: 0}, ego: {constant: 0}, defense: {constant: 0}, chance: {constant: 0}}
+    const withStats = describeCandidate('power', best.members, 'week', plan, calibration)
+    assert.equal(withStats.stats.ego, Math.round(2 * 285 * 1.06), 'ego = 2 x power x (1 + nature synergy), the calibrated estimate')
+    const parts = contributions(withStats, girls, 'week', plan, calibration)
+    assert.deepEqual(plain(parts.map(({girl, replacement}) => [girl.id, replacement.id])), [['a', 'd'], ['b', 'd'], ['c', 'd']], 'each girl against the best one left out')
+    assert.deepEqual(plain(parts[1].synergies.map(({type, change}) => [type, +change.toFixed(2)])), [['fire', -0.1], ['nature', 0.03]], 'B brings her nature synergy; without her a fire girl would come')
+})
 test('blessings: which of a week\'s blessings a girl gets, the role one only with roles', t => {
     const {window, exports: {blessingBonuses, blessingMultiplier}} = loadSource('export * from "./common/blessings"')
     t.after(() => window.close())

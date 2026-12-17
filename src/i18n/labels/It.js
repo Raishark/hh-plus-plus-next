@@ -884,6 +884,17 @@ export const dashboard = {
     lineupHow: 'I miglioramenti, in ordine, e cosa aggiunge ciascuno alla squadra già migliorata:',
     lineupOwn: 'lei ≈ +{{own}}',
     lineupNote: 'Potenza di squadra: somma delle statistiche delle ragazze con le benedizioni dell\'obiettivo (esatta per le statistiche note; la migliore formazione per potenza sono le ragazze più forti). Dopo i miglioramenti: i guadagni sono stime (≈). Statistiche di combattimento: stima calibrata, solo lega e stagione. La tua squadra salvata è quella di lega e stagione, quindi non appare per le modalità con ruoli. Non si cambia nulla per te.',
+    synergyLineups: 'Formazioni per sinergia ({{count}})',
+    synergyAgainstYours: 'Ognuna confrontata con la tua squadra: la potenza che sacrifica e ciò che guadagna.',
+    synergyAgainstBest: 'Ognuna confrontata con la squadra più forte: la potenza che sacrifica e ciò che guadagna.',
+    synergyAim: 'Più {{name}} ({{count}} ragazze)',
+    synergyTheme: 'tema {{list}} (dominio)',
+    synergyThemeLost: 'perde il tema {{list}}',
+    synergyHarmony: 'armonia {{chance}}',
+    synergyGirlsYours: 'Cosa porta ogni ragazza alla tua squadra',
+    synergyGirlsBest: 'Cosa porta ogni ragazza alla squadra più forte',
+    synergyWithout: 'rispetto a {{name}}, la migliore rimasta fuori',
+    synergyNote: 'Sinergie: regola e cifre del gioco (parte dell\'harem + ragazze in squadra, ciascuna col suo limite). Oscurità, luce, natura e psichico aumentano attacco, difesa, ego e armonia; fuoco, pietra, sole e acqua agiscono in combattimento (danno e probabilità critica, difesa avversaria, cura) e non compaiono nelle statistiche. Tema: un elemento con 3 ragazze o più (visto nelle tue 3 squadre). Attacco, ego e difesa: stime (≈). Armonia = quella dell\'eroe × (1 + sinergia psichica), esatta per la tua squadra di lega; le squadre con la ragazza iniziale mostrano il 2,8 % in più, non ancora spiegato. Abilità: solo la parte fissa, nelle statistiche di ogni ragazza; le percentuali non sono contate.',
 }
 
 export const configPane = {

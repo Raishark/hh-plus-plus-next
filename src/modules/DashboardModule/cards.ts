@@ -5,6 +5,7 @@ import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
 import { bestTeam, describeLineup, GOALS, planActions, planTeam, teamImpact, type Action, type Budget, type Goal, type TeamGirl, type TeamImpact } from './strategy'
 import { calibrate } from '../HaremListModule/teams'
+import { buildCandidates, compareCandidates, contributions, describeCandidate, type TeamPlanData } from './lineups'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { changeSince, listEvents, planResources, RESOURCES, summarizeDrops, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
@@ -314,6 +315,49 @@ const planBudget = () => {
     return {market, gems, budget, resource, costs}
 }
 
+/** lineups that aim at each synergy, compared with yours (or the strongest), and what each girl brings to it */
+const buildSynergyLineups = (girls: TeamGirl[], goal: Goal, plan: TeamPlanData, calibration: Record<string, {constant: number}> | null, yours: TeamGirl[] | null) => {
+    const candidates = buildCandidates(girls, goal, plan, calibration)
+    const reference = yours ? describeCandidate('current', yours, goal, plan, calibration) : candidates[0]
+    if (!reference) {return []}
+    const names = Object.fromEntries(plan.elements.map(({type, name}) => [type, (name || type).trim()]))
+    const percent = (value: number) => `${value >= 0 ? '+' : ''}${(100 * value).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})} %`
+    const explain = (change: ReturnType<typeof compareCandidates>, aim?: string) => [
+        ...change.synergies.filter(({type}) => !aim || type === aim || Math.abs(change.synergies.find(s => s.type === type)!.change) >= 0.02)
+            .map(({type, value, change: moved}) => `${names[type]} ${percent(value)} (${moved > 0 ? '+' : ''}${(100 * moved).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})})`),
+        ...change.themeGained.length ? [label('synergyTheme', {list: change.themeGained.map(type => names[type]).join(', ')})] : [],
+        ...change.themeLost.length ? [label('synergyThemeLost', {list: change.themeLost.map(type => names[type]).join(', ')})] : [],
+        ...change.stats ? [label('planStats', {damage: percent(change.stats.damage ?? 0), ego: percent(change.stats.ego ?? 0), defense: percent(change.stats.defense ?? 0)})
+            + ` · ${label('synergyHarmony', {chance: percent(change.stats.chance ?? 0)})}`] : [],
+    ].join(' · ')
+
+    // shortcut: the closest 8 by power; ranking them by simulated fights would need the league opponents
+    const alternatives = candidates.filter(candidate => candidate.ids.slice().sort().join() !== reference.ids.slice().sort().join())
+        .sort((x, y) => y.power - x.power).slice(0, 8)
+    const lineups = document.createElement('details')
+    lineups.append(el('summary', '', label('synergyLineups', {count: alternatives.length})))
+    lineups.append(el('p', 'script-dashboard-hint', label(yours ? 'synergyAgainstYours' : 'synergyAgainstBest')))
+    lineups.append(buildList(alternatives.map(candidate => {
+        const change = compareCandidates(candidate, reference)
+        return buildRow(
+            el('span', 'script-dashboard-name', candidate.aim === 'power' ? label('lineupBest') : label('synergyAim', {name: names[candidate.aim] ?? candidate.aim, count: candidate.counts[candidate.aim] ?? 0})),
+            el('span', `script-dashboard-value ${change.power < 0 ? 'down' : 'up'}`, `${percent(change.power)}`),
+            `${explain(change, candidate.aim === 'power' ? undefined : candidate.aim)} · ${candidate.members.map(({name}) => name).join(', ')}`
+        )
+    })))
+
+    const parts = contributions(reference, girls, goal, plan, calibration)
+    const girlsBox = document.createElement('details')
+    girlsBox.append(el('summary', '', label(yours ? 'synergyGirlsYours' : 'synergyGirlsBest')))
+    girlsBox.append(buildList(parts.map(part => buildRow(
+        el('span', 'script-dashboard-name', part.girl.name),
+        el('span', 'script-dashboard-value', percent(part.power)),
+        // with her against without her (the best girl left out in her place): what she brings
+        [label('synergyWithout', {name: part.replacement.name}), explain(part)].filter(Boolean).join(' · ')
+    ))))
+    return [lineups, girlsBox, el('small', '', label('synergyNote'))]
+}
+
 /** the four lineups side by side: yours, the best now, the best after the upgrades you can pay, the best if you save */
 const buildLineups = () => {
     const stored: {actions: Action[], girls?: TeamGirl[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
@@ -373,6 +417,7 @@ const buildLineups = () => {
         } else {
             elements.push(el('p', '', label('planNoTeamGain')))
         }
+        if (teamPlan?.elements?.length) {elements.push(...buildSynergyLineups(girls, goal, teamPlan, calibration, current?.members.length === size ? current.members : null))}
         elements.push(el('small', '', label('lineupNote')))
         wrapper.replaceChildren(...elements)
     }
