@@ -5,6 +5,7 @@ import Affection from '../../data/Affection'
 import GirlXP from '../../data/GirlXP'
 import { ELEMENTS } from '../../data/Elements'
 import { RARITIES } from '../../data/Rarities'
+import { SALARY_TIMES } from '../../data/Salary'
 
 import styles from './styles.lazy.scss'
 import { lsKeys } from '../../common/Constants'
@@ -23,7 +24,6 @@ const GEM_COST_MULTIPLIERS = {
 }
 const SC_PER_AFF = 417
 const SC_PER_XP = 200
-const SALARY_TIMES = [30, 90, 270, 420, 420, 420, 420]
 
 const getGemCostFromLevelCap = (level_cap, rarity) => {
     const {awakening_requirements} = window

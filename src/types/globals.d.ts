@@ -12,6 +12,7 @@ interface GameEnergy {
 
 interface GameHero {
     energies: Record<string, GameEnergy | undefined>
+    currencies?: Record<string, unknown>
 }
 
 interface GameTimer {

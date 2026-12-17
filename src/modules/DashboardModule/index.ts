@@ -9,9 +9,10 @@ import { compareTeams, type Team } from '../BattleSimulatorModule/compareTeams'
 import CoreModule from '../CoreModule'
 import { buildCards } from './cards'
 import {
-    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
+    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getCurrencies, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
+import { incomePerHour, recordResources, type SalaryGirl } from './economy'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, findMissingData, isReady, type DashboardEntry } from './entries'
 import { focusAlerts, type FocusItem } from './focus'
@@ -38,6 +39,8 @@ class DashboardModule extends CoreModule {
     private entries: DashboardEntry[] = []
     private focus: FocusItem[] = []
     private villainTips?: VillainTip[]
+    private income?: {perHour: number, girls: number}
+    private lastCurrencies?: string
     private tab = 'home'
     private view: 'cards' | 'editor' | 'diagnostic' = 'cards'
     private signature = ''
@@ -198,6 +201,8 @@ class DashboardModule extends CoreModule {
             this.villainTips = girls.size
                 ? rankVillains(villains, adventure => adventures?.[adventure]?.questing?.id_world ?? 2, limited, girls).slice(0, 3)
                 : undefined
+            const income = incomePerHour(girls.values() as Iterable<SalaryGirl>)
+            this.income = income.perHour ? income : undefined
             this.refresh()
         } catch (e) {
             reportError('villain recommendations', e)
@@ -348,6 +353,7 @@ class DashboardModule extends CoreModule {
         const {hidden = [], pending = {}, notified = {}} = loadState()
         this.entries = collectEntries(Helpers.lsGet, getEnergies(), now)
 
+        this.recordResources(now)
         const visible = this.entries.filter(({id}) => !hidden.includes(id))
         this.focus = getFocus(now, visible)
         const alerts = checkAlerts(visible, pending, now)
@@ -366,7 +372,8 @@ class DashboardModule extends CoreModule {
         // rebuild only when the layout changes, so that focus and clicks aren't lost
         const signature = JSON.stringify([
             this.entries.map(entry => [entry.id, isReady(entry, now)]), this.focus.map(({id, key, data}) => [id, key, data]), findMissingData(Helpers.lsGet, now), getAmounts(), getStats(), getLeagueTips(now), getSeasonTips(), this.villainTips,
-            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined, Helpers.lsGet(lsKeys.ACTIVITIES)
+            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined, Helpers.lsGet(lsKeys.ACTIVITIES),
+            this.income, this.lastCurrencies, Helpers.lsGet(lsKeys.RAIDS)?.length, Helpers.lsGet(lsKeys.HOME_SNAPSHOT)?.updatedAt
         ])
         if (this.view !== 'diagnostic' && signature !== this.signature) {
             this.signature = signature
@@ -388,11 +395,25 @@ class DashboardModule extends CoreModule {
             } else {
                 const ids = getCardOrder().filter(id => TABS[this.tab]!.includes(id) && !hidden.includes(`card_${id}`))
                 this.content!.replaceChildren(buildCards(ids, {
-                    now, visible, focus: this.focus, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), timeElements: this.timeElements
+                    now, visible, focus: this.focus, income: this.income, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), timeElements: this.timeElements
                 }))
             }
         }
         this.updateTimes()
+    }
+
+    /** The amounts of every currency each day, written only when they change */
+    private recordResources (now: number) {
+        const currencies = getCurrencies()
+        const seen = JSON.stringify(currencies)
+        if (seen === this.lastCurrencies) {return}
+        this.lastCurrencies = seen
+        try {
+            const day = new Date(now * 1000).toLocaleDateString('sv')
+            Helpers.lsSet(lsKeys.RESOURCE_HISTORY, recordResources(Helpers.lsGet(lsKeys.RESOURCE_HISTORY) ?? [], day, currencies))
+        } catch (e) {
+            reportError('resource history', e)
+        }
     }
 
     private async compare () {

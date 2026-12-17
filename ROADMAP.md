@@ -15,6 +15,7 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 | 3.4.0 | Tarjeta «Datos que faltan» con enlace a cada página que completa el panel; textos de interfaz traducidos al español (solo quedan nombres propios de villanos y mundos, que el juego usa tal cual) |
 | 3.5.0 | Pestaña «Hoy»: objetivos diarios (pociones, siguiente cofre, objetivos que quedan), misiones, competiciones con recompensa por recoger y Lugares de Poder, con una sola visita a Actividades; aviso 6 h antes del reinicio si falta un cofre. Probado en la cuenta real el día del reinicio (0/100 pociones, 11 objetivos, 13 misiones, 2 competiciones por reclamar) |
 | 3.5.1 | Sin textos fijos en inglés: créditos, botón de estadísticas de temporada, botones de postura de la waifu e insignias de mecenas. Español revisado (erratas, verbos en infinitivo, «undefined» en un ajuste) y un test que impide usar palabras del juego que no existen en un idioma. Probado en el juego: créditos y «Estadísticas» en la arena de temporada |
+| 3.6.0 | Pestaña «Economía»: monedas con su cambio desde ayer, salarios por hora (con cuántas chicas se cuentan) y por cobrar, historial diario de recursos con gráfico y selector (en la copia). Tarjeta de incursiones de amor con filtro y aviso antes de que empiece una de una chica que no tienes. Probado en la cuenta real: 20 incursiones (19 de chicas que no tienes), 6,45 M de salarios por cobrar, 473 009/h con 24 de 295 chicas |
 
 ## Pendiente
 
@@ -28,17 +29,17 @@ Por orden de prioridad.
 6. **Equipos.** Recomendación de equipo por modo (liga, temporada, Penta Drill) con el comparador.
 7. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
 8. **Botón ⏱.** Mejor posición por defecto en la arena de temporada, donde tapa el borde del panel de rivales.
-9. **Incursiones de amor próximas.** El mapa de campeones trae `love_raids` (chica, inicio, fin, estado `upcoming`) y la pantalla de inicio cuántas hay (`upcoming_love_raids_count`): calendario de las próximas y aviso al empezar.
-10. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
-11. **Salarios.** La pantalla de inicio trae `salary_collect` (lo que hay por cobrar) y el salario de cada chica: cuánto se acumula por hora.
-12. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
-13. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
-14. **Mercado.** `heroStatsPrices` trae el máximo de cada estadística y lo que cuesta subirla: cuánto falta y cuánto cuesta.
+9. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
+10. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
+11. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
+12. **Mercado.** `heroStatsPrices` trae el máximo de cada estadística y lo que cuesta subirla: cuánto falta y cuánto cuesta.
 
 ## En investigación
 
 - **Evento de temporada (`mega_event_time_remaining`):** la arena trae el tiempo que queda; falta ver si conviene un aviso.
 - **Salarios (`upcoming_girl_salaries`):** la pantalla de inicio trae cuándo llega el siguiente; ver si recogerlos a tiempo cambia algo.
 - **Misiones diarias:** `missions_datas` de inicio viene vacío sin misión en curso; Actividades trae la lista completa (`player_missions`). Falta ver los estados de una misión en curso y terminada (solo se ha visto `not_started`) y qué es `mission_gift`.
+- **Campeón del club:** en la página del campeón no había ronda activa (barra a 0, `timers.championFight` de unos 15 días). Falta ver los datos con una ronda en curso para las estadísticas de aportación.
+- **Salarios exactos:** el diccionario de chicas solo tiene las que el harén ha cargado al desplazarse; la pantalla de inicio sabe cuántas tienes (`girlsDataList`) pero no cada cuánto cobra cada una. Ver si alguna página trae `pay_time` de todas.
 - **Recompensas reclamadas en la misma página:** las competiciones se recuentan al salir de Actividades por sus botones «Reclamar»; las pociones de los objetivos solo se actualizan al volver a abrir la página.
 - **Marcas del menú (`notificationData`):** `action`, `new` y `expired`. Solo se usan `action` de la Arena de Lujuria y el Camino del Sex God; ver qué significan las demás en cada página.

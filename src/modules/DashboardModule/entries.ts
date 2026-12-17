@@ -124,6 +124,7 @@ export const findMissingData = (read: Read, now: number) => {
         ['missing_league', '/leagues.html', !league || league.endsAt <= now || league.fightsLeft === undefined],
         ['missing_season', '/season.html', !(Number(read(lsKeys.SEASON_END_TIME)) > now)],
         ['missing_activities', '/activities.html?tab=daily_goals', !getActivities(read, now)],
+        ['missing_raids', '/love-raids.html', !(read(lsKeys.RAIDS) ?? []).some(({end}: {end: number}) => end > now)],
         ['missing_pop', '/activities.html?tab=pop', !times?.pop],
         ['missing_pachinko', '/pachinko.html', !times?.pachinko?.length],
         ['missing_champions', '/champions-map.html', !Object.keys(times?.champs ?? {}).length],

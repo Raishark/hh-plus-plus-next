@@ -63,7 +63,15 @@ class EventVillainsCollector {
                 start: server_now_ts + (raid?.seconds_until_event_start || 0),
                 end: server_now_ts + (raid?.seconds_until_event_end || (raid.seconds_until_event_start + raid.event_duration_seconds)),
                 type: raid.raid_module_type,
-                subtype: raid?.raid_module_pk || 0
+                subtype: raid?.raid_module_pk || 0,
+                // for the raids card of the dashboard
+                name: raid.girl_data?.name,
+                event: raid.event_name?.trim(),
+                mega: !!raid.is_mega_raid,
+                owned: !!(raid.all_is_owned || raid.girl_data?.own || raid.girl_data?.shards >= 100),
+                shards: Number(raid.girl_data?.shards) || 0,
+                shardsLeft: raid.tranche_data?.shards_left,
+                shardsTotal: raid.tranche_data?.total_shards
             }
         })
         Helpers.lsSet(lsKeys.RAIDS, raids)

@@ -1,0 +1,73 @@
+import { SALARY_TIMES } from '../../data/Salary'
+
+/** The game's currencies, in the order they are shown */
+export const RESOURCES = [
+    'soft_currency', 'hard_currency', 'ticket', 'frames', 'sultry_coins', 'laby_coin',
+    'scrolls_common', 'scrolls_rare', 'scrolls_epic', 'scrolls_legendary', 'scrolls_mythic'
+]
+export const MAX_RESOURCE_DAYS = 60
+
+export interface ResourceDay {
+    day: string
+    values: Record<string, number>
+}
+
+/** Keeps the last amounts seen each day, only of the known currencies */
+export const recordResources = (history: ResourceDay[], day: string, currencies: Record<string, unknown>): ResourceDay[] => {
+    const values = Object.fromEntries(RESOURCES.flatMap(key => Number.isFinite(Number(currencies[key])) && currencies[key] !== null ? [[key, Number(currencies[key])]] : []))
+    if (!Object.keys(values).length) {return history}
+    return [...history.filter(entry => entry.day !== day), {day, values}].sort((a, b) => a.day < b.day ? -1 : 1).slice(-MAX_RESOURCE_DAYS)
+}
+
+/** How much an amount changed since an earlier day of the history, `undefined` if it isn't known */
+export const changeSince = (history: ResourceDay[], key: string, current: number, daysAgo: number, today: string) => {
+    const earlier = history.filter(({day, values}) => day < today && values[key] !== undefined)
+    const base = earlier[earlier.length - daysAgo]
+    return base ? current - base.values[key]! : undefined
+}
+
+export interface SalaryGirl {
+    shards?: number
+    salary?: number
+    graded?: number
+}
+
+/** Money per hour of the owned girls whose salary is known, as the harem info does it, and how many they are */
+export const incomePerHour = (girls: Iterable<SalaryGirl>) => {
+    let perHour = 0
+    let count = 0
+    for (const {shards, salary, graded} of girls) {
+        if (shards === 100 && salary) {
+            perHour += salary / (SALARY_TIMES[graded ?? 0]! / 60)
+            count++
+        }
+    }
+    return {perHour: Math.round(perHour), girls: count}
+}
+
+export interface StoredRaid {
+    id_raid: number
+    id_girl: number
+    start: number
+    end: number
+    type: string
+    subtype: number
+    /** missing before 3.6.0 */
+    name?: string
+    event?: string
+    mega?: boolean
+    owned?: boolean
+    shards?: number
+    shardsLeft?: number
+    shardsTotal?: number
+}
+
+/** The raids of girls not owned yet: the ongoing ones by end, then the next ones by start */
+export const splitRaids = (raids: StoredRaid[], now: number) => {
+    const wanted = raids.filter(({owned, end}) => !owned && end > now)
+    return {
+        ongoing: wanted.filter(({start}) => start <= now).sort((a, b) => a.end - b.end),
+        upcoming: wanted.filter(({start}) => start > now).sort((a, b) => a.start - b.start),
+        owned: raids.filter(({owned, end}) => owned && end > now).length
+    }
+}

@@ -1,6 +1,7 @@
 import { lsKeys } from './Constants'
 import Helpers from './Helpers'
 import { MAX_DAYS, type HistoryDay } from '../modules/DashboardModule/recommendations'
+import { MAX_RESOURCE_DAYS, type ResourceDay } from '../modules/DashboardModule/economy'
 
 const FORMAT = 'hh-plus-plus-next'
 
@@ -12,7 +13,7 @@ const SETTINGS = [
 /** Restored only when there's nothing, what's stored is newer */
 const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY, lsKeys.SIM_ACCURACY]
 // the rest is read again from the game, and an old copy would replace current times and results
-const KEYS = [...SETTINGS, ...IF_MISSING, lsKeys.LEAGUE_HISTORY, lsKeys.SEASON_STATS, lsKeys.SEASON_END_TIME]
+const KEYS = [...SETTINGS, ...IF_MISSING, lsKeys.LEAGUE_HISTORY, lsKeys.RESOURCE_HISTORY, lsKeys.SEASON_STATS, lsKeys.SEASON_END_TIME]
 
 interface Backup {
     format: typeof FORMAT
@@ -64,13 +65,16 @@ export const restoreBackup = ({data}: Backup, now: number) => {
     SETTINGS.filter(key => key in data).forEach(key => {changes[key] = data[key]!})
     IF_MISSING.filter(key => key in data && Helpers.lsGetRaw(key) === null).forEach(key => {changes[key] = data[key]!})
 
-    const history = parse(data[lsKeys.LEAGUE_HISTORY])
-    if (Array.isArray(history)) {
-        const current: HistoryDay[] = Helpers.lsGet(lsKeys.LEAGUE_HISTORY) ?? []
-        const missing = history.filter((entry: Partial<HistoryDay> | null) =>
-            typeof entry?.day === 'string' && Number.isFinite(entry.points) && !current.some(({day}) => day === entry.day))
-        changes[lsKeys.LEAGUE_HISTORY] = JSON.stringify([...missing, ...current].sort((a, b) => a.day < b.day ? -1 : 1).slice(-MAX_DAYS))
+    // the days of the copy that aren't here yet; the ones here are newer
+    const mergeDays = <T extends {day: string}>(key: string, valid: (entry: Partial<T>) => boolean, max: number) => {
+        const history = parse(data[key])
+        if (!Array.isArray(history)) {return}
+        const current: T[] = Helpers.lsGet(key) ?? []
+        const missing = history.filter((entry: Partial<T> | null) => typeof entry?.day === 'string' && valid(entry) && !current.some(({day}) => day === entry.day))
+        changes[key] = JSON.stringify([...missing, ...current].sort((a, b) => a.day < b.day ? -1 : 1).slice(-max))
     }
+    mergeDays<HistoryDay>(lsKeys.LEAGUE_HISTORY, entry => Number.isFinite(entry.points), MAX_DAYS)
+    mergeDays<ResourceDay>(lsKeys.RESOURCE_HISTORY, entry => !!entry.values && typeof entry.values === 'object', MAX_RESOURCE_DAYS)
 
     // the fights of a season are counted one by one, so the copy with more of them is the complete one
     const season = parse(data[lsKeys.SEASON_STATS])

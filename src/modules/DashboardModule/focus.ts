@@ -1,3 +1,4 @@
+import { splitRaids, type StoredRaid } from './economy'
 import type { DashboardEntry } from './entries'
 
 const HOUR = 60 * 60
@@ -25,6 +26,7 @@ export interface FocusInput {
     flags?: {updatedAt: number, values: Record<string, string>}
     /** today's daily goals: the potions earned, the next chest and the goals not finished */
     goals?: {resetAt: number, potions: number, nextTier: number, left: number}
+    raids?: StoredRaid[]
 }
 
 export interface FocusItem {
@@ -68,8 +70,13 @@ export const fightsUntil = ({amount, secondsPerPoint}: EnergyAmount, now: number
 const deadlineScore = (left: number) => left <= 3 * HOUR ? 95 : left <= 12 * HOUR ? 75 : 55
 
 /** What deserves attention now, the most urgent first: energies being wasted, competitions about to end with fights left, timers that are ready */
-export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags, goals}: FocusInput): FocusItem[] => {
+export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags, goals, raids = []}: FocusInput): FocusItem[] => {
     const items: FocusItem[] = []
+
+    // a raid of a girl not owned yet: its first shards go fast
+    splitRaids(raids, now).upcoming.filter(({start}) => start - now <= HOUR).forEach(({id_raid, start, name}) => {
+        items.push({id: `raidStart_${id_raid}`, score: 45, key: 'focusRaidStart', data: {}, at: start, href: '/love-raids.html', name, alert: start - now <= 15 * 60})
+    })
     const energy = (type: string) => energies.find(candidate => candidate.type === type)
 
     const challenge = energy('challenge')

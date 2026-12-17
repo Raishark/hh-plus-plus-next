@@ -17,6 +17,10 @@ export interface HomeSnapshot {
     /** what the game marks on its menu: `action`, `new` or `expired`, by page */
     flags: Record<string, string>
     marketAt?: number
+    /** money of the salaries waiting to be collected; missing before 3.6.0 */
+    salaryReady?: number
+    /** owned girls, all of them get a salary; missing before 3.6.0 */
+    girls?: number
 }
 
 /** The home screen already has the end of every event and what the game marks as pending: read it, without requests */
@@ -24,8 +28,8 @@ class HomeCollector {
     static collect () {
         if (!Helpers.isCurrentPage('home')) {return}
         Helpers.defer(() => {
-            const {server_now_ts: now, notificationData, dom_element_timers} = window as unknown as {
-                server_now_ts: number, notificationData?: Record<string, string>, dom_element_timers?: {dom_element: unknown, time_remaining: number | null}[]
+            const {server_now_ts: now, notificationData, dom_element_timers, salary_collect, girlsDataList} = window as unknown as {
+                server_now_ts: number, notificationData?: Record<string, string>, dom_element_timers?: {dom_element: unknown, time_remaining: number | null}[], salary_collect?: unknown, girlsDataList?: Record<string, unknown>
             }
             const events = [...document.querySelectorAll<HTMLElement>('.timer-box[data-time]')].flatMap(box => {
                 const link = box.closest<HTMLAnchorElement>('a[href]')
@@ -41,7 +45,9 @@ class HomeCollector {
                 updatedAt: now,
                 events: events.filter(({tab}, i) => events.findIndex(other => other.tab === tab) === i),
                 flags: {...notificationData},
-                marketAt: market ? now + market : undefined
+                marketAt: market ? now + market : undefined,
+                salaryReady: Number.isFinite(Number(salary_collect)) && salary_collect !== null ? Number(salary_collect) : undefined,
+                girls: girlsDataList ? Object.keys(girlsDataList).length : undefined
             } satisfies HomeSnapshot)
         })
     }

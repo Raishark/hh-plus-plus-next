@@ -11,8 +11,9 @@ import { rankOpponents, rankSeasonOpponents, type OpponentTip } from './recommen
 /** The cards of each tab. The settings aren't cards, see Config.mountSettings */
 export const TABS: Record<string, string[]> = {
     home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending', 'missing'],
-    day: ['goals', 'activities'],
+    day: ['goals', 'activities', 'raids'],
     combat: ['season', 'league', 'villains'],
+    economy: ['resources', 'resourceHistory'],
     teams: ['teams'],
     stats: ['stats', 'accuracy'],
     settings: []
@@ -97,6 +98,12 @@ export const getAmounts = () => {
     })
 }
 
+/** The amounts of the game's currencies on this page */
+export const getCurrencies = (): Record<string, number> => {
+    const {Hero} = window.shared ?? window
+    return Object.fromEntries(Object.entries(Hero?.currencies ?? {}).flatMap(([key, value]) => Number.isFinite(Number(value)) && value !== null ? [[key, Number(value)]] : []))
+}
+
 export const getFocus = (now: number, entries: DashboardEntry[]) => {
     const fullIn = Object.fromEntries(getEnergies().map(({type, fullIn}) => [type, fullIn]))
     const league = getLeagueTips(now)
@@ -104,6 +111,7 @@ export const getFocus = (now: number, entries: DashboardEntry[]) => {
     const activities = getActivities(Helpers.lsGet, now)
     const nextTier = activities?.tiers.find(tier => tier > (activities.potions ?? Infinity))
     return buildFocus({
+        raids: Helpers.lsGet(lsKeys.RAIDS) ?? [],
         goals: activities && nextTier !== undefined ? {resetAt: activities.resetAt, potions: activities.potions!, nextTier, left: goalsLeft(activities).length} : undefined,
         now,
         energies: getAmounts().map(amount => ({...amount, fullIn: fullIn[amount.type] ?? 0})),

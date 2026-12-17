@@ -2,7 +2,9 @@ import { lsKeys } from '../../common/Constants'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
-import { getAccuracyLog, getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
+import type { HomeSnapshot } from '../../collectors/HomeCollector'
+import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
+import { changeSince, RESOURCES, splitRaids, type ResourceDay, type StoredRaid } from './economy'
 import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
@@ -27,6 +29,8 @@ export interface CardContext {
     /** entries that aren't hidden */
     visible: DashboardEntry[]
     focus: FocusItem[]
+    /** money per hour of the owned girls whose salary is known, once the girls are loaded */
+    income?: {perHour: number, girls: number}
     villainTips?: VillainTip[]
     /** 0 to 1 while the teams are being compared */
     progress?: number
@@ -183,24 +187,136 @@ const buildVillains = ({now, villainTips}: CardContext) => {
     return elements
 }
 
+const buildTiles = (stats: [string, string, string?][], compact = false) => {
+    const tiles = el('div', `script-dashboard-tiles ${compact ? 'compact' : ''}`)
+    tiles.append(...stats.map(([name, value, detail]) => {
+        const tile = el('div')
+        tile.append(el('b', '', value), el('small', '', name), ...detail ? [el('small', 'script-dashboard-change', detail)] : [])
+        return tile
+    }))
+    return tiles
+}
+
 const buildStats = () => {
     const stats = getStats()
     const history: HistoryDay[] = Helpers.lsGet(lsKeys.LEAGUE_HISTORY) ?? []
     if (!stats.length && !history.length) {return [el('p', '', label('empty'))]}
-    const tiles = el('div', 'script-dashboard-tiles')
-    tiles.append(...stats.map(([key, value]) => {
-        const tile = el('div')
-        tile.append(el('b', '', value), el('small', '', label(key)))
-        return tile
-    }))
     return [
-        tiles,
+        buildTiles(stats.map(([key, value]) => [label(key), value])),
         // a single bar says nothing that isn't in the list
-        ...(history.length > 1 ? buildChart(history) : [])
+        ...(history.length > 1 ? buildChart(history, label('leagueHistory')) : [])
     ]
 }
 
-const buildChart = (history: HistoryDay[]) => {
+const today = (now: number) => new Date(now * 1000).toLocaleDateString('sv')
+const signed = (value: number) => `${value > 0 ? '+' : ''}${I18n.nThousand(Math.round(value))}`
+
+const buildResources = ({now, income}: CardContext) => {
+    const currencies = getCurrencies()
+    const history: ResourceDay[] = Helpers.lsGet(lsKeys.RESOURCE_HISTORY) ?? []
+    const elements: HTMLElement[] = []
+    const shown = RESOURCES.filter(key => currencies[key] !== undefined)
+    if (shown.length) {
+        elements.push(buildTiles(shown.map(key => {
+            const change = changeSince(history, key, currencies[key]!, 1, today(now))
+            return [label(`res_${key}`), I18n.nThousand(currencies[key]!), change ? label('sinceYesterday', {change: signed(change)}) : undefined]
+        }), true))
+    }
+    const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
+    const rows: HTMLElement[] = []
+    // the harem loads its girls while scrolling: only the ones seen are known
+    const owned = home?.girls
+    const partial = !!income && !!owned && income.girls < owned
+    if (income) {
+        rows.push(buildRow(el('span', 'script-dashboard-name', label('income')), buildScore(I18n.nThousand(income.perHour), label('perHour')), [
+            label('incomeDay', {amount: I18n.nThousand(income.perHour * 24)}),
+            owned ? label('incomeGirls', {count: income.girls, total: owned}) : ''
+        ].filter(Boolean).join(' · ')))
+    }
+    if (home?.salaryReady !== undefined) {
+        const link = buildLink(label('salaryReady'), '/home.html')
+        link.classList.add('script-dashboard-name')
+        rows.push(buildRow(link, buildScore(I18n.nThousand(home.salaryReady), ''), label('seenAt', {time: formatTime(home.updatedAt)})))
+    }
+    if (rows.length) {
+        elements.push(buildList(rows))
+    }
+    if (!income || partial) {
+        elements.push(buildHint(label(partial ? 'scrollHaremIncome' : 'visitHaremIncome'), '/characters.html'))
+    }
+    return elements
+}
+
+const buildResourceHistory = ({now}: CardContext) => {
+    const history: ResourceDay[] = Helpers.lsGet(lsKeys.RESOURCE_HISTORY) ?? []
+    const keys = RESOURCES.filter(key => history.filter(({values}) => values[key] !== undefined).length > 1)
+    if (!keys.length) {return [el('p', '', label('resourceHistoryEmpty'))]}
+
+    const select = el('select', 'script-dashboard-select')
+    select.setAttribute('aria-label', label('resource'))
+    select.append(...keys.map(key => {
+        const option = el('option', '', label(`res_${key}`))
+        option.value = key
+        return option
+    }))
+    const body = el('div')
+    const show = (key: string) => {
+        const days = history.filter(({values}) => values[key] !== undefined).map(({day, values}) => ({day, points: values[key]!}))
+        const last = days[days.length - 1]!
+        const week = days.filter(({day}) => day >= today(now - 7 * 86400))
+        const change = last.points - week[0]!.points
+        const summary = week.length > 1 ? label('resourceChange', {change: signed(change), days: week.length - 1, average: signed(change / (week.length - 1))}) : ''
+        body.replaceChildren(...buildChart(days, label(`res_${key}`)), el('small', '', summary))
+    }
+    select.addEventListener('change', () => show(select.value))
+    show(keys[0]!)
+    return [select, body]
+}
+
+const RAID_FILTERS = ['wanted', 'all'] as const
+
+const buildRaids = ({now}: CardContext) => {
+    const raids: StoredRaid[] = Helpers.lsGet(lsKeys.RAIDS) ?? []
+    if (!raids.some(({end}) => end > now)) {return [buildHint(label('visitRaids'), '/love-raids.html')]}
+
+    const body = el('div')
+    const show = (filter: typeof RAID_FILTERS[number]) => {
+        const {ongoing, upcoming, owned} = splitRaids(filter === 'all' ? raids.map(raid => ({...raid, owned: false})) : raids, now)
+        const row = (raid: StoredRaid, time: string) => {
+            const link = buildLink(raid.name ?? label('raid'), '/love-raids.html')
+            link.classList.add('script-dashboard-name')
+            const details = [
+                label(`raidType_${raid.type}`),
+                ...raid.shards !== undefined ? [label('raidShards', {count: raid.shards})] : [],
+                ...raid.shardsLeft !== undefined && raid.start <= now ? [label('raidTranche', {left: I18n.nThousand(raid.shardsLeft), total: I18n.nThousand(raid.shardsTotal ?? 0)})] : []
+            ]
+            const result = buildRow(link, el('span', 'script-dashboard-value', time), details.join(' · '))
+            if (raid.mega) {
+                link.after(el('span', 'script-dashboard-tag', label('raidMega')))
+            }
+            return result
+        }
+        body.replaceChildren(
+            ...ongoing.length ? [el('h5', '', label('raidsOngoing')), buildList(ongoing.map(raid => row(raid, label('endsAt', {time: formatTime(raid.end)}))))] : [el('p', '', label('raidsNone'))],
+            ...upcoming.length ? [el('h5', '', label('raidsUpcoming')), buildList(upcoming.slice(0, 5).map(raid => row(raid, label('startsAt', {time: formatTime(raid.start)}))))] : [],
+            ...filter === 'wanted' && owned ? [el('small', '', label('raidsOwnedHidden', {count: owned}))] : []
+        )
+    }
+    const filters = el('div', 'script-dashboard-filters')
+    filters.setAttribute('role', 'group')
+    filters.append(...RAID_FILTERS.map(filter => {
+        const button = buildButton('', label(`raidFilter_${filter}`), () => {
+            filters.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', `${other === button}`))
+            show(filter)
+        })
+        button.setAttribute('aria-pressed', `${filter === 'wanted'}`)
+        return button
+    }))
+    show('wanted')
+    return [filters, body]
+}
+
+const buildChart = (history: HistoryDay[], title: string) => {
     const max = Math.max(1, ...history.map(({points}) => points))
     const formatDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(I18n.getLang(), {day: 'numeric', month: 'short'})
     const describe = ({day, points}: HistoryDay) => `${formatDay(day)}: ${I18n.nThousand(points)}`
@@ -221,8 +337,8 @@ const buildChart = (history: HistoryDay[]) => {
     })
     chart.addEventListener('mouseleave', () => {readout.textContent = describe(last)})
     chart.setAttribute('role', 'group')
-    chart.setAttribute('aria-label', label('leagueHistory'))
-    return [chart, el('small', '', label('leagueHistory')), readout]
+    chart.setAttribute('aria-label', title)
+    return [chart, el('small', '', title), readout]
 }
 
 const villainName = ({key, world}: VillainTip) =>
@@ -381,6 +497,9 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     missing: buildMissing,
     goals: buildGoals,
     activities: buildActivities,
+    raids: buildRaids,
+    resources: buildResources,
+    resourceHistory: buildResourceHistory,
     energies: buildEnergies,
     next: buildNext,
     season: buildSeason,

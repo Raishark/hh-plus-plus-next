@@ -4,6 +4,11 @@ const {NOW, createPage, loadSource} = require('./helpers')
 
 // objects created inside jsdom have other prototypes
 const plain = value => JSON.parse(JSON.stringify(value))
+// the collectors run once the page is ready, which can take a while when the computer is busy
+const stored = async (window, key) => {
+    for (let i = 0; i < 100 && window.localStorage[key] === undefined; i++) {await new Promise(resolve => setTimeout(resolve, 10))}
+    return JSON.parse(window.localStorage[key])
+}
 
 test('dashboard entries and alerts', t => {
     const {window, exports: {collectEntries, checkAlerts}} = loadSource('export * from "./modules/DashboardModule/entries"')
@@ -198,8 +203,7 @@ test('path end time is stored when the timer is filled in late', async t => {
     window.$('body').append('<div class="potions-paths-timer"></div>')
     Collector.collectEndTime('pov')
     window.$('.potions-paths-timer').attr('data-time-stamp', '60')
-    await new Promise(resolve => setTimeout(resolve, 5))
-    assert.equal(window.localStorage.HHPlusPlusPathTimePoV, String(NOW + 60))
+    assert.equal(await stored(window, 'HHPlusPlusPathTimePoV'), NOW + 60)
 })
 
 test('league opponents are ranked by expected points, the ones whose boosters run out go last', t => {
@@ -386,8 +390,7 @@ test('the home screen gives the end of every event, the menu marks and the marke
         <a href="/shop.html"><div class="timer-box" data-time="50"></div></a>`)
     Collector.collect()
     Helpers.runDeferred()
-    await new Promise(resolve => setTimeout(resolve, 5))
-    assert.deepEqual(JSON.parse(window.localStorage.HHPlusPlusHomeSnapshot), {
+    assert.deepEqual(await stored(window, 'HHPlusPlusHomeSnapshot'), {
         updatedAt: NOW,
         events: [
             {tab: 'sm_event_52', type: 'sm_event', name: 'Misterios Sensuales', endsAt: NOW + 95843},
@@ -416,9 +419,8 @@ test('the activities give the daily goals, missions and contests of the day, and
     window.$('body').append('<div id="daily_goals"><div class="potions-total"><div><p>10</p></div></div></div>')
     Collector.collect()
     Helpers.runDeferred()
-    await new Promise(resolve => setTimeout(resolve, 5))
-    const stored = JSON.parse(window.localStorage.HHPlusPlusActivities)
-    assert.deepEqual(stored, {
+    const activities = await stored(window, 'HHPlusPlusActivities')
+    assert.deepEqual(activities, {
         updatedAt: NOW, resetAt: NOW + 3600, potions: 10, tiers: [20, 40],
         goals: [{name: 'Pachinko', current: 1, max: 1, potions: 10, href: '/pachinko.html'}, {name: 'Villanos', current: 12, max: 40, potions: 25, href: '/pachinko.html'}],
         missions: {total: 3, notStarted: 1, endsAt: [NOW + 120]},
@@ -426,14 +428,37 @@ test('the activities give the daily goals, missions and contests of the day, and
         pop: {ready: 1, total: 2}
     })
 
-    const entries = plain(collectEntries(key => key === 'HHPlusPlusActivities' ? stored : null, [], NOW))
+    const entries = plain(collectEntries(key => key === 'HHPlusPlusActivities' ? activities : null, [], NOW))
     assert.deepEqual(entries.map(({id, endsAt}) => [id, endsAt]), [['contests', 0], ['missions', NOW + 120], ['dailyGoals', NOW + 3600]])
-    assert.deepEqual(plain(collectEntries(key => key === 'HHPlusPlusActivities' ? stored : null, [], NOW + 3600)), [], 'from an earlier day')
+    assert.deepEqual(plain(collectEntries(key => key === 'HHPlusPlusActivities' ? activities : null, [], NOW + 3600)), [], 'from an earlier day')
 
     const items = buildFocus({now: NOW, energies: [], entries, goals: {resetAt: NOW + 3600, potions: 10, nextTier: 20, left: 1}})
     assert.deepEqual(plain(items.map(({id, key}) => [id, key])), [['goalsPlan', 'focusGoals'], ['contests', 'focusReady']], 'the plan replaces the deadline')
     assert.deepEqual(plain(items[0].data), {potions: 10, missing: 10, count: 1})
     assert.equal(items[0].alert, true)
+})
+
+test('economy: resources by day, salaries per hour, raids of girls not owned and an alert before they start', t => {
+    const {window, exports: {recordResources, changeSince, incomePerHour, splitRaids, buildFocus}} = loadSource('export * from "./modules/DashboardModule/economy"; export * from "./modules/DashboardModule/focus"')
+    t.after(() => window.close())
+    let history = recordResources([], '2026-12-15', {soft_currency: 100, hard_currency: 5, unknown: 9, ticket: null})
+    history = recordResources(history, '2026-12-16', {soft_currency: 150, hard_currency: 5})
+    history = recordResources(history, '2026-12-16', {soft_currency: 170, hard_currency: 4})
+    assert.deepEqual(plain(history), [{day: '2026-12-15', values: {soft_currency: 100, hard_currency: 5}}, {day: '2026-12-16', values: {soft_currency: 170, hard_currency: 4}}], 'the last amounts of each day, only known currencies')
+    assert.equal(recordResources(history, '2026-12-17', {}), history, 'nothing to record')
+    assert.equal(changeSince(history, 'soft_currency', 200, 1, '2026-12-17'), 30)
+    assert.equal(changeSince(history, 'soft_currency', 200, 1, '2026-12-16'), 100, 'today doesn\'t count as yesterday')
+    assert.equal(changeSince(history, 'frames', 1, 1, '2026-12-17'), undefined)
+
+    assert.deepEqual(plain(incomePerHour([{shards: 100, salary: 600, graded: 0}, {shards: 100, salary: 700, graded: 3}, {shards: 40, salary: 999}])), {perHour: 1200 + 100, girls: 2})
+
+    const raid = (id_raid, start, end, owned) => ({id_raid, id_girl: id_raid, start, end, type: 'troll', subtype: 1, name: `Girl ${id_raid}`, owned})
+    const raids = [raid(1, NOW - 10, NOW + 50, false), raid(2, NOW - 10, NOW + 20, false), raid(3, NOW - 10, NOW + 90, true), raid(4, NOW + 600, NOW + 9000, false), raid(5, NOW - 99, NOW - 1, false)]
+    const {ongoing, upcoming, owned} = splitRaids(raids, NOW)
+    assert.deepEqual([ongoing.map(({id_raid}) => id_raid), upcoming.map(({id_raid}) => id_raid), owned], [[2, 1], [4], 1])
+
+    const items = buildFocus({now: NOW, energies: [], entries: [], raids})
+    assert.deepEqual(plain(items.map(({id, name, alert}) => [id, name, alert])), [['raidStart_4', 'Girl 4', true]])
 })
 
 test('every game word a translation uses exists in that language, so no text says "undefined"', () => {
@@ -454,10 +479,11 @@ test('the panel says which pages it still needs, and forgets an old home screen'
     const {window, exports: {findMissingData}} = loadSource('export * from "./modules/DashboardModule/entries"')
     t.after(() => window.close())
     const ids = storage => plain(findMissingData(key => storage[key.replace('HHPlusPlus', '')] ?? null, NOW).map(({id}) => id))
-    assert.deepEqual(ids({}), ['missing_home', 'missing_league', 'missing_season', 'missing_activities', 'missing_pop', 'missing_pachinko', 'missing_champions', 'missing_market'])
+    assert.deepEqual(ids({}), ['missing_home', 'missing_league', 'missing_season', 'missing_activities', 'missing_raids', 'missing_pop', 'missing_pachinko', 'missing_champions', 'missing_market'])
     assert.deepEqual(ids({
         HomeSnapshot: {updatedAt: NOW - 60, events: [], flags: {}, marketAt: NOW + 60},
         Activities: {resetAt: NOW + 60},
+        Raids: [{end: NOW + 60}],
         LeagueTips: {endsAt: NOW + 60, tips: [], fightsLeft: 3},
         SeasonEndTime: NOW + 60,
         TrackedTimes: {pop: NOW, pachinko: [{type: 'great', time: NOW}], champs: {1: {available: true}}}
