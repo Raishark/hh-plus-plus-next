@@ -1,5 +1,6 @@
 @use "sass:map";
 @use "../../common/constants.scss" as *;
+@use "../../common/theme.scss" as t;
 
 $classIcons: (
     "1": var(--script-class-icon-hc),
@@ -37,6 +38,65 @@ $classIcons: (
 @each $carac in $classes {
     .my-hero-stats [carac="carac-#{$carac}"]::before {
         background-image: map.get($classIcons, $carac);
+    }
+}
+
+// summary under each stat upgrade row and the total next to the multiplier
+.upgrade-stats-container {
+    [class^="caracs-"][class$="-container"] {
+        position: relative;
+    }
+
+    .script-stat-summary {
+        position: absolute;
+        right: 14px;
+        bottom: 5px;
+        left: 14px;
+        display: flex;
+        // the text on the right: the bubble of the x1 button covers the left of the last row
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 10px;
+        color: t.$muted;
+        font: 600 11px/14px t.$body;
+        pointer-events: none;
+
+        .script-stat-text {
+            flex: none;
+        }
+
+        .script-stat-bar {
+            flex: 1;
+            height: 4px;
+            overflow: hidden;
+            border-radius: 2px;
+            background: rgb(0 0 0 / 45%);
+
+            span {
+                display: block;
+                height: 100%;
+                border-radius: 2px;
+                background: t.$accent;
+            }
+        }
+
+        &.maxed {
+            color: t.$good;
+
+            .script-stat-bar span {
+                background: t.$good;
+            }
+        }
+    }
+
+    // above the first row, in the empty space: anything added to the multiplier row moves its x1 button and bubble
+    .script-stat-total {
+        position: absolute;
+        right: 4px;
+        bottom: calc(100% + 8px);
+        color: t.$ink;
+        font: 600 13px t.$body;
+        white-space: nowrap;
     }
 }
 

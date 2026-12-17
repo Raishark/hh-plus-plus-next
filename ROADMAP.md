@@ -15,6 +15,7 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 | 3.4.0 | Tarjeta «Datos que faltan» con enlace a cada página que completa el panel; textos de interfaz traducidos al español (solo quedan nombres propios de villanos y mundos, que el juego usa tal cual) |
 | 3.5.0 | Pestaña «Hoy»: objetivos diarios (pociones, siguiente cofre, objetivos que quedan), misiones, competiciones con recompensa por recoger y Lugares de Poder, con una sola visita a Actividades; aviso 6 h antes del reinicio si falta un cofre. Probado en la cuenta real el día del reinicio (0/100 pociones, 11 objetivos, 13 misiones, 2 competiciones por reclamar) |
 | 3.5.1 | Sin textos fijos en inglés: créditos, botón de estadísticas de temporada, botones de postura de la waifu e insignias de mecenas. Español revisado (erratas, verbos en infinitivo, «undefined» en un ajuste) y un test que impide usar palabras del juego que no existen en un idioma. Probado en el juego: créditos y «Estadísticas» en la arena de temporada |
+| 3.6.5 | Mercado: en «Mejora de estadísticas», cada estadística muestra lo comprado del máximo, barra de progreso y el dinero que falta; arriba, el total para todas. Probado en el mercado real a 1234 y 993 px (4 141 de 12 540, 389,8 M cada una, 1,2 B en total). Sin probar tras una compra: se actualiza con el mismo aviso que ya usaba la información emergente |
 | 3.6.4 | Harén: panel de estadísticas con el tema de HH++ (marco, títulos, tarjetas), botón de cerrar, Escape y teclado. Probado en el harén real a 1234 y 993 px |
 | 3.6.3 | Temporada: mojo esperado con signo y probabilidad en píldora con explicación, mejor rival con marco dorado y etiqueta «Mejor» sin mover la tarjeta, ⏱ junto al título. Avisos de HH++ arriba en el centro con cierre a los 12 s. Probado en la arena real a 1234 y 993 px |
 | 3.6.2 | Liga: búsqueda de jugador, encabezados sin cortar (Rango, Puntos, Equipo) y botón ⏱ más arriba en todas las páginas para no tapar tablas. Probado en la liga real con el juego a 993, 1234 y 1669 px de ancho (Nutaku no baja de 993: con la ventana más estrecha añade barra de desplazamiento) |
@@ -35,7 +36,6 @@ Por orden de prioridad.
 8. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
 9. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
 10. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
-11. **Mercado.** `heroStatsPrices` trae el máximo de cada estadística y lo que cuesta subirla: cuánto falta y cuánto cuesta.
 
 ## En investigación
 

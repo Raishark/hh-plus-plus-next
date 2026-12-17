@@ -337,6 +337,9 @@ export const villainBreadcrumbs = {
 export const market = {
     pointsUnbought: 'Stat points buyable to max',
     moneyUnspent: 'Money required to max',
+    statSummary: 'Bought {{bought}} of {{max}} · to the max: {{cost}}',
+    statMaxed: 'All {{max}} bought',
+    statTotal: 'All stats to the max: {{cost}}',
     moneySpent: 'Money spent in market',
     pointsLevel: 'Level-based stat points',
     pointsBought: 'Market-bought stat points',

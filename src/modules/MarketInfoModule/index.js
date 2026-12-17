@@ -57,6 +57,7 @@ class MarketInfoModule extends CoreModule {
     updateStats () {
         const {Hero} = window.shared ? window.shared : window
         const {heroStatsPrices, market_inventory} = window
+        if (!heroStatsPrices) {return}
         const equips = []
         const boosters = []
 
@@ -135,6 +136,45 @@ class MarketInfoModule extends CoreModule {
                 this.$tooltips[carac].html(this.buildCaracTooltipHtml(this.toolipData.caracs[carac]))
             }
         })
+
+        if (market_inventory) {
+            this.showStatSummaries()
+        }
+    }
+
+    // in sight on each upgrade row, not only in the tooltip: how much is bought and what the rest costs
+    showStatSummaries () {
+        let totalUnspent = 0
+        CLASSES.forEach(carac => {
+            const data = this.toolipData.caracs[carac]
+            const $row = $(`.upgrade-stats-container .caracs-${carac}-container`)
+            if (!data || !$row.length) {return}
+            const {boughtStat, unboughtStat, unspent} = data
+            totalUnspent += unspent
+            const max = boughtStat + unboughtStat
+            const percent = max ? Math.min(100, boughtStat / max * 100) : 100
+
+            let $summary = $row.find('.script-stat-summary')
+            if (!$summary.length) {
+                $summary = $('<div class="script-stat-summary"><span class="script-stat-text"></span><span class="script-stat-bar"><span></span></span></div>')
+                $row.append($summary)
+            }
+            $summary.find('.script-stat-text').text(unboughtStat > 0
+                ? this.label('statSummary', {bought: I18n.nThousand(boughtStat), max: I18n.nThousand(max), cost: I18n.nRounding(unspent, 1, 1)})
+                : this.label('statMaxed', {max: I18n.nThousand(max)}))
+            $summary.find('.script-stat-bar > span').css('width', `${percent}%`)
+            $summary.toggleClass('maxed', unboughtStat <= 0)
+        })
+
+        const $first = $(`.upgrade-stats-container .caracs-${CLASSES[0]}-container`)
+        if ($first.length) {
+            let $total = $first.find('.script-stat-total')
+            if (!$total.length) {
+                $total = $('<div class="script-stat-total"></div>')
+                $first.append($total)
+            }
+            $total.text(totalUnspent > 0 ? this.label('statTotal', {cost: I18n.nRounding(totalUnspent, 1, 1)}) : '')
+        }
     }
 
     buildCaracTooltipHtml(data) {
