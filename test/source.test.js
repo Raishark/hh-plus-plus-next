@@ -495,6 +495,29 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     assert.deepEqual([sum.count, sum.averageLevel, sum.canLevel, sum.toAwaken, sum.missingStars, sum.maxed], [3, 383, 1, 1, 1, 1])
 })
 
+test('club: how contributions are shared, your place, and what each member gave since an earlier day', t => {
+    const {window, exports: {clubSummary, recordClub, changesSince}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
+    t.after(() => window.close())
+    const member = (id_member, contribution_points, level = 100) => ({id_member, contribution_points, level})
+    const members = [member(1, 600), member(2, 300), member(3, 0, 200), member(4, 100), member(5, 0)]
+    assert.deepEqual(plain(clubSummary(members, 4)), {members: 5, total: 1000, average: 200, median: 100, top3Share: 1, idle: 2, averageLevel: 120, heroRank: 3, heroShare: 0.1})
+    assert.equal(clubSummary(members.slice(0, 4), 9).median, 200, 'even count: middle two averaged')
+    assert.equal(clubSummary(members, 9).heroRank, 0, 'not in the club')
+    assert.equal(clubSummary([], 1).total, 0)
+
+    let history = recordClub([], '2026-12-15', members)
+    history = recordClub(history, '2026-12-16', [member(1, 650), member(2, 300)])
+    history = recordClub(history, '2026-12-16', [member(1, 700), member(2, 310)])
+    assert.deepEqual(plain(history.map(({day}) => day)), ['2026-12-15', '2026-12-16'], 'one entry a day, the last one wins')
+    const now = [member(1, 760), member(2, 310), member(6, 50)]
+    assert.deepEqual(plain(changesSince(history, '2026-12-17', now)), {since: '2026-12-16', byId: {1: 60, 2: 0}, total: 60}, 'new members have no earlier figure')
+    assert.deepEqual(plain(changesSince(history, '2026-12-16', now)).since, '2026-12-15', 'today does not count')
+    assert.equal(changesSince([], '2026-12-17', now), null)
+    let long = []
+    for (let day = 1; day <= 35; day++) {long = recordClub(long, `2026-11-${`${day}`.padStart(2, '0')}`, members)}
+    assert.equal(long.length, 30, 'only the last 30 days are kept')
+})
+
 test('every game word a translation uses exists in that language, so no text says "undefined"', () => {
     const fs = require('node:fs')
     const path = require('node:path')

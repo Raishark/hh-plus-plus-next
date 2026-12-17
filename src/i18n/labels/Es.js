@@ -89,6 +89,7 @@ export const config = {
     marketEquipsFilter: 'Filtro de equipamiento en el mercado',
     harem: 'Información del harén',
     haremList: 'Mis chicas: tabla del harén',
+    clubStats: 'Cifras del club y aportaciones',
     league: 'Información de la liga',
     league_board: 'Mostrar los mejores de la liga',
     league_promo: 'Mostrar información de ascenso',
@@ -246,6 +247,17 @@ export const market = {
     youCanGive: 'Puedes dar un total de <b>{{value}}</b> {{currency}}.'
 }
 
+export const clubStats = {
+    title: 'Cifras del club',
+    total: 'aportado en total',
+    average: 'de media',
+    medianTip: 'Mediana: {{median}}',
+    top3: 'lo aportan los 3 primeros',
+    idle: 'sin aportar',
+    level: 'nivel medio',
+    you: 'tu puesto ({{share}})',
+    since: 'desde el {{day}}',
+}
 export const haremList = {
     open: 'Mis chicas: buscar, filtrar, ordenar y comparar',
     title: 'Mis chicas',
@@ -715,6 +727,7 @@ export const configHelp = {
     market: 'Valor de tu inventario y puntos de atributo que te faltan por comprar.',
     marketEquipsFilter: 'Filtra tu equipamiento en el mercado.',
     harem: 'Totales del harén y lo que cuesta subir y mejorar cada personaje.',
+    clubStats: 'En la página del club: total aportado, media, reparto, quién no aporta, tu puesto y lo que ha aportado cada miembro desde el último día que la visitaste. El historial se queda en este navegador.',
     haremList: 'Un botón en el harén con todas tus chicas en una tabla: busca, filtra, ordena por columnas, compara y mira qué le falta a cada una.',
     league: 'Combates restantes, puntuación esperada y puntos para ascender o mantenerte.',
     simFight: 'Calcula tu probabilidad de ganar y los puntos esperados antes de cada combate. No combate por ti.',

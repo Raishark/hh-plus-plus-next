@@ -67,6 +67,7 @@ export const config = {
     marketEquipsFilter: 'Equips filter at the market',
     harem: 'Harem information',
     haremList: 'My girls: harem table',
+    clubStats: 'Club figures and contributions',
     league: 'League information',
     league_board: 'Show the league tops',
     league_promo: 'Show promotion information',
@@ -358,6 +359,17 @@ export const market = {
     youCanGive: 'You can give a total of <b>{{value}}</b> {{currency}}.'
 }
 
+export const clubStats = {
+    title: 'Club figures',
+    total: 'given in total',
+    average: 'on average',
+    medianTip: 'Median: {{median}}',
+    top3: 'given by the top 3',
+    idle: 'not giving',
+    level: 'average level',
+    you: 'your place ({{share}})',
+    since: 'since {{day}}',
+}
 export const haremList = {
     open: 'My girls: search, filter, sort and compare',
     title: 'My girls',
@@ -827,6 +839,7 @@ export const configHelp = {
     market: 'Value of your inventory and stat points left to buy.',
     marketEquipsFilter: 'Filters your equipment in the market.',
     harem: 'Harem totals, and the cost of levelling and upgrading each character.',
+    clubStats: 'On the club page: total given, average, how it is shared, who is not giving, your place and what each member gave since the last day you visited it. The history stays in this browser.',
     haremList: 'A button in the harem with all your girls in a table: search, filter, sort by column, compare and see what each one still needs.',
     league: 'Fights left, expected score, and points to promote or stay.',
     simFight: 'Calculates your win chance and expected points before each fight. It does not fight for you.',

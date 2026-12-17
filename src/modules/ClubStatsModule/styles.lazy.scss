@@ -1,0 +1,50 @@
+@use '../../common/theme' as t;
+
+// the club's figures, beside the «Members» tab
+#club_members > .tabs-switcher .script-club-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    gap: 2px 4px;
+    flex: 1 1 0;
+    justify-content: flex-end;
+    margin: 0;
+    // clear of the HH++ timer button on the right edge
+    padding: 0 60px 0 8px;
+    list-style: none;
+
+    li {
+        padding: 1px 7px;
+        border: 1px solid t.$line;
+        border-radius: 999px;
+        background: t.$card;
+        color: t.$ink;
+        font: 11px/14px t.$body;
+        white-space: nowrap;
+    }
+
+    strong {
+        color: t.$accent;
+    }
+}
+
+// each member's share of the club total, and what they gave since an earlier day
+#members .data-row [column=contribution_points] p {
+    position: relative;
+
+    .script-club-share {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        color: t.$muted;
+        font: 11px/13px t.$body;
+        text-align: center;
+        white-space: nowrap;
+
+        &.up {
+            color: t.$good;
+        }
+    }
+}

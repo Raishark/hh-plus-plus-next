@@ -29,7 +29,7 @@ test('every module is registered, configurable and the config pane opens', async
 
     window.$('.hh-plus-plus-config-button').trigger('click')
     // 86 settings from HH++ 1.41.7 on Hentai Heroes + 2 from the dashboard; update it when adding settings
-    assert.equal(window.$('.hh-plus-plus-config-panel input[type=checkbox]').length, 89)
+    assert.equal(window.$('.hh-plus-plus-config-panel input[type=checkbox]').length, 90)
 
     const visible = () => window.$('.config-setting').filter((i, setting) => !setting.hidden).length
     const onTab = visible()
