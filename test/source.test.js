@@ -507,6 +507,24 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     assert.equal(recommend(rows, 'gold', 5).every(({ratio}) => ratio > 0), true)
 })
 
+test('teams: the strongest team, by synergy, and what changes from the saved one', t => {
+    const {window, exports: {planTeams, savedTeam, difference, synergiesOf}} = loadSource('export * from "./modules/HaremListModule/teams"')
+    t.after(() => window.close())
+    const plan = {size: 2, elements: [{type: 'fire', name: 'crit', perGirl: 0.1, max: 0.7, harem: 0.1}, {type: 'water', name: 'heal', perGirl: 0.03, max: 0.21, harem: 0.04}]}
+    const girl = (id, element, power, rolesPower = power) => ({id, name: `G${id}`, element, power, rolesPower})
+    const rows = [girl('1', 'fire', 900), girl('2', 'water', 800, 2000), girl('3', 'water', 700), girl('4', 'fire', 100)]
+    assert.deepEqual(plain(synergiesOf(rows.slice(0, 2), plan.elements).map(({count, value}) => [count, +value.toFixed(3)])), [[1, 0.2], [1, 0.07]], 'harem part + girls x bonus per girl')
+    const {best, byElement} = planTeams(rows, plan)
+    assert.deepEqual([plain(best.girls.map(({id}) => id)), best.power], [['1', '2'], 1700])
+    assert.deepEqual(plain(byElement.map(({element, power}) => [element, power])), [['fire', 1000], ['water', 1500]], 'as many girls of the element as fit')
+    assert.deepEqual(plain(planTeams(rows, plan, 'roles').best.girls.map(({id}) => id)), ['2', '1'], 'role blessings count in the modes with roles')
+    const saved = savedTeam({id: 9, girls: ['3', '4', '99'], power: 800, modes: ['leagues']}, rows, plan)
+    assert.deepEqual([saved.power, saved.missing, saved.gamePower], [800, 1, 800], 'a girl HH++ has not seen is counted as missing')
+    const change = difference(best, saved)
+    assert.equal(change.power, 900)
+    assert.deepEqual(plain(change.synergies.map(({type}) => type)), [], 'one fire and one water in both: no synergy moves')
+})
+
 test('blessings: the condition line names the category in any language', t => {
     const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
     t.after(() => window.close())

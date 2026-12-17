@@ -5,6 +5,7 @@ import { lsKeys } from '../../common/Constants'
 import { ELEMENTS } from '../../data/Elements'
 import { RARITIES } from '../../data/Rarities'
 import { toRows, filterRows, sortRows, summarize, recommend } from './rows'
+import { planTeams, savedTeam, difference } from './teams'
 
 import styles from './styles.lazy.scss'
 
@@ -165,7 +166,47 @@ class HaremListModule extends CoreModule {
         return `<section><h2>${label(`advice_${goal}`)}</h2>${picks.length ? `<ol>${picks.map(({row, gain, cost, ratio}) => `<li><strong>${esc(row.name)}</strong> ≈ +${I18n.nThousand(gain)} <small>${label(`adviceCost_${goal}`, {cost: I18n.nRounding(cost, 1, 1), ratio: I18n.nRounding(ratio, 1, 0)})}</small></li>`).join('')}</ol>` : `<p class="harem-list-hint">${label('adviceNone')}</p>`}</section>`
     }).join('')}</div>
                 </details>`
-            const staleBlessings = sync && Helpers.lsGet(lsKeys.BLESSINGS)?.current?.ends_at - 7 * 24 * 3600 > sync.at
+            const plan = Helpers.lsGet(lsKeys.TEAM_PLAN)
+            const teamsLink = `<a href="${Helpers.getHref('/teams.html?battle_type=leagues')}">${label('teamsPage')}</a>`
+            const percent = value => `${value > 0 ? '+' : ''}${I18n.nRounding(value * 100, 1, 0)} %`
+            const teamsBlock = () => {
+                if (!plan?.elements?.length) {return `<p class="harem-list-hint">${label('teamsNoData', {teams: teamsLink})}</p>`}
+                const mode = state.teamMode === 'roles' ? 'roles' : 'classic'
+                const saved = plan.teams.map(team => savedTeam(team, rows, plan, mode))
+                const current = saved.find(team => team.modes.includes('leagues')) || saved[0]
+                const {best, byElement} = planTeams(rows, plan, mode)
+                const options = [{title: label('teamBest'), ...best}, ...byElement.map(team => ({title: label('teamElement', {element: names.element(team.element)}), ...team}))]
+                    .sort((a, b) => b.power - a.power).slice(0, 6)
+                const synergyText = list => list.filter(({count}) => count).map(({type, name, count, value}) => `<span tooltip="${esc(names.element(type))}">${esc(name)} ${percent(value)}<small>×${count}</small></span>`).join(' ')
+                const row = (team, title, against) => {
+                    const diff = against && difference(team, against)
+                    return `<tr><th scope="row">${title}</th>
+                        <td>${team.girls.map(girl => esc(girl.name)).join(', ')}</td>
+                        <td>${I18n.nThousand(team.power)}${diff ? `<small class="${diff.power >= 0 ? 'up' : 'down'}">${diff.power >= 0 ? '+' : ''}${I18n.nThousand(diff.power)}</small>` : ''}</td>
+                        <td>${diff ? diff.synergies.map(({name, change}) => `<span class="${change > 0 ? 'up' : 'down'}">${esc(name)} ${percent(change)}</span>`).join(' ') || label('teamSame') : synergyText(team.synergies)}</td></tr>`
+                }
+                return `
+                    <div class="harem-list-controls harem-list-team-controls">
+                        <select class="harem-list-filter" name="teamMode" aria-label="${label('teamMode')}">
+                            <option value="classic"${mode === 'classic' ? ' selected' : ''}>${label('teamMode_classic')}</option>
+                            <option value="roles"${mode === 'roles' ? ' selected' : ''}>${label('teamMode_roles')}</option>
+                        </select>
+                        <span class="harem-list-hint">${label('teamsNote', {date: new Date(plan.at * 1000).toLocaleDateString(I18n.getLang(), {day: 'numeric', month: 'short'}), teams: teamsLink})}</span>
+                    </div>
+                    <div class="harem-list-scroll"><table class="harem-list-teams">
+                        <thead><tr><th scope="col">${label('teamCol_team')}</th><th scope="col">${label('teamCol_girls')}</th><th scope="col">${label('teamCol_power')}</th><th scope="col">${label('teamCol_synergies')}</th></tr></thead>
+                        <tbody>
+                            ${current ? row(current, `${label('teamCurrent')}${current.missing ? ` <small>${label('teamMissing', {count: current.missing})}</small>` : ''}`) : ''}
+                            ${options.map(team => row(team, team.title, current)).join('')}
+                        </tbody>
+                    </table></div>`
+            }
+            const teams = `
+                <details class="harem-list-advice harem-list-team-plan"${state.teamsOpen ? ' open' : ''}>
+                    <summary>${label('teamsTitle')}</summary>
+                    ${teamsBlock()}
+                </details>`
+            const staleBlessings =sync && Helpers.lsGet(lsKeys.BLESSINGS)?.current?.ends_at - 7 * 24 * 3600 > sync.at
 
             $panel.html(`
                 <header>
@@ -193,6 +234,7 @@ class HaremListModule extends CoreModule {
                 </ul>
                 <div class="harem-list-compare">${compare}</div>
                 ${advice}
+                ${teams}
                 <div class="harem-list-scroll">
                     <table class="harem-list-table">
                         <thead><tr><th scope="col"><span class="sr-only">${label('compareTitle')}</span></th>${head}</tr></thead>
@@ -225,7 +267,7 @@ class HaremListModule extends CoreModule {
             $panel.find(`.harem-list-filter[name=${event.target.name}]`).trigger('focus')
         })
         $panel.on('toggle', '.harem-list-advice', event => {
-            state.advice = event.target.open
+            state[$(event.target).hasClass('harem-list-team-plan') ? 'teamsOpen' : 'advice'] = event.target.open
             save()
         })
         $panel.on('click', '.harem-list-reset', () => {

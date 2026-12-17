@@ -38,6 +38,19 @@ class TeamsCollector {
                 }
 
                 const team_list = Object.keys(teams_data).map((key) => teams_data[key])
+                // for the team planner: how the game counts synergies, and the saved teams with the game's own power
+                const saved = team_list.filter(({id_team, girls_ids}) => id_team && girls_ids?.length)
+                const synergies = saved.find(({synergies}) => synergies?.length)?.synergies
+                if (synergies) {
+                    Helpers.lsSet(lsKeys.TEAM_PLAN, {
+                        at: window.server_now_ts,
+                        size: saved[0].max_team_size || 7,
+                        elements: synergies.map(({element: {type}, bonus_identifier, team_bonus_per_girl, team_bonus_max_amount, harem_bonus_multiplier}) =>
+                            ({type, name: `${bonus_identifier || ''}`.trim(), perGirl: +team_bonus_per_girl, max: +team_bonus_max_amount, harem: +harem_bonus_multiplier})),
+                        teams: saved.map(({id_team, girls_ids, total_power, selected_for_battle_type}) =>
+                            ({id: id_team, girls: girls_ids.map(String), power: +total_power, modes: selected_for_battle_type || []})),
+                    })
+                }
                 const teamsDict = {}
                 const teamIds = []
 

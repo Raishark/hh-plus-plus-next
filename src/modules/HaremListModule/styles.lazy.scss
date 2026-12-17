@@ -130,6 +130,58 @@
         }
     }
 
+    .harem-list-coverage a, .harem-list-hint a {
+        color: t.$accent;
+    }
+
+    .harem-list-team-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0 6px;
+    }
+
+    .harem-list-teams {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        color: t.$ink;
+
+        th, td {
+            padding: 4px 6px;
+            border-bottom: 1px solid t.$line;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        thead th {
+            color: t.$muted;
+            font-weight: normal;
+        }
+
+        tbody th {
+            white-space: nowrap;
+        }
+
+        small {
+            margin-left: 4px;
+            color: t.$muted;
+        }
+
+        td span {
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .up {
+            color: t.$good;
+        }
+
+        .down {
+            color: t.$bad;
+        }
+    }
     .harem-list-blessed {
         margin-left: 3px;
         color: t.$accent;
