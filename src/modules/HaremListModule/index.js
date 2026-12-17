@@ -1,0 +1,238 @@
+import CoreModule from '../CoreModule'
+import Helpers from '../../common/Helpers'
+import I18n from '../../i18n'
+import { lsKeys } from '../../common/Constants'
+import { ELEMENTS } from '../../data/Elements'
+import { RARITIES } from '../../data/Rarities'
+import { toRows, filterRows, sortRows, summarize } from './rows'
+
+import styles from './styles.lazy.scss'
+
+const {$} = Helpers
+
+const MODULE_KEY = 'haremList'
+const COMPARE_MAX = 3
+const STATE_KEY = lsKeys.HAREM_LIST
+
+const esc = text => `${text}`.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`)
+
+// the table's columns: sort key, how a cell reads
+const COLUMNS = [
+    {key: 'name'},
+    {key: 'rarity'},
+    {key: 'element'},
+    {key: 'carac'},
+    {key: 'level'},
+    {key: 'stars'},
+    {key: 'figure'},
+    {key: 'perHour'},
+    {key: 'mainStat'},
+    {key: 'xpToCap'},
+]
+
+// what the comparison shows, and whether more or less is better
+const COMPARED = [
+    ['level', 1], ['graded', 1], ['perHour', 1], ['mainStat', 1], ['baseSum', 1], ['xpToCap', -1], ['affToMax', -1],
+]
+
+class HaremListModule extends CoreModule {
+    constructor () {
+        super({
+            baseKey: MODULE_KEY,
+            label: I18n.getModuleLabel('config', MODULE_KEY),
+            default: true
+        })
+        this.label = I18n.getModuleLabel.bind(this, MODULE_KEY)
+    }
+
+    shouldRun () {
+        return (Helpers.isCurrentPage('characters') || Helpers.isCurrentPage('harem')) && !Helpers.isCurrentPage('hero')
+    }
+
+    run () {
+        if (this.hasRun || !this.shouldRun()) {return}
+
+        styles.use()
+        Helpers.defer(() => this.attach())
+
+        this.hasRun = true
+    }
+
+    loadState () {
+        return {search: '', rarity: '', element: '', carac: '', pending: '', sort: 'level', direction: 'desc', compare: [], ...(Helpers.lsGet(STATE_KEY) || {})}
+    }
+
+    // the game's own names for rarities, classes, elements and roles
+    names () {
+        const design = window.GT?.design || {}
+        const plain = text => `${text || ''}`.split('<')[0].trim()
+        return {
+            rarity: rarity => plain(design[`girls_rarity_${rarity}`]) || rarity,
+            carac: carac => plain(design[`class_${['hardcore', 'charm', 'knowhow'][carac - 1]}`]) || carac,
+            element: element => plain(design[`${element}_flavor_element`]) || element,
+        }
+    }
+
+    attach () {
+        const label = this.label
+        const $button = $(`<button type="button" class="harem-list-toggle" tooltip="${label('open')}" aria-label="${label('open')}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>`)
+        const $panel = $(`<div class="harem-list-panel" role="dialog" aria-modal="true" aria-label="${label('title')}" hidden></div>`)
+        const $overlay = $('<div class="harem-list-overlay" hidden></div>')
+        // the game redraws the harem's left column from its HTML once its girls load: the button may be a copy, so clicks are delegated and it is put back if missing
+        const placeButton = () => {
+            if (!$('#harem_left .harem-list-toggle').length) {$('#harem_left').append($button)}
+        }
+        placeButton()
+        $(document).on('girl-dictionary:updated', placeButton)
+        Helpers.onAjaxResponse(/action=get_girls_list/i, placeButton)
+        $('body').append($overlay).append($panel)
+
+        let state = this.loadState()
+        const save = () => Helpers.lsSet(STATE_KEY, state)
+        let rows = []
+
+        const open = async () => {
+            const {GIRL_MAX_LEVEL} = window
+            rows = toRows(await Helpers.getGirlDictionary(), GIRL_MAX_LEVEL || 750)
+            render()
+            $panel.prop('hidden', false)
+            $overlay.prop('hidden', false)
+            $panel.find('.harem-list-search').trigger('focus')
+        }
+        const close = () => {
+            $panel.prop('hidden', true)
+            $overlay.prop('hidden', true)
+            $('.harem-list-toggle').trigger('focus')
+        }
+
+        const render = () => {
+            const names = this.names()
+            const shown = sortRows(filterRows(rows, state), state.sort, state.direction)
+            const sum = summarize(shown)
+            const owned = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)?.girls
+            const option = (value, text, current) => `<option value="${value}"${`${value}` === `${current}` ? ' selected' : ''}>${esc(text)}</option>`
+            const select = (name, all, values, text) => `<select class="harem-list-filter" name="${name}" aria-label="${label(`filter_${name}`)}">${option('', all, state[name])}${values.map(value => option(value, text(value), state[name])).join('')}</select>`
+            const pendingText = row => row.pending.length
+                ? row.pending.map(flag => flag === 'level' ? label('needLevel', {xp: I18n.nRounding(row.xpToCap, 1, 1)})
+                    : flag === 'stars' ? label('needStars', {stars: row.grade - row.graded, aff: I18n.nRounding(row.affToMax, 1, 1)})
+                        : label('needAwaken')).join(' · ')
+                : label('maxed')
+            const cell = (row, key) => {
+                switch (key) {
+                case 'name': return `<a href="${Helpers.getHref(`/characters/${row.id}`)}">${esc(row.name)}</a>`
+                case 'rarity': return `<span class="harem-list-rarity ${row.rarity}">${esc(names.rarity(row.rarity))}</span>`
+                case 'element': return `<span class="${row.element}_element_icn" tooltip="${esc(names.element(row.element))}" aria-label="${esc(names.element(row.element))}"></span>`
+                case 'carac': return esc(names.carac(row.carac))
+                case 'level': return `${row.level}<small>/${row.levelCap}</small>`
+                case 'stars': return `${row.graded}<small>/${row.grade}</small>`
+                case 'figure': return row.figure || '—'
+                case 'perHour': return I18n.nRounding(row.perHour, 1, 0)
+                case 'mainStat': return row.mainStat || '—'
+                case 'xpToCap': return `<span class="harem-list-pending${row.pending.length ? '' : ' done'}">${pendingText(row)}</span>`
+                }
+            }
+            const head = COLUMNS.map(({key}) => {
+                const sorted = state.sort === key
+                const aria = sorted ? (state.direction === 'asc' ? 'ascending' : 'descending') : 'none'
+                return `<th scope="col" aria-sort="${aria}"><button type="button" class="harem-list-sort" data-key="${key}">${label(`col_${key}`)}${sorted ? (state.direction === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>`
+            }).join('')
+            const body = shown.map(row => {
+                const checked = state.compare.includes(row.id)
+                return `<tr${checked ? ' class="compared"' : ''}><td><input type="checkbox" class="harem-list-compare-box" data-id="${row.id}" aria-label="${label('compareOne', {name: esc(row.name)})}"${checked ? ' checked' : ''}></td>${COLUMNS.map(({key}) => `<td class="col-${key}">${cell(row, key)}</td>`).join('')}</tr>`
+            }).join('')
+
+            const compared = state.compare.map(id => rows.find(row => row.id === id)).filter(Boolean)
+            const best = (key, better) => Math[better > 0 ? 'max' : 'min'](...compared.map(row => row[key]))
+            const compare = compared.length > 1 ? `
+                <table class="harem-list-compare-table">
+                    <caption>${label('compareTitle')}</caption>
+                    <thead><tr><td></td>${COMPARED.map(([key]) => `<th scope="col">${label(`cmp_${key}`)}</th>`).join('')}<td></td></tr></thead>
+                    <tbody>${compared.map(row => `<tr><th scope="row">${esc(row.name)}</th>${COMPARED.map(([key, better]) => `<td${row[key] === best(key, better) ? ' class="best"' : ''}>${I18n.nThousand(row[key])}</td>`).join('')}<td><button type="button" class="harem-list-uncompare" data-id="${row.id}" aria-label="${label('uncompare', {name: esc(row.name)})}">×</button></td></tr>`).join('')}</tbody>
+                </table>` : `<p class="harem-list-hint">${label('compareHint', {max: COMPARE_MAX})}</p>`
+
+            $panel.html(`
+                <header>
+                    <h1>${label('title')}</h1>
+                    <button type="button" class="harem-list-close" aria-label="${I18n.getModuleLabel('dashboard', 'close')}">×</button>
+                </header>
+                <p class="harem-list-coverage">${owned && rows.length < owned ? label('coverage', {known: rows.length, owned}) : label('coverageAll', {known: rows.length})}</p>
+                <div class="harem-list-controls">
+                    <input type="search" class="harem-list-search" placeholder="${label('search')}" aria-label="${label('search')}" value="${esc(state.search)}">
+                    ${select('rarity', label('allRarities'), RARITIES, names.rarity)}
+                    ${select('element', label('allElements'), ELEMENTS, names.element)}
+                    ${select('carac', label('allClasses'), [1, 2, 3], names.carac)}
+                    ${select('pending', label('allStates'), ['level', 'awaken', 'stars', 'max'], value => label(`state_${value}`))}
+                    <button type="button" class="harem-list-reset">${label('reset')}</button>
+                </div>
+                <ul class="harem-list-summary">
+                    <li><strong>${sum.count}</strong> ${label('sumGirls')}</li>
+                    <li><strong>${sum.averageLevel}</strong> ${label('sumLevel')}</li>
+                    <li><strong>${I18n.nRounding(sum.perHour, 1, 0)}</strong> ${label('sumIncome')}</li>
+                    <li><strong>${sum.canLevel}</strong> ${label('sumCanLevel', {xp: I18n.nRounding(sum.xpToCap, 1, 1)})}</li>
+                    <li><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
+                    <li><strong>${sum.missingStars}</strong> ${label('sumStars', {aff: I18n.nRounding(sum.affToMax, 1, 1)})}</li>
+                    <li><strong>${sum.maxed}</strong> ${label('sumMaxed')}</li>
+                </ul>
+                <div class="harem-list-compare">${compare}</div>
+                <div class="harem-list-scroll">
+                    <table class="harem-list-table">
+                        <thead><tr><th scope="col"><span class="sr-only">${label('compareTitle')}</span></th>${head}</tr></thead>
+                        <tbody>${body || `<tr><td colspan="${COLUMNS.length + 1}" class="harem-list-empty">${label('empty')}</td></tr>`}</tbody>
+                    </table>
+                </div>
+            `)
+        }
+
+        $(document).on('click', '.harem-list-toggle', open)
+        $overlay.on('click', close)
+        $panel.on('click', '.harem-list-close', close)
+        $(document).on('keydown', event => {
+            if (event.key === 'Escape' && !$panel.prop('hidden')) {close()}
+        })
+        $panel.on('input', '.harem-list-search', event => {
+            state.search = event.target.value
+            save()
+            // keep the cursor in the search box while the table follows the typing
+            const position = event.target.selectionStart
+            render()
+            const $search = $panel.find('.harem-list-search')
+            $search.trigger('focus')
+            $search[0].setSelectionRange(position, position)
+        })
+        $panel.on('change', '.harem-list-filter', event => {
+            state[event.target.name] = event.target.value
+            save()
+            render()
+            $panel.find(`.harem-list-filter[name=${event.target.name}]`).trigger('focus')
+        })
+        $panel.on('click', '.harem-list-reset', () => {
+            state = {...state, search: '', rarity: '', element: '', carac: '', pending: ''}
+            save()
+            render()
+        })
+        $panel.on('click', '.harem-list-sort', event => {
+            const {key} = event.currentTarget.dataset
+            state.direction = state.sort === key && state.direction === 'desc' ? 'asc' : 'desc'
+            state.sort = key
+            save()
+            render()
+            $panel.find(`.harem-list-sort[data-key=${key}]`).trigger('focus')
+        })
+        // a compared girl can be dropped even when the filters hide her row
+        $panel.on('click', '.harem-list-uncompare', event => {
+            state.compare = state.compare.filter(id => id !== event.currentTarget.dataset.id)
+            save()
+            render()
+        })
+        $panel.on('change', '.harem-list-compare-box', event => {
+            const {id} = event.target.dataset
+            state.compare = event.target.checked
+                ? [...state.compare.filter(other => other !== id), id].slice(-COMPARE_MAX)
+                : state.compare.filter(other => other !== id)
+            save()
+            render()
+        })
+    }
+}
+
+export default HaremListModule

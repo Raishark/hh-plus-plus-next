@@ -42,7 +42,7 @@ const label = I18n.getModuleLabel.bind(I18n, 'configPane')
 const CATEGORIES = {
     general: [],
     combat: ['villain', 'simFight', 'league', 'leagueQuickNav', 'seasonStats', 'battleEndstate', 'champions', 'labyrinth', 'raid', 'villainBreadcrumbs', 'teamsFilter'],
-    harem: ['harem', 'haremTeamsFilter', 'upgradeInfo', 'upgradeQuickNav', 'rewardShards', 'blessingSpreadsheetLink', 'gemStock'],
+    harem: ['harem', 'haremList', 'haremTeamsFilter', 'upgradeInfo', 'upgradeQuickNav', 'rewardShards', 'blessingSpreadsheetLink', 'gemStock'],
     shop: ['market', 'marketEquipsFilter', 'disableDragDrop', 'pachinkoNames', 'overridePachinkoConfirm'],
     home: ['homeScreen', 'homeScreenIcons', 'homeScreenOrder', 'homeScreenOldish', 'improvedWaifu', 'eventEndIndicators', 'refresh'],
     activities: ['popSort', 'sortDailyMissions', 'contestSummary', 'hideClaimedRewards', 'staticBackground', 'sidequestCompletionMarkers'],

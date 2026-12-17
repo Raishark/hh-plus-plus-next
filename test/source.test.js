@@ -467,6 +467,34 @@ test('economy: resources by day, salaries per hour, raids of girls not owned and
     assert.deepEqual(plain(items.map(({id, name, alert}) => [id, name, alert])), [['raidStart_4', 'Girl 4', true]])
 })
 
+test('harem table: owned girls with what is left to upgrade, filtered, sorted and summed up', t => {
+    const {window, exports: {toRows, filterRows, sortRows, summarize}} = loadSource('export * from "./modules/HaremListModule/rows"')
+    t.after(() => window.close())
+    const girl = (name, rarity, level, level_cap, graded, grade, extra = {}) => ({name, shards: 100, rarity, element: 'fire', class: 1, level, level_cap, graded, grade, xp: 0, affection: 0, salary: 600, base_caracs: [10, 4, 5], ...extra})
+    const dictionary = new Map([
+        ['1', girl('Ana', 'common', 100, 250, 1, 3)],
+        ['2', girl('Bea', 'legendary', 750, 750, 5, 5, {element: 'water', class: 2})],
+        ['3', girl('Cleo', 'epic', 300, 300, 3, 3)],
+        ['4', girl('Dora', 'mythic', 40, 250, 0, 6, {shards: 40})],
+        ['5', {name: 'Eva', shards: 100, rarity: 'rare'}],
+    ])
+    const rows = toRows(dictionary, 750)
+    assert.deepEqual(plain(rows.map(({name, pending}) => [name, pending])), [['Ana', ['level', 'stars']], ['Bea', []], ['Cleo', ['awaken']]], 'only owned girls with a level; what each one still needs')
+    assert.ok(rows[0].xpToCap > 0 && rows[0].affToMax > 0, 'XP to her cap and affection to her last star')
+    assert.equal(rows[1].xpToCap + rows[1].affToMax, 0)
+    assert.deepEqual([rows[0].mainStat, rows[1].mainStat, rows[0].baseSum, rows[0].perHour], [10, 4, 19, 400])
+
+    assert.deepEqual(plain(filterRows(rows, {search: 'b'}).map(({name}) => name)), ['Bea'], 'search by name, any case')
+    assert.deepEqual(plain(filterRows(rows, {element: 'fire', pending: 'awaken'}).map(({name}) => name)), ['Cleo'])
+    assert.deepEqual(plain(filterRows(rows, {pending: 'max'}).map(({name}) => name)), ['Bea'])
+    assert.deepEqual(plain(filterRows(rows, {carac: '2'}).map(({name}) => name)), ['Bea'])
+    assert.deepEqual(plain(sortRows(rows, 'rarity').map(({name}) => name)), ['Bea', 'Cleo', 'Ana'], 'rarity in the game\'s order')
+    assert.deepEqual(plain(sortRows(rows, 'level', 'asc').map(({name}) => name)), ['Ana', 'Cleo', 'Bea'])
+    assert.deepEqual(plain(sortRows(rows, 'name', 'asc').map(({name}) => name)), ['Ana', 'Bea', 'Cleo'])
+    const sum = summarize(rows)
+    assert.deepEqual([sum.count, sum.averageLevel, sum.canLevel, sum.toAwaken, sum.missingStars, sum.maxed], [3, 383, 1, 1, 1, 1])
+})
+
 test('every game word a translation uses exists in that language, so no text says "undefined"', () => {
     const fs = require('node:fs')
     const path = require('node:path')
