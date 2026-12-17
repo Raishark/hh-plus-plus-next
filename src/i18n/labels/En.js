@@ -475,6 +475,11 @@ export const haremList = {
     teamBest: 'Most power',
     teamElement: '{{element}} synergy',
     teamSame: 'Same synergies',
+    sumGold: 'gold for the pending stars (you have {{gold}}; with your salaries: {{time}})',
+    sumGoldTip: 'The game\'s gold cost of each star, once her affection is reached. The time is an estimate: it only counts the salaries of the girls the filters show, collected on time.',
+    now: 'now',
+    inHours: '≈ {{count}} h',
+    inDays: '≈ {{count}} days',
 }
 export const harem = {
     marketRestocked: '> The <a href="{{href}}">Market</a> restocked since your last visit.',

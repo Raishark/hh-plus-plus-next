@@ -166,6 +166,8 @@ class HaremListModule extends CoreModule {
         return `<section><h2>${label(`advice_${goal}`)}</h2>${picks.length ? `<ol>${picks.map(({row, gain, cost, ratio}) => `<li><strong>${esc(row.name)}</strong> ≈ +${I18n.nThousand(gain)} <small>${label(`adviceCost_${goal}`, {cost: I18n.nRounding(cost, 1, 1), ratio: I18n.nRounding(ratio, 1, 0)})}</small></li>`).join('')}</ol>` : `<p class="harem-list-hint">${label('adviceNone')}</p>`}</section>`
     }).join('')}</div>
                 </details>`
+            const gold = +window.shared?.Hero?.currencies?.soft_currency || 0
+            const hours = value => value <= 0 ? label('now') : value < 48 ? label('inHours', {count: Math.ceil(value)}) : label('inDays', {count: Math.ceil(value / 24)})
             const plan = Helpers.lsGet(lsKeys.TEAM_PLAN)
             const teamsLink = `<a href="${Helpers.getHref('/teams.html?battle_type=leagues')}">${label('teamsPage')}</a>`
             const percent = value => `${value > 0 ? '+' : ''}${I18n.nRounding(value * 100, 1, 0)} %`
@@ -231,6 +233,9 @@ class HaremListModule extends CoreModule {
                     <li><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
                     <li><strong>${sum.missingStars}</strong> ${label('sumStars', {aff: I18n.nRounding(sum.affToMax, 1, 1)})}</li>
                     <li><strong>${sum.maxed}</strong> ${label('sumMaxed')}</li>
+                    ${sum.goldToStars ? `<li tooltip="${esc(label('sumGoldTip'))}"><strong>${I18n.nRounding(sum.goldToStars, 1, 1)}</strong> ${label('sumGold', {
+        time: sum.perHour ? hours(Math.max(sum.goldToStars - gold, 0) / sum.perHour) : '—',
+        gold: I18n.nRounding(gold, 1, 1)})}</li>` : ''}
                 </ul>
                 <div class="harem-list-compare">${compare}</div>
                 ${advice}

@@ -84,6 +84,7 @@ export const summarize = rows => ({
     averageLevel: rows.length ? Math.round(rows.reduce((sum, row) => sum + row.level, 0) / rows.length) : 0,
     xpToCap: rows.reduce((sum, row) => sum + row.xpToCap, 0),
     affToMax: rows.reduce((sum, row) => sum + row.affToMax, 0),
+    goldToStars: rows.reduce((sum, row) => sum + row.goldToStars, 0),
     canLevel: rows.filter(row => row.pending.includes('level')).length,
     toAwaken: rows.filter(row => row.pending.includes('awaken')).length,
     missingStars: rows.filter(row => row.pending.includes('stars')).length,

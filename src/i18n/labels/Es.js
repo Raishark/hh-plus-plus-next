@@ -363,6 +363,11 @@ export const haremList = {
     teamBest: 'Más poder',
     teamElement: 'Sinergia {{element}}',
     teamSame: 'Mismas sinergias',
+    sumGold: 'de oro para las estrellas pendientes (tienes {{gold}}; con tus salarios: {{time}})',
+    sumGoldTip: 'Coste en oro del juego para cada estrella, una vez alcanzado su afecto. El tiempo es una estimación: cuenta solo los salarios de las chicas que muestran los filtros, cobrados a tiempo.',
+    now: 'ya',
+    inHours: '≈ {{count}} h',
+    inDays: '≈ {{count}} días',
 }
 export const harem = {
     itemSummary: '{{count}} ({{value}} {{type}})',
