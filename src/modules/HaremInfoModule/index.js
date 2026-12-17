@@ -133,7 +133,8 @@ class HaremInfoModule extends CoreModule {
 
     buildStatsDisplay () {
         return $(`
-            <div class="harem-info-panel">
+            <div class="harem-info-panel" role="dialog" aria-label="${this.label('haremStats')}">
+                <button type="button" class="harem-info-close" aria-label="${I18n.getModuleLabel('dashboard', 'close')}">×</button>
                 ${this.buildGeneralSummary()}
                 ${this.buildUpgradeSummary()}
                 ${this.buildMarketSummary()}
@@ -356,7 +357,7 @@ class HaremInfoModule extends CoreModule {
             return
         }
 
-        const $button = $('<div class="harem-info-panel-toggle clubGirl_mix_icn"></div>')
+        const $button = $(`<div class="harem-info-panel-toggle clubGirl_mix_icn" role="button" tabindex="0" tooltip="${this.label('haremStats')}" aria-label="${this.label('haremStats')}"></div>`)
         const $overlayBG = $('<div class="harem-info-overlay-bg"></div>')
         $('#harem_left').append($button).append($panel).append($overlayBG)
 
@@ -370,9 +371,21 @@ class HaremInfoModule extends CoreModule {
             }
         })
 
-        $overlayBG.click(() => {
+        const hide = () => {
             $panel.removeClass('visible')
             $overlayBG.removeClass('visible')
+        }
+        $overlayBG.click(hide)
+        // the panel's contents are replaced when the girls change, so the close button is handled on the panel
+        $panel.on('click', '.harem-info-close', hide)
+        $(document).on('keydown', event => {
+            if (event.key === 'Escape' && $panel.hasClass('visible')) {hide()}
+        })
+        $button.on('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                $button.click()
+            }
         })
     }
 
