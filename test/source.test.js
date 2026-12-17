@@ -271,7 +271,7 @@ test('the season opponent with most expected mojo is marked', t => {
         export {default as Season} from "./modules/BattleSimulatorModule/Season"
         export {rankSeasonOpponents} from "./modules/DashboardModule/recommendations"`)
     t.after(() => window.close())
-    const container = i => `<div class="season_arena_opponent_container opponent-${i}"><div class="average-lvl"></div></div>`
+    const container = i => `<div class="season_arena_opponent_container opponent-${i}"><div class="player_team_block opponent"><div class="average-lvl"></div></div></div>`
     window.$('body').append(`<div id="season-arena"><div class="opponents_arena">${[0, 1, 2].map(container).join('')}</div></div>`)
     const opponent = (nickname, mojo) => ({player: {nickname}, rewards: {rewards: [{type: 'victory_points', value: String(mojo)}]}})
     Object.assign(window, {hero_data: {current_season_mojo: 8000}, opponents: [opponent('a', 10), opponent('b', 30), opponent('c', 35)]})
@@ -283,6 +283,8 @@ test('the season opponent with most expected mojo is marked', t => {
     assert.deepEqual(tips.map(({name, expected}) => [name, Math.round(expected)]), [['b', 26], ['a', 10], ['c', -1]])
     assert.equal(window.$('.script-season-best').length, 1)
     assert.equal(window.$('.opponent-1 .script-season-best').length, 1)
+    assert.equal(window.$('.script-season-best-card').length, 1)
+    assert.equal(window.$('.opponent-1 .matchRating-expected').text(), '+26')
     assert.deepEqual(plain(rankSeasonOpponents([{player: {nickname: 'x'}}])), [])
 })
 
