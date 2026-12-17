@@ -890,6 +890,15 @@ export const dashboard = {
     clubNoGiving: 'No points from you in the {{days}} recorded days',
     clubUpgrades: '{{missing}} kobans for all the upgrades · closest: {{cheapest}}',
     clubSeen: 'As seen in the club on {{day}}. The days are recorded each time you open it.',
+    focusReward_leaderboard: 'League reward waiting to be claimed',
+    focusReward_season: 'Season reward waiting to be claimed',
+    focusReward_penta_drill: 'Penta Drill reward waiting to be claimed',
+    'focusReward_pvp-arena': 'A reward waiting in the arenas',
+    focusReward_activities: 'Activities reward waiting to be claimed',
+    focusReward_clubs: 'Club reward waiting to be claimed',
+    'focusReward_god-path': 'Path of the gods reward waiting to be claimed',
+    'focusReward_path-of-valor': 'Path of Valor reward waiting to be claimed',
+    'focusReward_path-of-glory': 'Path of Glory reward waiting to be claimed',
 }
 
 export const configPane = {

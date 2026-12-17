@@ -12,6 +12,7 @@ import {
     MarketInfoCollector,
     PathEventCollector,
     QuestStatusCollector,
+    RewardFlagsCollector,
     SeasonStatsCollector,
     SidequestStatusCollector,
     TeamsCollector,
@@ -45,6 +46,7 @@ const runScript = () => {
         SidequestStatusCollector,
         PathEventCollector,
         HomeCollector,
+        RewardFlagsCollector,
         ActivitiesCollector
     ]
     collectors.forEach((collector, i) => {

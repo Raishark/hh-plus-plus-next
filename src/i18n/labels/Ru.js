@@ -766,6 +766,15 @@ export const dashboard = {
     clubNoGiving: 'Ни одного твоего очка за {{days}} записанных дн.',
     clubUpgrades: '{{missing}} кобанов на все улучшения · ближайшее: {{cheapest}}',
     clubSeen: 'По данным клуба на {{day}}. Дни записываются каждый раз, когда ты его открываешь.',
+    focusReward_leaderboard: 'Награда лиги не получена',
+    focusReward_season: 'Награда сезона не получена',
+    focusReward_penta_drill: 'Награда Penta Drill не получена',
+    'focusReward_pvp-arena': 'Награда ждёт на аренах',
+    focusReward_activities: 'Награда за активности не получена',
+    focusReward_clubs: 'Награда клуба не получена',
+    'focusReward_god-path': 'Награда пути богов не получена',
+    'focusReward_path-of-valor': 'Награда Пути доблести не получена',
+    'focusReward_path-of-glory': 'Награда Пути славы не получена',
 }
 
 export const configPane = {

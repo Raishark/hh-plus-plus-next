@@ -814,6 +814,15 @@ export const dashboard = {
     clubNoGiving: 'Nessun punto tuo nei {{days}} giorni registrati',
     clubUpgrades: '{{missing}} kobans per tutti i potenziamenti · il più vicino: {{cheapest}}',
     clubSeen: 'Secondo il club il {{day}}. I giorni si registrano ogni volta che lo apri.',
+    focusReward_leaderboard: 'Ricompensa di lega da riscuotere',
+    focusReward_season: 'Ricompensa di stagione da riscuotere',
+    focusReward_penta_drill: 'Ricompensa del Penta Drill da riscuotere',
+    'focusReward_pvp-arena': 'Una ricompensa ti aspetta nelle arene',
+    focusReward_activities: 'Ricompensa delle attività da riscuotere',
+    focusReward_clubs: 'Ricompensa del club da riscuotere',
+    'focusReward_god-path': 'Ricompensa del sentiero degli dei da riscuotere',
+    'focusReward_path-of-valor': 'Ricompensa del Sentiero del valore da riscuotere',
+    'focusReward_path-of-glory': 'Ricompensa del Sentiero della gloria da riscuotere',
 }
 
 export const configPane = {

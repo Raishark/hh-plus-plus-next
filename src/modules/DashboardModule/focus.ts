@@ -27,6 +27,8 @@ export interface FocusInput {
     /** today's daily goals: the potions earned, the next chest and the goals not finished */
     goals?: {resetAt: number, potions: number, nextTier: number, left: number}
     raids?: StoredRaid[]
+    /** the game's marks seen on any page, see RewardFlagsCollector */
+    rewards?: Record<string, {state: string, at: number}>
 }
 
 export interface FocusItem {
@@ -60,6 +62,20 @@ const FLAG_PAGES: Record<string, string> = {
     'god-path': '/god-path.html',
 }
 const FLAGS_FRESH_FOR = 2 * HOUR
+// the buttons whose `reward` mark means a reward waiting to be claimed there (seen in the game's menus)
+export const REWARD_PAGES: Record<string, string> = {
+    leaderboard: '/leagues.html',
+    season: '/season.html',
+    penta_drill: '/penta-drill.html',
+    'pvp-arena': '/pvp-arena.html',
+    activities: '/activities.html',
+    clubs: '/clubs.html',
+    'god-path': '/god-path.html',
+    'path-of-valor': '/path-of-valor.html',
+    'path-of-glory': '/path-of-glory.html',
+}
+// a mark is only as good as the last visit: after this long it may already be claimed
+const REWARDS_FRESH_FOR = 12 * HOUR
 const GOALS_WARNING = 6 * HOUR
 
 /** How many fights the energy gives until `endsAt`: what there is now plus what regenerates */
@@ -70,7 +86,7 @@ export const fightsUntil = ({amount, secondsPerPoint}: EnergyAmount, now: number
 const deadlineScore = (left: number) => left <= 3 * HOUR ? 95 : left <= 12 * HOUR ? 75 : 55
 
 /** What deserves attention now, the most urgent first: energies being wasted, competitions about to end with fights left, timers that are ready */
-export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags, goals, raids = []}: FocusInput): FocusItem[] => {
+export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags, goals, raids = [], rewards = {}}: FocusInput): FocusItem[] => {
     const items: FocusItem[] = []
 
     // a raid of a girl not owned yet: its first shards go fast
@@ -155,6 +171,12 @@ export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags,
             }
         })
     }
+
+    Object.entries(rewards).forEach(([page, {state, at}]) => {
+        if (state === 'reward' && REWARD_PAGES[page] && now - at <= REWARDS_FRESH_FOR) {
+            items.push({id: `reward_${page}`, score: 60, key: `focusReward_${page}`, data: {}, href: REWARD_PAGES[page], alert: true})
+        }
+    })
 
     return items.sort((a, b) => b.score - a.score || (a.at ?? now) - (b.at ?? now))
 }

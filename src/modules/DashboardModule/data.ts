@@ -118,7 +118,8 @@ export const getFocus = (now: number, entries: DashboardEntry[]) => {
         league: league?.fightsLeft === undefined ? undefined : {endsAt: league.endsAt, fightsLeft: league.fightsLeft, updatedAt: league.updatedAt},
         seasonEndsAt: Number(Helpers.lsGet(lsKeys.SEASON_END_TIME)) || undefined,
         entries,
-        flags: home ? {updatedAt: home.updatedAt, values: home.flags} : undefined
+        flags: home ? {updatedAt: home.updatedAt, values: home.flags} : undefined,
+        rewards: Helpers.lsGet(lsKeys.REWARD_FLAGS) ?? {}
     })
 }
 

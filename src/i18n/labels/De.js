@@ -777,6 +777,15 @@ export const dashboard = {
     clubNoGiving: 'Keine Punkte von dir in den {{days}} erfassten Tagen',
     clubUpgrades: '{{missing}} Kobans für alle Verbesserungen · am nächsten: {{cheapest}}',
     clubSeen: 'Laut Club am {{day}}. Die Tage werden bei jedem Öffnen erfasst.',
+    focusReward_leaderboard: 'Liga-Belohnung nicht abgeholt',
+    focusReward_season: 'Saison-Belohnung nicht abgeholt',
+    focusReward_penta_drill: 'Penta-Drill-Belohnung nicht abgeholt',
+    'focusReward_pvp-arena': 'Eine Belohnung wartet in den Arenen',
+    focusReward_activities: 'Aktivitäten-Belohnung nicht abgeholt',
+    focusReward_clubs: 'Club-Belohnung nicht abgeholt',
+    'focusReward_god-path': 'Belohnung des Götterpfads nicht abgeholt',
+    'focusReward_path-of-valor': 'Belohnung des Pfads der Tapferkeit nicht abgeholt',
+    'focusReward_path-of-glory': 'Belohnung des Pfads des Ruhms nicht abgeholt',
 }
 
 export const configPane = {

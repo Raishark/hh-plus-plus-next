@@ -587,6 +587,17 @@ test('dashboard: what to keep for the harem and what is free, gems short first',
     assert.deepEqual(plain(planResources(undefined, {}, {gold: 5, gems: {}, gemsUnknown: 0})), [], 'no gold known, nothing needed')
 })
 
+test('rewards: the game\'s "reward" marks from any page become an alert until they are old', t => {
+    const {window, exports: {mergeFlags, buildFocus}} = loadSource('export * from "./collectors/RewardFlagsCollector"; export * from "./modules/DashboardModule/focus"')
+    t.after(() => window.close())
+    const stored = mergeFlags({}, {leaderboard: 'reward', season: 'action'}, 1000)
+    const merged = mergeFlags(stored, {season: 'reward', 'shop-popup': 'reward'}, 2000)
+    assert.deepEqual(plain(merged), {leaderboard: {state: 'reward', at: 1000}, season: {state: 'reward', at: 2000}, 'shop-popup': {state: 'reward', at: 2000}}, 'each page updates only its own buttons')
+    const ids = now => plain(buildFocus({now, energies: [], entries: [], rewards: merged}).map(({id, alert}) => [id, alert]))
+    assert.deepEqual(ids(3000), [['reward_leaderboard', true], ['reward_season', true]], 'shop bundles are left out')
+    assert.deepEqual(ids(1000 + 12 * 3600 + 1), [['reward_season', true]], 'a mark older than 12 h may be claimed already')
+})
+
 test('club: points gained each day by the club and by you, and the last day you gave', t => {
     const {window, exports: {clubEvolution}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
     t.after(() => window.close())

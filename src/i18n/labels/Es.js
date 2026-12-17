@@ -787,6 +787,15 @@ export const dashboard = {
     clubNoGiving: 'Ningún punto tuyo en los {{days}} días registrados',
     clubUpgrades: '{{missing}} kobans para todas las mejoras · la más cercana: {{cheapest}}',
     clubSeen: 'Según el club el {{day}}. Los días se registran cada vez que lo abres.',
+    focusReward_leaderboard: 'Recompensa de liga sin reclamar',
+    focusReward_season: 'Recompensa de temporada sin reclamar',
+    focusReward_penta_drill: 'Recompensa del Penta Drill sin reclamar',
+    'focusReward_pvp-arena': 'Recompensa sin reclamar en las arenas',
+    focusReward_activities: 'Recompensa de actividades sin reclamar',
+    focusReward_clubs: 'Recompensa del club sin reclamar',
+    'focusReward_god-path': 'Recompensa del camino de los dioses sin reclamar',
+    'focusReward_path-of-valor': 'Recompensa del Camino del valor sin reclamar',
+    'focusReward_path-of-glory': 'Recompensa del Camino de la gloria sin reclamar',
 }
 
 export const configPane = {
