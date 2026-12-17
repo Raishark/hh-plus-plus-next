@@ -173,6 +173,18 @@ test('a backup restores the settings without losing newer data', t => {
     restoreBackup(parseBackup(change({data: {other: 'x', HHPlusPlusPlayerData: '1'}})), NOW)
     assert.deepEqual([storage.getItem('other'), get('PlayerData')], [null, null], 'only known keys')
 
+    // a copy from an older version, before the harem table and the team planner existed
+    storage.clear()
+    set('HaremList', {sort: 'power'})
+    set('TeamPlan', {at: 5})
+    set('OldSeasonStats', {fights: 3})
+    restoreBackup(parseBackup(JSON.stringify({format: 'hh-plus-plus-next', version: '3.0.0', game: 'HH', createdAt: NOW,
+        data: {HHPlusPlusConfig: '{"core_villain":false}', HHPlusPlusOldSeasonStats: '{"fights":1}', HHPlusPlusLeagueScoreOld: '{"points":7}'}})), NOW)
+    assert.equal(get('Config').core_villain, false)
+    assert.deepEqual([get('HaremList'), get('TeamPlan')], [{sort: 'power'}, {at: 5}], 'what the old copy did not have stays')
+    assert.equal(get('OldSeasonStats').fights, 3, 'the one stored is newer')
+    assert.equal(get('LeagueScoreOld').points, 7, 'the last league, which the game no longer shows')
+
     // full storage
     const {setItem} = window.Storage.prototype
     const before = storage.getItem('HHPlusPlusConfig')

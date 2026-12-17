@@ -11,8 +11,9 @@ const SETTINGS = [
     lsKeys.MARKET_GIRLS_FILTER, lsKeys.SELL_BUTTON_HIDDEN, lsKeys.OPPONENT_FILTER, lsKeys.LEAGUE_PIN_PLAYER, lsKeys.HAREM_LIST
 ]
 /** Restored only when there's nothing, what's stored is newer */
-// the club's past days can't be read again from the game
-const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY, lsKeys.SIM_ACCURACY, lsKeys.TEAM_PLAN, lsKeys.CLUB_HISTORY, lsKeys.AWAKEN_COSTS]
+// the club's past days, the last season and the last league can't be read again from the game
+const IF_MISSING = [lsKeys.TEAM_STATS, lsKeys.TEAMS_DICTIONARY, lsKeys.SIM_ACCURACY, lsKeys.TEAM_PLAN, lsKeys.CLUB_HISTORY, lsKeys.AWAKEN_COSTS,
+    lsKeys.OLD_SEASON_STATS, lsKeys.LEAGUE_SCORE_OLD]
 // the rest is read again from the game, and an old copy would replace current times and results
 const KEYS = [...SETTINGS, ...IF_MISSING, lsKeys.LEAGUE_HISTORY, lsKeys.RESOURCE_HISTORY, lsKeys.SEASON_STATS, lsKeys.SEASON_END_TIME]
 
