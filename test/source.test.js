@@ -548,6 +548,18 @@ test('teams: fight stats estimated from the hero, the power and the synergy, cal
     assert.equal(calibrate({teams: []}), null, 'nothing to calibrate on')
 })
 
+test('dashboard: events still on, first to end first, with the progress of the opened ones', t => {
+    const {window, exports: {listEvents}} = loadSource('export * from "./modules/DashboardModule/economy"')
+    t.after(() => window.close())
+    const events = [{tab: 'event_1', name: 'Main', endsAt: 300}, {tab: 'sm_event_2', name: 'Side', endsAt: 200}, {tab: 'old_3', name: 'Old', endsAt: 50}]
+    const progress = {event_1: {end: 300, total: 10, owned: 4, shards: 120}, mythic_event_9: {name: 'Mythic', end: 250, total: 3, owned: 0, shards: 0}, gone: {end: 10, total: 1, owned: 0, shards: 0}}
+    const list = plain(listEvents(events, progress, 100))
+    assert.deepEqual(list.map(({tab}) => tab), ['sm_event_2', 'mythic_event_9', 'event_1'], 'ended ones left out, sorted by end')
+    assert.equal(list[2].progress.owned, 4)
+    assert.equal(list[0].progress, undefined)
+    assert.equal(list[1].name, 'Mythic', 'an event only its page told about keeps its name')
+})
+
 test('blessings: the condition line names the category in any language', t => {
     const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
     t.after(() => window.close())

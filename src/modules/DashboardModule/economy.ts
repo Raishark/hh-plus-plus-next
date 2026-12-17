@@ -71,3 +71,21 @@ export const splitRaids = (raids: StoredRaid[], now: number) => {
         owned: raids.filter(({owned, end}) => owned && end > now).length
     }
 }
+
+export interface EventProgress {
+    name?: string
+    end: number
+    total: number
+    owned: number
+    shards: number
+    blocked?: string
+}
+
+/** The events still on, the first to end first, with the progress read on their page if it was opened */
+export const listEvents = (events: {tab: string, name: string, endsAt: number}[], progress: Record<string, EventProgress>, now: number) => {
+    const known = new Map(events.filter(({endsAt}) => endsAt > now).map(({tab, name, endsAt}) => [tab, {tab, name, end: endsAt, progress: progress[tab]}]))
+    Object.entries(progress).forEach(([tab, event]) => {
+        if (!known.has(tab) && event.end > now) {known.set(tab, {tab, name: event.name ?? tab, end: event.end, progress: event})}
+    })
+    return [...known.values()].sort((a, b) => a.end - b.end)
+}

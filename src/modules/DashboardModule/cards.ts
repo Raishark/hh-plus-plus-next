@@ -4,7 +4,7 @@ import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
-import { changeSince, RESOURCES, splitRaids, type ResourceDay, type StoredRaid } from './economy'
+import { changeSince, listEvents, RESOURCES, splitRaids, type ResourceDay, type StoredRaid } from './economy'
 import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
@@ -276,6 +276,20 @@ const buildResourceHistory = ({now}: CardContext) => {
 
 const RAID_FILTERS = ['wanted', 'all'] as const
 
+const buildEvents = ({now}: CardContext) => {
+    const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
+    const events = listEvents(home?.events ?? [], Helpers.lsGet(lsKeys.EVENT_PROGRESS) ?? {}, now)
+    if (!events.length) {return [buildHint(label('visitHome'), '/home.html')]}
+    return [buildList(events.map(({tab, name, end, progress}) => {
+        const link = buildLink(name, `/event.html?tab=${tab}`)
+        link.classList.add('script-dashboard-name')
+        const details = progress
+            ? progress.blocked || label('eventGirls', {owned: progress.owned, total: progress.total, shards: I18n.nThousand(progress.shards)})
+            : label('eventOpen')
+        return buildRow(link, el('span', 'script-dashboard-value', label('endsAt', {time: formatTime(end)})), details)
+    }))]
+}
+
 const buildRaids = ({now}: CardContext) => {
     const raids: StoredRaid[] = Helpers.lsGet(lsKeys.RAIDS) ?? []
     if (!raids.some(({end}) => end > now)) {return [buildHint(label('visitRaids'), '/love-raids.html')]}
@@ -499,6 +513,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     goals: buildGoals,
     activities: buildActivities,
     raids: buildRaids,
+    events: buildEvents,
     resources: buildResources,
     resourceHistory: buildResourceHistory,
     energies: buildEnergies,

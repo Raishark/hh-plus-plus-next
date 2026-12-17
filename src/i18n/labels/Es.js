@@ -760,6 +760,10 @@ export const dashboard = {
     leagueAverage: 'Promedio de liga',
     seasonWinRate: 'Victorias de temporada',
     seasonMojo: 'Mojo de temporada (neto)',
+    card_events: 'Eventos',
+    visitHome: 'Abre la página de inicio para ver los eventos en curso',
+    eventGirls: '{{owned}} de {{total}} chicas · {{shards}} fragmentos en las que faltan',
+    eventOpen: 'Ábrelo para ver tu progreso',
 }
 
 export const configPane = {

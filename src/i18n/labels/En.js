@@ -863,6 +863,10 @@ export const dashboard = {
     leagueAverage: 'League average',
     seasonWinRate: 'Season wins',
     seasonMojo: 'Season mojo (net)',
+    card_events: 'Events',
+    visitHome: 'Open the home page to see the events on',
+    eventGirls: '{{owned}} of {{total}} girls · {{shards}} shards on the missing ones',
+    eventOpen: 'Open it to see your progress',
 }
 
 export const configPane = {

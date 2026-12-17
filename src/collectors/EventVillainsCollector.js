@@ -51,6 +51,26 @@ class EventVillainsCollector {
             }
         })
         Helpers.lsSet(eventVillainsKey, eventTrolls)
+        EventVillainsCollector.collectProgress(eventEndTime)
+    }
+
+    // the dashboard's events card: girls won and shards, as the event page gives them
+    static collectProgress(end) {
+        const {event_girls, event_data, server_now_ts} = window
+        const tab = new URLSearchParams(location.search).get('tab')
+        if (!tab || !Array.isArray(event_girls)) {return}
+        const owned = girl => !!girl.own || Number(girl.shards) >= 100
+        const progress = Object.fromEntries(Object.entries(Helpers.lsGet(lsKeys.EVENT_PROGRESS) || {}).filter(([, event]) => event.end > server_now_ts))
+        progress[tab] = {
+            name: event_data?.event_name?.trim(),
+            end,
+            total: event_girls.length,
+            owned: event_girls.filter(owned).length,
+            shards: event_girls.filter(girl => !owned(girl)).reduce((total, girl) => total + (Number(girl.shards) || 0), 0),
+            // the game's own explanation when you can't take part
+            blocked: event_data?.can_participate === false ? String(event_data.participation_info || '').trim() : undefined,
+        }
+        Helpers.lsSet(lsKeys.EVENT_PROGRESS, progress)
     }
 
     static collectFromRaids() {
