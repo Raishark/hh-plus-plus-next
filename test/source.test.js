@@ -569,6 +569,18 @@ test('dashboard: what to keep for the harem and what is free, gems short first',
     assert.deepEqual(plain(planResources(undefined, {}, {gold: 5, gems: {}, gemsUnknown: 0})), [], 'no gold known, nothing needed')
 })
 
+test('i18n: every language has every text, except the game\'s villain and world names', t => {
+    const {window, exports} = loadSource(['En', 'Es', 'Fr', 'De', 'It', 'Ru'].map(lang => `export * as ${lang} from "./i18n/labels/${lang}"`).join('; '))
+    t.after(() => window.close())
+    const {En, ...others} = exports
+    assert.ok(Object.keys(En.dashboard ?? {}).length > 100 && Object.keys(others).length === 5, 'the labels were loaded')
+    for (const [lang, labels] of Object.entries(others)) {
+        const missing = Object.entries(En).filter(([group]) => !/^villain/.test(group))
+            .flatMap(([group, keys]) => typeof keys === 'object' ? Object.keys(keys).filter(key => labels[group]?.[key] === undefined).map(key => `${group}.${key}`) : [])
+        assert.deepEqual(missing, [], `${lang} is missing texts`)
+    }
+})
+
 test('blessings: the condition line names the category in any language', t => {
     const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
     t.after(() => window.close())
