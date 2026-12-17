@@ -58,12 +58,13 @@ export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary
 
 const SORT_KEYS = {rarity: 'rarityRank', stars: 'graded'}
 
-export const filterRows = (rows, {search = '', rarity = '', element = '', carac = '', pending = ''} = {}) => {
+export const filterRows = (rows, {search = '', rarity = '', element = '', carac = '', role = '', pending = ''} = {}) => {
     const needle = search.trim().toLowerCase()
     return rows.filter(row => (!needle || row.name.toLowerCase().includes(needle))
         && (!rarity || row.rarity === rarity)
         && (!element || row.element === element)
         && (!carac || `${row.carac}` === `${carac}`)
+        && (!role || `${row.role}` === `${role}`)
         && (!pending || (pending === 'max' ? !row.pending.length : row.pending.includes(pending))))
 }
 

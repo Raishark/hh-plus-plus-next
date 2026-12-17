@@ -483,6 +483,9 @@ export const haremList = {
     state_starReady: 'Star ready (only gold missing)',
     needAwakenGems: 'Awaken: {{gems}} gems',
     sumAwakenTip: 'Gems for their next awakening (the game\'s figures): {{gems}}. Cost not known yet: {{unknown}} girls; HH++ learns the costs from the girls it sees on {{teams}}.',
+    allRoles: 'All roles',
+    col_role: 'Role',
+    filter_role: 'Role',
 }
 export const harem = {
     marketRestocked: '> The <a href="{{href}}">Market</a> restocked since your last visit.',

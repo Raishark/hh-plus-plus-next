@@ -23,6 +23,7 @@ const COLUMNS = [
     {key: 'rarity'},
     {key: 'element'},
     {key: 'carac'},
+    {key: 'role'},
     {key: 'level'},
     {key: 'stars'},
     {key: 'figure'},
@@ -62,7 +63,7 @@ class HaremListModule extends CoreModule {
     }
 
     loadState () {
-        return {search: '', rarity: '', element: '', carac: '', pending: '', sort: 'level', direction: 'desc', compare: [], ...(Helpers.lsGet(STATE_KEY) || {})}
+        return {search: '', rarity: '', element: '', carac: '', role: '', pending: '', sort: 'level', direction: 'desc', compare: [], ...(Helpers.lsGet(STATE_KEY) || {})}
     }
 
     // the game's own names for rarities, classes, elements and roles
@@ -73,6 +74,11 @@ class HaremListModule extends CoreModule {
             rarity: rarity => plain(design[`girls_rarity_${rarity}`]) || rarity,
             carac: carac => plain(design[`class_${['hardcore', 'charm', 'knowhow'][carac - 1]}`]) || carac,
             element: element => plain(design[`${element}_flavor_element`]) || element,
+            // the game leaves some roles untranslated ("!!HH_design:...!!"): those have no name
+            role: role => {
+                const name = plain(design[`girl_role_${role}_name`])
+                return name && !name.startsWith('!!') ? name : ''
+            },
         }
     }
 
@@ -128,6 +134,7 @@ class HaremListModule extends CoreModule {
                 case 'rarity': return `<span class="harem-list-rarity ${row.rarity}">${esc(names.rarity(row.rarity))}</span>`
                 case 'element': return `<span class="${row.element}_element_icn" tooltip="${esc(names.element(row.element))}" aria-label="${esc(names.element(row.element))}"></span>`
                 case 'carac': return esc(names.carac(row.carac))
+                case 'role': return esc(names.role(row.role)) || '—'
                 case 'level': return `${row.level}<small>/${row.levelCap}</small>`
                 case 'stars': return `${row.graded}<small>/${row.grade}</small>`
                 case 'figure': return row.figure || '—'
@@ -221,6 +228,7 @@ class HaremListModule extends CoreModule {
                     ${select('rarity', label('allRarities'), RARITIES, names.rarity)}
                     ${select('element', label('allElements'), ELEMENTS, names.element)}
                     ${select('carac', label('allClasses'), [1, 2, 3], names.carac)}
+                    ${select('role', label('allRoles'), [...new Set(rows.map(row => row.role))].filter(role => names.role(role)).sort((a, b) => a - b), names.role)}
                     ${select('pending', label('allStates'), ['level', 'awaken', 'stars', 'starReady', 'max'], value => label(`state_${value}`))}
                     <button type="button" class="harem-list-reset">${label('reset')}</button>
                 </div>
@@ -278,7 +286,7 @@ class HaremListModule extends CoreModule {
             save()
         })
         $panel.on('click', '.harem-list-reset', () => {
-            state = {...state, search: '', rarity: '', element: '', carac: '', pending: ''}
+            state = {...state, search: '', rarity: '', element: '', carac: '', role: '', pending: ''}
             save()
             render()
         })

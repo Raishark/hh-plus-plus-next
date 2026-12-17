@@ -476,7 +476,7 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     const dictionary = new Map([
         ['1', girl('Ana', 'common', 100, 250, 1, 3, {caracs: {carac1: 100.4, carac2: 40, carac3: 50}})],
         ['2', girl('Bea', 'legendary', 750, 750, 5, 5, {element: 'water', class: 2, pay_time: 3600})],
-        ['3', girl('Cleo', 'epic', 300, 300, 3, 3, {salary_per_hour: 1234.4})],
+        ['3', girl('Cleo', 'epic', 300, 300, 3, 3, {salary_per_hour: 1234.4, role: 4})],
         ['4', girl('Dora', 'mythic', 40, 250, 0, 6, {shards: 40})],
         ['5', {name: 'Eva', shards: 100, rarity: 'rare'}],
     ])
@@ -492,6 +492,7 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     assert.deepEqual(plain(filterRows(rows, {element: 'fire', pending: 'awaken'}).map(({name}) => name)), ['Cleo'])
     assert.deepEqual(plain(filterRows(rows, {pending: 'max'}).map(({name}) => name)), ['Bea'])
     assert.deepEqual(plain(filterRows(rows, {carac: '2'}).map(({name}) => name)), ['Bea'])
+    assert.deepEqual(plain(filterRows(rows, {role: '4'}).map(({name}) => name)), ['Cleo'], 'by role')
     assert.deepEqual(plain(sortRows(rows, 'rarity').map(({name}) => name)), ['Bea', 'Cleo', 'Ana'], 'rarity in the game\'s order')
     assert.deepEqual(plain(sortRows(rows, 'level', 'asc').map(({name}) => name)), ['Ana', 'Cleo', 'Bea'])
     assert.deepEqual(plain(sortRows(rows, 'name', 'asc').map(({name}) => name)), ['Ana', 'Bea', 'Cleo'])
