@@ -2,6 +2,7 @@ import { lsKeys } from '../../common/Constants'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
+import { clubEvolution } from '../ClubStatsModule/stats'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { changeSince, listEvents, planResources, RESOURCES, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
@@ -295,6 +296,41 @@ const buildReserve = () => {
     return elements
 }
 
+const buildClub = () => {
+    const club = Helpers.lsGet(lsKeys.CLUB_SNAPSHOT)
+    if (!club?.summary) {return [buildHint(label('visitClub'), '/clubs.html')]}
+    const {summary, upgrades} = club
+    // a small share would round to 0 %: one decimal below 10 %
+    const percent = (share: number) => share > 0 && share < 0.001 ? `< ${(0.1).toLocaleString(I18n.getLang())} %`
+        : `${(100 * share).toLocaleString(I18n.getLang(), {maximumFractionDigits: share < 0.1 ? 1 : 0})} %`
+    const date = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(I18n.getLang(), {day: 'numeric', month: 'short'})
+    const elements: HTMLElement[] = [buildTiles([
+        [label('clubRank', {members: summary.members}), summary.heroRank ? `#${summary.heroRank}` : '—'],
+        [label('clubShare'), percent(summary.heroShare)],
+        [label('clubTotal'), `${I18n.nRounding(summary.total, 1, 0)}`],
+        [label('clubIdle'), `${summary.idle}`],
+    ], true)]
+    const {days, lastGiven} = clubEvolution(Helpers.lsGet(lsKeys.CLUB_HISTORY) ?? [], club.heroId)
+    if (days.length > 1) {
+        elements.push(...buildChart(days.map(({day, club: points}) => ({day, points})), label('clubDaily')))
+    }
+    if (days.length) {
+        const week = days.slice(-7)
+        const mine = week.reduce((total, {hero}) => total + (hero ?? 0), 0)
+        const all = week.reduce((total, {club: points}) => total + points, 0)
+        elements.push(el('p', '', label('clubWeek', {mine: I18n.nRounding(mine, 1, 0), all: I18n.nRounding(all, 1, 0), share: all ? percent(mine / all) : '—', days: week.length})))
+        if (!mine) {elements.push(el('p', 'script-dashboard-warning', lastGiven ? label('clubIdleSince', {day: date(lastGiven)}) : label('clubNoGiving', {days: days.length})))}
+    }
+    if (upgrades?.missing) {
+        elements.push(el('p', '', label('clubUpgrades', {
+            missing: I18n.nThousand(upgrades.missing),
+            cheapest: upgrades.cheapest ? `${I18n.getModuleLabel('clubStats', `upgrade_${upgrades.cheapest.key}`)} (${I18n.nThousand(upgrades.cheapest.missing)})` : '—',
+        })))
+    }
+    elements.push(el('small', '', label('clubSeen', {day: date(club.day)})))
+    return elements
+}
+
 const buildEvents = ({now}: CardContext) => {
     const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
     const events = listEvents(home?.events ?? [], Helpers.lsGet(lsKeys.EVENT_PROGRESS) ?? {}, now)
@@ -536,6 +572,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     raids: buildRaids,
     events: buildEvents,
     reserve: buildReserve,
+    club: buildClub,
     resources: buildResources,
     resourceHistory: buildResourceHistory,
     energies: buildEnergies,

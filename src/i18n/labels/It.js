@@ -802,6 +802,18 @@ export const dashboard = {
     reserveGems: '{{need}} per risvegliare ogni ragazza una volta · hai {{have}}',
     reserveUnknown: '{{count}} ragazze senza costo di risveglio noto: apri Squadre per leggerlo',
     reserveNote: 'Calcolo con i costi del gioco: soldi delle stelle mancanti e gemme del prossimo risveglio di ogni ragazza. Altri usi non sono inclusi.',
+    card_club: 'Club',
+    visitClub: 'Apri il tuo club perché HH++ lo registri',
+    clubRank: 'la tua posizione su {{members}}',
+    clubShare: 'la tua parte',
+    clubTotal: 'punti del club',
+    clubIdle: 'non danno nulla',
+    clubDaily: 'Punti guadagnati dal club ogni giorno',
+    clubWeek: 'Ultimi {{days}} giorni registrati: tu {{mine}} su {{all}} ({{share}})',
+    clubIdleSince: 'Non hai dato punti dal {{day}}',
+    clubNoGiving: 'Nessun punto tuo nei {{days}} giorni registrati',
+    clubUpgrades: '{{missing}} kobans per tutti i potenziamenti · il più vicino: {{cheapest}}',
+    clubSeen: 'Secondo il club il {{day}}. I giorni si registrano ogni volta che lo apri.',
 }
 
 export const configPane = {

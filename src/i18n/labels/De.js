@@ -765,6 +765,18 @@ export const dashboard = {
     reserveGems: '{{need}}, um jedes Mädchen einmal zu erwecken · du hast {{have}}',
     reserveUnknown: '{{count}} Mädchen ohne bekannte Erweckungskosten: Öffne Teams, um sie zu lesen',
     reserveNote: 'Berechnet mit den Kosten des Spiels: Geld für die fehlenden Sterne und Edelsteine für das nächste Erwachen jedes Mädchens. Andere Verwendungen sind nicht enthalten.',
+    card_club: 'Club',
+    visitClub: 'Öffne deinen Club, damit HH++ ihn erfasst',
+    clubRank: 'dein Platz von {{members}}',
+    clubShare: 'dein Anteil',
+    clubTotal: 'Club-Punkte',
+    clubIdle: 'geben nichts',
+    clubDaily: 'Punkte, die der Club pro Tag gewann',
+    clubWeek: 'Letzte {{days}} erfasste Tage: du {{mine}} von {{all}} ({{share}})',
+    clubIdleSince: 'Du hast seit {{day}} keine Punkte gegeben',
+    clubNoGiving: 'Keine Punkte von dir in den {{days}} erfassten Tagen',
+    clubUpgrades: '{{missing}} Kobans für alle Verbesserungen · am nächsten: {{cheapest}}',
+    clubSeen: 'Laut Club am {{day}}. Die Tage werden bei jedem Öffnen erfasst.',
 }
 
 export const configPane = {

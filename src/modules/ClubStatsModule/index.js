@@ -55,6 +55,10 @@ class ClubStatsModule extends CoreModule {
             }
 
             const summary = clubSummary(members_list, window.shared?.Hero?.infos?.id)
+            // for the dashboard's club card, on any page; stays in this browser
+            const {missing, cheapest} = upgradesSummary(upgrades)
+            Helpers.lsSet(lsKeys.CLUB_SNAPSHOT, {at: server_now_ts, day, summary, heroId: `${window.shared?.Hero?.infos?.id ?? ''}`,
+                upgrades: upgrades ? {missing, cheapest: cheapest && {key: cheapest.key, missing: cheapest.missing}} : null})
             Helpers.doWhenSelectorAvailable('#members .data-list', () => {
                 this.showSummary(summary, changes)
                 this.annotateRows(members_list, summary.total, changes)

@@ -111,6 +111,7 @@ export const lsKeys = {
     EVENT_PROGRESS:             lsKey('EventProgress'),
     GEMS:                       lsKey('Gems'),
     HAREM_NEEDS:                lsKey('HaremNeeds'),
+    CLUB_SNAPSHOT:              lsKey('ClubSnapshot'),
     AWAKEN_COSTS:               lsKey('AwakenCosts'),
     ACTIVITIES:                 lsKey('Activities'),
     RESOURCE_HISTORY:           lsKey('ResourceHistory'),

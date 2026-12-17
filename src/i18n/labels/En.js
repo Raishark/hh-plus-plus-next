@@ -878,6 +878,18 @@ export const dashboard = {
     reserveGems: '{{need}} to awaken each girl once · you have {{have}}',
     reserveUnknown: '{{count}} girls with no known awakening cost: open Teams to read it',
     reserveNote: 'Worked out from the game\'s costs: gold for the missing stars and gems for each girl\'s next awakening. Other uses are not included.',
+    card_club: 'Club',
+    visitClub: 'Open your club so HH++ records it',
+    clubRank: 'your place of {{members}}',
+    clubShare: 'your share',
+    clubTotal: 'club points',
+    clubIdle: 'not giving',
+    clubDaily: 'Points the club gained each day',
+    clubWeek: 'Last {{days}} recorded days: you {{mine}} of {{all}} ({{share}})',
+    clubIdleSince: 'You have not given points since {{day}}',
+    clubNoGiving: 'No points from you in the {{days}} recorded days',
+    clubUpgrades: '{{missing}} kobans for all the upgrades · closest: {{cheapest}}',
+    clubSeen: 'As seen in the club on {{day}}. The days are recorded each time you open it.',
 }
 
 export const configPane = {

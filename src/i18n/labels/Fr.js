@@ -787,6 +787,18 @@ export const dashboard = {
     reserveGems: '{{need}} pour éveiller chaque fille une fois · tu as {{have}}',
     reserveUnknown: '{{count}} filles sans coût d\'éveil connu : ouvre Équipes pour le lire',
     reserveNote: 'Calcul avec les coûts du jeu : argent des étoiles manquantes et gemmes du prochain éveil de chaque fille. Les autres usages ne sont pas inclus.',
+    card_club: 'Club',
+    visitClub: 'Ouvre ton club pour que HH++ l\'enregistre',
+    clubRank: 'ta place sur {{members}}',
+    clubShare: 'ta part',
+    clubTotal: 'points du club',
+    clubIdle: 'ne donnent rien',
+    clubDaily: 'Points gagnés par le club chaque jour',
+    clubWeek: '{{days}} derniers jours enregistrés : toi {{mine}} sur {{all}} ({{share}})',
+    clubIdleSince: 'Tu n\'as pas donné de points depuis le {{day}}',
+    clubNoGiving: 'Aucun point de toi sur les {{days}} jours enregistrés',
+    clubUpgrades: '{{missing}} kobans pour toutes les améliorations · la plus proche : {{cheapest}}',
+    clubSeen: 'D\'après le club le {{day}}. Les jours sont enregistrés chaque fois que tu l\'ouvres.',
 }
 
 export const configPane = {

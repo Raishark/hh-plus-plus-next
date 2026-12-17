@@ -63,3 +63,20 @@ export const upgradesSummary = upgrades => {
         stuck: list.filter(({stuck}) => stuck),
     }
 }
+// points gained between two recorded days, by the whole club and by you (members who were there both days)
+export const clubEvolution = (history, heroId) => {
+    const days = []
+    for (let index = 1; index < history.length; index++) {
+        const before = history[index - 1].points
+        const now = history[index].points
+        const shared = Object.keys(now).filter(id => before[id] !== undefined)
+        days.push({
+            day: history[index].day,
+            club: shared.reduce((total, id) => total + Math.max(now[id] - before[id], 0), 0),
+            hero: now[`${heroId}`] !== undefined && before[`${heroId}`] !== undefined ? Math.max(now[`${heroId}`] - before[`${heroId}`], 0) : null,
+        })
+    }
+    // the last day you gave something, among the recorded ones
+    const lastGiven = [...days].reverse().find(({hero}) => hero > 0)?.day ?? null
+    return {days, lastGiven}
+}

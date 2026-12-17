@@ -587,6 +587,21 @@ test('dashboard: what to keep for the harem and what is free, gems short first',
     assert.deepEqual(plain(planResources(undefined, {}, {gold: 5, gems: {}, gemsUnknown: 0})), [], 'no gold known, nothing needed')
 })
 
+test('club: points gained each day by the club and by you, and the last day you gave', t => {
+    const {window, exports: {clubEvolution}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
+    t.after(() => window.close())
+    const history = [
+        {day: '2026-01-01', points: {1: 100, 2: 50}},
+        {day: '2026-01-02', points: {1: 130, 2: 50, 3: 10}},
+        {day: '2026-01-04', points: {1: 130, 2: 90, 3: 15}},
+    ]
+    const {days, lastGiven} = clubEvolution(history, '1')
+    assert.deepEqual(plain(days), [{day: '2026-01-02', club: 30, hero: 30}, {day: '2026-01-04', club: 45, hero: 0}], 'a member who joins counts from the next day')
+    assert.equal(lastGiven, '2026-01-02')
+    assert.deepEqual(plain(clubEvolution(history, '9').days.map(({hero}) => hero)), [null, null], 'not in the club')
+    assert.deepEqual(plain(clubEvolution([], '1')), {days: [], lastGiven: null})
+})
+
 test('i18n: every language has every text, except the game\'s villain and world names', t => {
     const {window, exports} = loadSource(['En', 'Es', 'Fr', 'De', 'It', 'Ru'].map(lang => `export * as ${lang} from "./i18n/labels/${lang}"`).join('; '))
     t.after(() => window.close())

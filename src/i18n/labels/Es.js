@@ -775,6 +775,18 @@ export const dashboard = {
     reserveGems: '{{need}} para despertar una vez a cada chica · tienes {{have}}',
     reserveUnknown: '{{count}} chicas sin coste de despertar conocido: abre Equipos para leerlo',
     reserveNote: 'Cálculo con los costes del juego: oro de las estrellas que faltan y gemas del siguiente despertar de cada chica. No incluye otros usos.',
+    card_club: 'Club',
+    visitClub: 'Abre tu club para que HH++ lo registre',
+    clubRank: 'tu puesto de {{members}}',
+    clubShare: 'tu parte',
+    clubTotal: 'puntos del club',
+    clubIdle: 'sin aportar',
+    clubDaily: 'Puntos que ganó el club cada día',
+    clubWeek: 'Últimos {{days}} días registrados: tú {{mine}} de {{all}} ({{share}})',
+    clubIdleSince: 'No has aportado puntos desde el {{day}}',
+    clubNoGiving: 'Ningún punto tuyo en los {{days}} días registrados',
+    clubUpgrades: '{{missing}} kobans para todas las mejoras · la más cercana: {{cheapest}}',
+    clubSeen: 'Según el club el {{day}}. Los días se registran cada vez que lo abres.',
 }
 
 export const configPane = {

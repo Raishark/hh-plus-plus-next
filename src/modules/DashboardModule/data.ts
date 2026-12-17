@@ -15,7 +15,7 @@ export const TABS: Record<string, string[]> = {
     combat: ['season', 'league', 'villains'],
     economy: ['reserve', 'resources', 'resourceHistory'],
     teams: ['teams'],
-    stats: ['stats', 'accuracy'],
+    stats: ['stats', 'club', 'accuracy'],
     settings: []
 }
 const CARDS = Object.values(TABS).flat()
