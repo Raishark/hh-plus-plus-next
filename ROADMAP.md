@@ -38,23 +38,30 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 
 Por orden de prioridad.
 
-1. **Combate y resultados.** Revisar las páginas de combate (`pre-battle`, `battle`, `league-battle`, `season-battle`, Penta Drill) y de resultados: previsión antes del combate frente al resultado real, y el rendimiento acumulado (acierto del simulador por modo).
-2. **Campeón descansando.** Ver la página de un campeón en descanso (`championRest`, `teamRest`): el ⏱ en la franja inferior y la impresión no se han comprobado ahí.
-3. **Eventos.** Panel de eventos activos (`event.html`): tiempo restante, chicas que faltan y su coste, objetivos y recompensas; qué merece la pena hacer primero.
-4. **Club: mejoras.** `upgrades_information` trae el nivel, el bonus actual y el siguiente, y lo que cuesta el siguiente nivel (`next_level_contribution_amount` / `_type`): mostrar el coste por punto de bonus de cada mejora y el progreso hacia el siguiente nivel. La barra del juego muestra `contribution` / `next_level_contribution_amount` y el coste sigue la serie (nivel − 9) × 50 kobans, pero el límite de miembros marca 120 / 50 sin subir de nivel (¿tope de 30 miembros?). Confirmarlo antes de publicar cálculos.
-5. **Club: evolución.** Con el historial local de 30 días (3.7.1): gráfico de aportación del club por día y de cada miembro, ritmo semanal y previsión.
-6. **Harén: cobertura completa (resuelto en 3.7.2 con la página Waifu).** HH++ solo conoce las chicas que el harén ha cargado al desplazarse (24 de 295 en la cuenta de prueba). Ver si la petición `get_girls_list` que ya hace el juego trae todas las páginas o solo una, para avisar mejor sin pedir nada al servidor.
-7. **Harén: poder real.** La tabla muestra la stat base; falta la fórmula de las stats reales (nivel, estrellas, bendiciones `blessing_bonuses`, equipo `equips` con resonancias) para ordenar por poder y recomendar equipos.
-8. **Harén: más columnas y filtros.** Rol (`role`), habilidades (`skill_tiers`), equipo, zodiaco, fecha de llegada (`date_added`), poses buscadas por el campeón o la temporada; selector de columnas visibles.
-9. **Equipos.** Recomendación de equipo por modo (liga, temporada, Penta Drill, campeones) con el comparador y el simulador; análisis de rivales y del equipo rival más frecuente.
-10. **Historiales y gráficos.** Mojo y victorias de temporada por día, evolución de la posición en la liga, nivel del harén, chicas conseguidas por semana.
-11. **Análisis de rivales.** Ritmo de puntos de los rivales cercanos en la liga y previsión de la posición final.
-12. **Economía.** Coste total de llevar el harén al máximo frente a los ingresos por hora: en cuántos días se paga cada mejora; mejora de stats del mercado más barata por punto.
-13. **Centro de control.** Resumen del harén (mejoras pendientes) y del club en el panel ⏱, sin abrir esas páginas.
-14. **Estadísticas de temporada con x10.** El contador cuenta un «¡Actúa! x10» como un solo combate. Falta ver la respuesta real de un x10.
-15. **Nombres de mundos en español.** Confirmar los nombres en el juego en español antes de traducirlos.
-16. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
-17. **Misiones e historial de competiciones.** Orden recomendado de misiones (`win`, duración) y evolución del puesto en competiciones (`rank`).
+1. **Combate y resultados.** El registro de precisión del simulador (previsión frente a resultado) ya existe y se ve en el panel ⏱, pero aún no hay combates de liga hechos desde que registra: queda esperar a tus combates y revisar entonces el sesgo por modo. Falta revisar las páginas de combate (`pre-battle`, `league-battle`, `season-battle`, Penta Drill).
+2. **Stats de combate de un equipo.** El poder y las sinergias de cualquier equipo ya son exactos (3.8.0); el ego, daño y defensa del equipo dependen además del héroe (`Hero.infos.caracs`) y de porcentajes: con los 3 equipos guardados el ajuste aproximado (ego ≈ (resistencia del héroe + 2,05 × poder) × (1 + naturaleza)) no es exacto. Hacen falta más equipos de muestra para dar la fórmula; hasta entonces el simulador solo usa equipos guardados.
+3. **Campeón descansando.** Ver la página de un campeón en descanso (`championRest`, `teamRest`): el ⏱ en la franja inferior y la impresión no se han comprobado ahí.
+4. **Eventos.** Panel de eventos activos (`event.html`): tiempo restante, chicas que faltan y su coste, objetivos y recompensas; qué merece la pena hacer primero.
+5. **Club: evolución.** Con el historial local de 30 días (3.7.1): gráfico de aportación del club por día y de cada miembro, ritmo semanal y previsión (necesita varios días registrados).
+6. **Harén: más columnas y filtros.** Rol (`role`), habilidades (`skill_tiers`), zodiaco, fecha de llegada (`date_added`), poses buscadas por el campeón o la temporada; selector de columnas visibles.
+7. **Recomendaciones de mejora: coste del despertar en la comparación.** Ya hay poder por XP, afecto y oro (3.7.3) y las gemas de despertar (3.8.4); falta el poder que da despertar (sube el tope de nivel) frente a sus gemas, y conocer las gemas que tienes (no están en `Hero.currencies`).
+8. **Equipos por modo especial.** Campeones (poses buscadas), Penta Drill / laberinto (roles) y club: el planificador ya separa el modo con roles; falta tener en cuenta las poses del campeón.
+9. **Historiales y gráficos.** Mojo y victorias de temporada por día, evolución de la posición en la liga, nivel del harén, chicas conseguidas por semana.
+10. **Análisis de rivales.** Ritmo de puntos de los rivales cercanos en la liga y previsión de la posición final; elemento dominante del rival frente a tu equipo (`domination_*` en las sinergias).
+11. **Economía.** Ya: oro de las estrellas frente a tu oro y salarios (3.8.2). Falta: coste del mercado (stats del héroe) por punto y en cuántos días se paga cada mejora.
+12. **Centro de control.** Ya: «Estrellas listas» (3.8.3). Falta: resumen del club y del harén en el panel ⏱.
+13. **Estadísticas de temporada con x10.** El contador cuenta un «¡Actúa! x10» como un solo combate. Falta ver la respuesta real de un x10.
+14. **Nombres de mundos en español.** Confirmar los nombres en el juego en español antes de traducirlos.
+15. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
+16. **Misiones e historial de competiciones.** Orden recomendado de misiones (`win`, duración) y evolución del puesto en competiciones (`rank`).
+
+Hecho de la lista anterior: cobertura completa del harén (3.7.2), poder real (3.7.3), planificador de equipos (3.8.0), mejoras del club (3.8.1).
+
+### Qué es dato del juego, cálculo o estimación
+
+- **Dato del juego:** stats mostradas, poder de un equipo, sinergias, ingresos por hora, costes de estrellas, de despertar y de las mejoras del club.
+- **Cálculo exacto a partir de datos del juego:** reparto del poder (chica / equipo / bendición), poder de un equipo cualquiera y sus sinergias, oro total pendiente.
+- **Estimación (se marca con ≈ o «estimación»):** poder ganado al subir nivel o estrellas, tiempo de salarios para pagar algo, el límite de miembros del club «al máximo».
 ## En investigación
 
 - **Evento de temporada (`mega_event_time_remaining`):** la arena trae el tiempo que queda; falta ver si conviene un aviso.
