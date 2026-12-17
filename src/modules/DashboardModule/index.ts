@@ -152,7 +152,9 @@ class DashboardModule extends CoreModule {
     /** The girls whose affection already pays their next star: only gold is missing (read from what HH++ knows of the harem) */
     private async collectStarsReady () {
         try {
-            const rows = toRows(await Helpers.getGirlDictionary(), window.GIRL_MAX_LEVEL || 750, Helpers.lsGet(lsKeys.AWAKEN_COSTS) ?? {})
+            const next = Helpers.lsGet(lsKeys.BLESSINGS)?.next
+            const rows = toRows(await Helpers.getGirlDictionary(), window.GIRL_MAX_LEVEL || 750, Helpers.lsGet(lsKeys.AWAKEN_COSTS) ?? {},
+                next?.ends_at > window.server_now_ts && next.blessings?.length ? next.blessings : null)
             const ready = rows.filter(row => row.pending.includes('starReady'))
             Helpers.lsSet(lsKeys.STARS_READY, {at: window.server_now_ts, count: ready.length, gold: ready.reduce((sum, row) => sum + row.nextStarGold, 0), first: ready[0]?.id})
             // what the harem still needs, for the resource plan

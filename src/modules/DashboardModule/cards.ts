@@ -3,7 +3,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
-import { planActions, type Action, type Budget } from './strategy'
+import { GOALS, planActions, type Action, type Budget, type Goal } from './strategy'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
 import { changeSince, listEvents, planResources, RESOURCES, summarizeDrops, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
@@ -309,30 +309,75 @@ const buildPlan = () => {
         affection: Number(market?.sellableItems?.aff?.value) || 0,
         ...Object.fromEntries(Object.entries(gems).map(([element, {amount}]) => [`gems_${element}`, Number(amount) || 0])),
     }
+    const blessings = Helpers.lsGet(lsKeys.BLESSINGS)
+    const nextFrom = blessings?.current?.ends_at
+    const nextKnown = stored.actions.some(({bless}) => bless?.next != null)
+    // the team that fights in the league and the season, as the game saved it
+    const team: {girls: (string | number)[], modes: string[]} | undefined = Helpers.lsGet(lsKeys.TEAM_PLAN)?.teams?.find(({modes}: {modes: string[]}) => modes?.includes('leagues'))
     const resource = (key: string) => key === 'gold' ? label('res_soft_currency') : key === 'xp' ? label('planXp') : key === 'affection' ? label('planAffection')
         : gems[key.replace(/^gems_/, '')]?.name ?? key.replace(/^gems_/, '')
     const costs = (cost: Record<string, number>) => Object.entries(cost).map(([key, amount]) => `${I18n.nRounding(amount, 1, 0)} ${resource(key)}`).join(' · ')
-    const plan = planActions(stored.actions, budget, 6)
-    const elements: HTMLElement[] = []
-    if (plan.count) {
-        elements.push(el('p', '', label('planSummary', {count: plan.count, gain: I18n.nThousand(plan.gain)})))
-        elements.push(buildList(plan.actions.map(action => buildRow(
-            el('span', 'script-dashboard-name', `${action.name}: ${label(`plan_${action.kind}`)}`),
-            el('span', 'script-dashboard-value up', `≈ +${I18n.nThousand(action.gain)}`),
-            label('planWhy', {cost: costs(action.cost), main: resource(action.main), share: (share => share < 1 ? '< 1 %' : `${Math.round(share)} %`)(100 * action.cost[action.main]! / (budget[action.main] || 1))})
-        ))))
-    } else {
-        elements.push(el('p', '', label('planNone')))
+    const date = (at: number) => new Date(at * 1000).toLocaleDateString(I18n.getLang(), {weekday: 'short', day: 'numeric', month: 'short'})
+    const choice: {goal: Goal, team: boolean} = {goal: 'power', team: false, ...Helpers.lsGet(lsKeys.PLAN_GOAL)}
+    if (!GOALS.includes(choice.goal)) {choice.goal = 'power'}
+
+    const wrapper = el('div', 'script-dashboard-plan')
+    const render = () => {
+        const roles = choice.goal.startsWith('roles')
+        const plan = planActions(stored.actions, budget, 6, choice.goal, choice.team && team ? team.girls.map(String) : undefined)
+        const select = document.createElement('select')
+        select.setAttribute('aria-label', label('planGoal'))
+        GOALS.filter(goal => nextKnown || !/next|Next/.test(goal)).forEach(goal => {
+            const option = new Option(label(`planGoal_${goal}`), goal, false, goal === choice.goal)
+            select.append(option)
+        })
+        select.addEventListener('change', () => {choice.goal = select.value as Goal; Helpers.lsSet(lsKeys.PLAN_GOAL, choice); render()})
+        const controls = el('div', 'script-dashboard-plan-controls')
+        controls.append(el('span', '', label('planGoal')), select)
+        if (team) {
+            const box = document.createElement('label')
+            const check = document.createElement('input')
+            check.type = 'checkbox'
+            check.checked = choice.team
+            check.addEventListener('change', () => {choice.team = check.checked; Helpers.lsSet(lsKeys.PLAN_GOAL, choice); render()})
+            box.append(check, ` ${label('planTeam')}`)
+            controls.append(box)
+        }
+        const elements: HTMLElement[] = [controls]
+        if (plan.count) {
+            elements.push(el('p', '', label('planSummary', {count: plan.count, gain: I18n.nThousand(plan.gain)})))
+            elements.push(buildList(plan.actions.map(action => {
+                const now = roles ? action.bless?.rolesNow : action.bless?.now
+                const next = roles ? action.bless?.rolesNext : action.bless?.next
+                // this week and next week side by side, when the blessings change something for her
+                const compare = action.bless && next != null && (now !== 1 || next !== 1)
+                    ? ` · ${label('planCompare', {now: I18n.nThousand(Math.round(action.gain * (now ?? 1))), next: I18n.nThousand(Math.round(action.gain * next)), date: nextFrom ? date(nextFrom) : '—'})}${next > (now ?? 1) ? ` ${label('planBetterNext')}` : ''}`
+                    : ''
+                return buildRow(
+                    el('span', 'script-dashboard-name', `${action.name}: ${label(`plan_${action.kind}`)}`),
+                    el('span', 'script-dashboard-value up', `≈ +${I18n.nThousand(action.value)}`),
+                    label('planWhy', {cost: costs(action.cost), main: resource(action.main), share: (share => share < 1 ? '< 1 %' : `${Math.round(share)} %`)(100 * action.cost[action.main]! / (budget[action.main] || 1))}) + compare
+                )
+            })))
+        } else {
+            elements.push(el('p', '', label('planNone')))
+        }
+        if (plan.saveFor) {
+            elements.push(el('p', '', label('planSaveFor', {name: plan.saveFor.action.name, kind: label(`plan_${plan.saveFor.action.kind}`), missing: costs(plan.saveFor.missing)})))
+            if (plan.saveFor.reserve.length) {
+                elements.push(el('p', 'script-dashboard-warning', label('planReserve', {list: plan.saveFor.reserve.map(key => `${I18n.nRounding(plan.left[key] ?? 0, 1, 0)} ${resource(key)}`).join(' · '), waiting: plan.waiting})))
+            }
+        }
+        const left = Object.entries(plan.left).filter(([key]) => plan.used[key]! > 0 && !plan.saveFor?.reserve.includes(key)).map(([key, amount]) => `${resource(key)} ${I18n.nRounding(amount, 1, 0)}`)
+        if (left.length) {elements.push(el('p', '', label('planLeft', {list: left.join(' · ')})))}
+        if (!market?.sellableItems) {elements.push(buildHint(label('planVisitMarket'), '/shop.html'))}
+        if (!Object.keys(gems).length) {elements.push(buildHint(label('visitHaremGems'), '/characters.html'))}
+        if (!nextKnown) {elements.push(buildHint(label('planNextUnknown')))}
+        elements.push(el('small', '', label('planNote')))
+        wrapper.replaceChildren(...elements)
     }
-    if (plan.saveFor) {
-        elements.push(el('p', '', label('planSaveFor', {name: plan.saveFor.action.name, kind: label(`plan_${plan.saveFor.action.kind}`), missing: costs(plan.saveFor.missing)})))
-    }
-    const left = Object.entries(plan.left).filter(([key]) => plan.used[key]! > 0).map(([key, amount]) => `${resource(key)} ${I18n.nRounding(amount, 1, 0)}`)
-    if (left.length) {elements.push(el('p', '', label('planLeft', {list: left.join(' · ')})))}
-    if (!market?.sellableItems) {elements.push(buildHint(label('planVisitMarket'), '/shop.html'))}
-    if (!Object.keys(gems).length) {elements.push(buildHint(label('visitHaremGems'), '/characters.html'))}
-    elements.push(el('small', '', label('planNote')))
-    return elements
+    render()
+    return [wrapper]
 }
 
 const buildDrops = ({now}: CardContext) => {

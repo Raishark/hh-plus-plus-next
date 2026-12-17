@@ -917,7 +917,18 @@ export const dashboard = {
     planSaveFor: 'Save for: {{name}}, {{kind}} — missing {{missing}}',
     planLeft: 'Free after the plan: {{list}}',
     planVisitMarket: 'Open the market so HH++ counts your XP books and gifts',
-    planNote: 'Costs, gold, gems, books and gifts: the game\'s data (the market and harem as last seen). Power: an estimate (≈) without blessings. Order: power over the share of each resource it takes, so what you have little of counts more. Nothing is spent for you.',
+    planNote: 'Costs, gold, gems, books, gifts and this week\'s blessings: the game\'s data (as last seen). Next week\'s blessings: worked out with the rule checked on 295 girls. Power: an estimate (≈). Order and reserve: a design choice (power over the share of each resource), not a game rule. Nothing is spent for you.',
+    planGoal: 'Goal:',
+    planGoal_power: 'Permanent power (no blessings)',
+    planGoal_week: 'League and season, this week',
+    planGoal_next: 'League and season, next week',
+    planGoal_roles: 'Modes with roles, this week',
+    planGoal_rolesNext: 'Modes with roles, next week',
+    planTeam: 'only my league team',
+    planCompare: '+{{now}} with this week\'s blessings, +{{next}} from {{date}}',
+    planBetterNext: '(worth more next week; an upgrade is permanent, so doing it now loses nothing)',
+    planReserve: 'Keep {{list}} for it: you already have more than half. {{waiting}} worse upgrades wait so they don\'t use it.',
+    planNextUnknown: 'Next week\'s blessings are not known yet: open the blessings window (in the harem or the market) to compare.',
 }
 
 export const configPane = {

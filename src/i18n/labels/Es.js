@@ -814,7 +814,18 @@ export const dashboard = {
     planSaveFor: 'Reserva para: {{name}}, {{kind}} — faltan {{missing}}',
     planLeft: 'Libre tras el plan: {{list}}',
     planVisitMarket: 'Abre el mercado para que HH++ cuente tus libros de XP y regalos',
-    planNote: 'Costes, oro, gemas, libros y regalos: datos del juego (mercado y harén según tu última visita). Poder: estimación (≈) sin bendiciones. Orden: poder dividido por la parte de cada recurso que consume, así lo que tienes poco cuenta más. No se gasta nada por ti.',
+    planNote: 'Costes, oro, gemas, libros, regalos y bendiciones de esta semana: datos del juego (según tu última visita). Bendiciones de la próxima semana: calculadas con la regla comprobada en 295 chicas. Poder: estimación (≈). Orden y reserva: decisión de diseño (poder dividido por la parte de cada recurso), no una regla del juego. No se gasta nada por ti.',
+    planGoal: 'Objetivo:',
+    planGoal_power: 'Poder permanente (sin bendiciones)',
+    planGoal_week: 'Liga y temporada, esta semana',
+    planGoal_next: 'Liga y temporada, próxima semana',
+    planGoal_roles: 'Modos con roles, esta semana',
+    planGoal_rolesNext: 'Modos con roles, próxima semana',
+    planTeam: 'solo mi equipo de liga',
+    planCompare: '+{{now}} con las bendiciones de esta semana, +{{next}} desde el {{date}}',
+    planBetterNext: '(rinde más la próxima semana; la mejora es permanente, así que hacerla ya no pierde nada)',
+    planReserve: 'Guarda {{list}} para ello: ya tienes más de la mitad. {{waiting}} mejoras menos rentables esperan para no gastarlo.',
+    planNextUnknown: 'Aún no se conocen las bendiciones de la próxima semana: abre la ventana de bendiciones (en el harén o el mercado) para comparar.',
 }
 
 export const configPane = {

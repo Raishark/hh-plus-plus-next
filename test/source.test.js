@@ -599,7 +599,7 @@ test('rewards: the game\'s "reward" marks from any page become an alert until th
 })
 
 test('strategy: one plan shares out every resource, the scarce ones cost more, nothing is spent twice', t => {
-    const {window, exports: {buildActions, planActions}} = loadSource('export * from "./modules/DashboardModule/strategy"')
+    const {window, exports: {buildActions, planActions, goalMultiplier}} = loadSource('export * from "./modules/DashboardModule/strategy"')
     t.after(() => window.close())
     const row = (id, extra) => ({id, name: `G${id}`, element: 'fire', level: 100, levelCap: 250, levelGain: 0, xpToCap: 0, starsGain: 0, affToMax: 0, goldToStars: 0, awakenGain: 0, awakenXp: 0, awakenGems: 0, ...extra})
     const actions = buildActions([
@@ -614,11 +614,37 @@ test('strategy: one plan shares out every resource, the scarce ones cost more, n
     ], 'the game\'s costs; an awakening of unknown cost is left out')
     const plan = planActions(actions, {xp: 1500, gold: 1000, affection: 1000, gems_fire: 100})
     // shares: G1 1000/1500 = 0.67 -> 1500; G2 0.1 + 0.5 = 0.6 -> 1500; G5 0.6 -> 1333 (500 XP left: 400 short); G3 1 + 0.13 -> 529
-    assert.deepEqual(plain(plan.actions.map(({id}) => id)), ['1', '2', '3'], 'best deals first while the resources last')
-    assert.deepEqual(plain(plan.left), {xp: 300, gold: 900, affection: 500, gems_fire: 0}, 'what is free after the plan')
-    assert.deepEqual(plain([plan.saveFor.action.id, plan.saveFor.missing]), ['5', {xp: 400}], 'the best deal still unpaid, and what it lacks')
+    assert.deepEqual(plain(plan.actions.map(({id}) => id)), ['1', '2'], 'best deals first while the resources last')
+    assert.deepEqual(plain([plan.saveFor.action.id, plan.saveFor.missing, plan.saveFor.reserve]), ['5', {xp: 400}, ['xp']], 'the best deal still unpaid, and what it lacks')
+    assert.deepEqual(plain([plan.left, plan.waiting]), [{xp: 500, gold: 900, affection: 500, gems_fire: 100}, 1], 'G5 has more than half its XP: G3, a worse deal, waits instead of eating it')
+    const far = planActions(actions, {xp: 1300, gold: 1000, affection: 1000, gems_fire: 100})
+    assert.deepEqual(plain([far.saveFor.reserve, far.actions.map(({id}) => id)]), [[], ['2', '1', '3']], 'too far away (300 of 900 XP): nothing is kept for it')
     assert.equal(plan.actions[1].main, 'affection', 'the resource that weighs the most')
     assert.equal(planActions(actions, {}).count, 0, 'no resources known, nothing planned')
+
+    // blessings: the same upgrades weighed for a goal
+    const bless = (now, next, rolesNow = now, rolesNext = next) => ({now, next, rolesNow, rolesNext})
+    const pair = [
+        {id: 'a', name: 'A', element: 'fire', kind: 'level', gain: 1000, cost: {xp: 100}, bless: bless(1, 1.4, 1, 1.4)},
+        {id: 'b', name: 'B', element: 'fire', kind: 'level', gain: 1200, cost: {xp: 100}, bless: bless(1, 1, 1.25, 1)},
+    ]
+    const first = goal => planActions(pair, {xp: 1000}, 10, goal).actions.map(({id, value}) => [id, value])
+    assert.deepEqual(plain(first('power')), [['b', 1200], ['a', 1000]], 'power: no blessings')
+    assert.deepEqual(plain(first('next')), [['a', 1400], ['b', 1200]], 'next week A is blessed (+40 %)')
+    assert.deepEqual(plain(first('roles')), [['b', 1500], ['a', 1000]], 'with roles, B has the role blessing')
+    assert.deepEqual(plain(planActions(pair, {xp: 1000}, 10, 'week', ['a']).actions.map(({id}) => id)), ['a'], 'only the girls of a team')
+    assert.equal(goalMultiplier({now: 1.2, next: null, rolesNow: 1, rolesNext: null}, 'next'), 1, 'next week unknown: no bonus assumed')
+})
+
+test('blessings: which of a week\'s blessings a girl gets, the role one only with roles', t => {
+    const {window, exports: {blessingBonuses, blessingMultiplier}} = loadSource('export * from "./common/blessings"')
+    t.after(() => window.close())
+    const week = [{key: 'element', value: 'psychic', bonus: 20}, {key: 'eye_colors', value: 'F0F', bonus: 35}, {key: 'role', value: 10, bonus: 25}, {key: 'rarity', value: 'common', bonus: 30}]
+    const girl = {element: 'psychic', eye_colors: ['F0F', '000'], role: 10, rarity: 'starting'}
+    assert.deepEqual(plain(blessingBonuses(girl, week)), [20, 35, 25, 30], 'colours are lists; a starting girl counts as common')
+    assert.deepEqual(plain(blessingBonuses(girl, week, false)), [20, 35, 30])
+    assert.equal(+blessingMultiplier({element: 'fire'}, week, false).toFixed(4), 1)
+    assert.equal(+blessingMultiplier({element: 'psychic', role: 10}, week).toFixed(4), 1.5)
 })
 
 test('drops: what the game gives after each fight, summed by type and by girl', t => {

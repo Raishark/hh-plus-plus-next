@@ -804,7 +804,18 @@ export const dashboard = {
     planSaveFor: 'Spare für: {{name}}, {{kind}} — es fehlen {{missing}}',
     planLeft: 'Frei nach dem Plan: {{list}}',
     planVisitMarket: 'Öffne den Markt, damit HH++ deine EP-Bücher und Geschenke zählt',
-    planNote: 'Kosten, Gold, Edelsteine, Bücher und Geschenke: Daten des Spiels (Markt und Harem vom letzten Besuch). Stärke: Schätzung (≈) ohne Segen. Reihenfolge: Stärke geteilt durch den Anteil jeder verbrauchten Ressource, Knappes zählt mehr. Nichts wird für dich ausgegeben.',
+    planNote: 'Kosten, Gold, Edelsteine, Bücher, Geschenke und Segen dieser Woche: Daten des Spiels (letzter Besuch). Segen der nächsten Woche: berechnet mit der an 295 Mädchen geprüften Regel. Stärke: Schätzung (≈). Reihenfolge und Reserve: Designentscheidung, keine Spielregel. Nichts wird für dich ausgegeben.',
+    planGoal: 'Ziel:',
+    planGoal_power: 'Dauerhafte Stärke (ohne Segen)',
+    planGoal_week: 'Liga und Saison, diese Woche',
+    planGoal_next: 'Liga und Saison, nächste Woche',
+    planGoal_roles: 'Modi mit Rollen, diese Woche',
+    planGoal_rolesNext: 'Modi mit Rollen, nächste Woche',
+    planTeam: 'nur mein Liga-Team',
+    planCompare: '+{{now}} mit dem Segen dieser Woche, +{{next}} ab {{date}}',
+    planBetterNext: '(bringt nächste Woche mehr; die Verbesserung ist dauerhaft, jetzt zu handeln verliert nichts)',
+    planReserve: 'Behalte {{list}} dafür: du hast schon mehr als die Hälfte. {{waiting}} weniger lohnende Verbesserungen warten, um es nicht zu verbrauchen.',
+    planNextUnknown: 'Der Segen der nächsten Woche ist noch unbekannt: öffne das Segensfenster (im Harem oder Markt), um zu vergleichen.',
 }
 
 export const configPane = {

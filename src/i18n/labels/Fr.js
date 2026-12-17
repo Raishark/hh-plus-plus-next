@@ -826,7 +826,18 @@ export const dashboard = {
     planSaveFor: 'Garde pour : {{name}}, {{kind}} — il manque {{missing}}',
     planLeft: 'Libre après le plan : {{list}}',
     planVisitMarket: 'Ouvre le marché pour que HH++ compte tes livres d\'XP et cadeaux',
-    planNote: 'Coûts, or, gemmes, livres et cadeaux : données du jeu (marché et harem à ta dernière visite). Puissance : estimation (≈) sans bénédictions. Ordre : puissance divisée par la part de chaque ressource consommée, ce qui est rare compte plus. Rien n\'est dépensé à ta place.',
+    planNote: 'Coûts, or, gemmes, livres, cadeaux et bénédictions de la semaine : données du jeu (à ta dernière visite). Bénédictions de la semaine prochaine : calculées avec la règle vérifiée sur 295 filles. Puissance : estimation (≈). Ordre et réserve : choix de conception, pas une règle du jeu. Rien n\'est dépensé à ta place.',
+    planGoal: 'Objectif :',
+    planGoal_power: 'Puissance permanente (sans bénédictions)',
+    planGoal_week: 'Ligue et saison, cette semaine',
+    planGoal_next: 'Ligue et saison, semaine prochaine',
+    planGoal_roles: 'Modes avec rôles, cette semaine',
+    planGoal_rolesNext: 'Modes avec rôles, semaine prochaine',
+    planTeam: 'seulement mon équipe de ligue',
+    planCompare: '+{{now}} avec les bénédictions de cette semaine, +{{next}} à partir du {{date}}',
+    planBetterNext: '(rapporte plus la semaine prochaine ; l\'amélioration est permanente, la faire maintenant ne perd rien)',
+    planReserve: 'Garde {{list}} pour cela : tu as déjà plus de la moitié. {{waiting}} améliorations moins rentables attendent pour ne pas le dépenser.',
+    planNextUnknown: 'Les bénédictions de la semaine prochaine ne sont pas encore connues : ouvre la fenêtre des bénédictions (harem ou marché) pour comparer.',
 }
 
 export const configPane = {

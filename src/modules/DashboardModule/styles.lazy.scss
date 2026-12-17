@@ -783,3 +783,15 @@
         padding: 0;
     }
 }
+
+.script-dashboard-plan-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 6px;
+
+    select {
+        max-width: 100%;
+    }
+}

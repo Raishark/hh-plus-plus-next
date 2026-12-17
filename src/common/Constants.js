@@ -115,6 +115,7 @@ export const lsKeys = {
     REWARD_FLAGS:               lsKey('RewardFlags'),
     DROP_LOG:                   lsKey('DropLog'),
     STRATEGY_ACTIONS:           lsKey('StrategyActions'),
+    PLAN_GOAL:                  lsKey('PlanGoal'),
     AWAKEN_COSTS:               lsKey('AwakenCosts'),
     ACTIVITIES:                 lsKey('Activities'),
     RESOURCE_HISTORY:           lsKey('ResourceHistory'),

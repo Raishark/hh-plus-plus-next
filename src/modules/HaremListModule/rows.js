@@ -2,13 +2,15 @@ import Affection from '../../data/Affection'
 import GirlXP from '../../data/GirlXP'
 import { RARITIES } from '../../data/Rarities'
 import { SALARY_TIMES } from '../../data/Salary'
+import { blessingMultiplier } from '../../common/blessings'
 
 const multiplier = bonuses => (bonuses || []).reduce((total, bonus) => total * (1 + bonus / 100), 1)
 const sum = values => values.reduce((total, value) => total + value, 0)
 
 // one row per owned girl HH++ has seen, with what is left to upgrade her
 // awakenCosts: gems for the next awakening by 'rarity:awakening level', as the game gave them (unknown ones stay null)
-export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary]
+// nextBlessings: next week's blessings as BlessingsCollector stores them, to weigh upgrades for when they change
+export const toRows = (dictionary, maxLevel, awakenCosts = {}, nextBlessings = null) => [...dictionary]
     .filter(([, girl]) => girl.shards === 100 && girl.level && RARITIES.includes(girl.rarity))
     .map(([id, girl]) => {
         const {name, rarity, element, class: carac, role, figure, level, xp = 0, affection = 0, salary = 0} = girl
@@ -48,6 +50,9 @@ export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary
             permanent, equipment, own,
             blessed: sum(stats) - permanent,
             rolesPower: Math.round(permanent * multiplier(girl.blessings?.roles)),
+            // this week: the game's own bonuses; next week: worked out with the rule checked on 295 girls (null when unknown)
+            bless: {now: blessing, rolesNow: multiplier(girl.blessings?.roles),
+                next: nextBlessings ? blessingMultiplier(girl, nextBlessings, false) : null, rolesNext: nextBlessings ? blessingMultiplier(girl, nextBlessings) : null},
             levelGain: level < levelCap ? growth(levelCap, graded) : 0,
             starsGain: graded < grade ? growth(level, grade) : 0,
             nextStarGold: graded < grade ? Affection[rarity].totalSC(graded + 1) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,

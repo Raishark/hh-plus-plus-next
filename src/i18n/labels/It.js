@@ -841,7 +841,18 @@ export const dashboard = {
     planSaveFor: 'Metti da parte per: {{name}}, {{kind}} — mancano {{missing}}',
     planLeft: 'Libero dopo il piano: {{list}}',
     planVisitMarket: 'Apri il mercato perché HH++ conti i tuoi libri XP e regali',
-    planNote: 'Costi, oro, gemme, libri e regali: dati del gioco (mercato e harem all\'ultima visita). Potenza: stima (≈) senza benedizioni. Ordine: potenza divisa per la parte di ogni risorsa consumata, ciò che hai poco conta di più. Non si spende nulla per te.',
+    planNote: 'Costi, oro, gemme, libri, regali e benedizioni di questa settimana: dati del gioco (all\'ultima visita). Benedizioni della prossima settimana: calcolate con la regola verificata su 295 ragazze. Potenza: stima (≈). Ordine e riserva: scelta di progetto, non una regola del gioco. Non si spende nulla per te.',
+    planGoal: 'Obiettivo:',
+    planGoal_power: 'Potenza permanente (senza benedizioni)',
+    planGoal_week: 'Lega e stagione, questa settimana',
+    planGoal_next: 'Lega e stagione, prossima settimana',
+    planGoal_roles: 'Modalità con ruoli, questa settimana',
+    planGoal_rolesNext: 'Modalità con ruoli, prossima settimana',
+    planTeam: 'solo la mia squadra di lega',
+    planCompare: '+{{now}} con le benedizioni di questa settimana, +{{next}} dal {{date}}',
+    planBetterNext: '(rende di più la prossima settimana; il miglioramento è permanente, farlo ora non perde nulla)',
+    planReserve: 'Tieni {{list}} per questo: hai già più della metà. {{waiting}} miglioramenti meno convenienti aspettano per non consumarlo.',
+    planNextUnknown: 'Le benedizioni della prossima settimana non sono ancora note: apri la finestra delle benedizioni (nell\'harem o nel mercato) per confrontare.',
 }
 
 export const configPane = {
