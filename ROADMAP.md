@@ -31,17 +31,23 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 
 Por orden de prioridad.
 
-1. **Nombres de mundos en español.** Confirmar en el juego en español cómo se llaman los mundos y villanos de los otros juegos antes de traducirlos.
-2. **Estadísticas de temporada con x10.** El contador cuenta un «¡Actúa! x10» como un solo combate. Falta ver la respuesta real de un x10 para separarlo.
-3. **Rediseño de las páginas del juego** que cambia HH++ (liga, harén, mercado, actividades) con el tema nuevo.
-4. **Historiales.** Mojo y victorias de temporada por día, como los puntos de liga; evolución de la posición en la liga.
-5. **Análisis de rivales.** Ritmo de puntos de los rivales cercanos en la liga y previsión de la posición final.
-6. **Equipos.** Recomendación de equipo por modo (liga, temporada, Penta Drill) con el comparador.
-7. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
-8. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
-9. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
-10. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
-
+1. **Combate y resultados.** Revisar las páginas de combate (`pre-battle`, `battle`, `league-battle`, `season-battle`, Penta Drill) y de resultados: previsión antes del combate frente al resultado real, y el rendimiento acumulado (acierto del simulador por modo).
+2. **Campeón descansando.** Ver la página de un campeón en descanso (`championRest`, `teamRest`): el ⏱ en la franja inferior y la impresión no se han comprobado ahí.
+3. **Eventos.** Panel de eventos activos (`event.html`): tiempo restante, chicas que faltan y su coste, objetivos y recompensas; qué merece la pena hacer primero.
+4. **Club: mejoras.** `upgrades_information` trae el nivel, el bonus actual y el siguiente, y lo que cuesta el siguiente nivel (`next_level_contribution_amount` / `_type`): mostrar el coste por punto de bonus de cada mejora y el progreso hacia el siguiente nivel. Falta entender si `contribution` es lo aportado hacia el siguiente nivel.
+5. **Club: evolución.** Con el historial local de 30 días (3.7.1): gráfico de aportación del club por día y de cada miembro, ritmo semanal y previsión.
+6. **Harén: cobertura completa.** HH++ solo conoce las chicas que el harén ha cargado al desplazarse (24 de 295 en la cuenta de prueba). Ver si la petición `get_girls_list` que ya hace el juego trae todas las páginas o solo una, para avisar mejor sin pedir nada al servidor.
+7. **Harén: poder real.** La tabla muestra la stat base; falta la fórmula de las stats reales (nivel, estrellas, bendiciones `blessing_bonuses`, equipo `equips` con resonancias) para ordenar por poder y recomendar equipos.
+8. **Harén: más columnas y filtros.** Rol (`role`), habilidades (`skill_tiers`), equipo, zodiaco, fecha de llegada (`date_added`), poses buscadas por el campeón o la temporada; selector de columnas visibles.
+9. **Equipos.** Recomendación de equipo por modo (liga, temporada, Penta Drill, campeones) con el comparador y el simulador; análisis de rivales y del equipo rival más frecuente.
+10. **Historiales y gráficos.** Mojo y victorias de temporada por día, evolución de la posición en la liga, nivel del harén, chicas conseguidas por semana.
+11. **Análisis de rivales.** Ritmo de puntos de los rivales cercanos en la liga y previsión de la posición final.
+12. **Economía.** Coste total de llevar el harén al máximo frente a los ingresos por hora: en cuántos días se paga cada mejora; mejora de stats del mercado más barata por punto.
+13. **Centro de control.** Resumen del harén (mejoras pendientes) y del club en el panel ⏱, sin abrir esas páginas.
+14. **Estadísticas de temporada con x10.** El contador cuenta un «¡Actúa! x10» como un solo combate. Falta ver la respuesta real de un x10.
+15. **Nombres de mundos en español.** Confirmar los nombres en el juego en español antes de traducirlos.
+16. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
+17. **Misiones e historial de competiciones.** Orden recomendado de misiones (`win`, duración) y evolución del puesto en competiciones (`rank`).
 ## En investigación
 
 - **Evento de temporada (`mega_event_time_remaining`):** la arena trae el tiempo que queda; falta ver si conviene un aviso.
@@ -52,3 +58,6 @@ Por orden de prioridad.
 - **Salarios exactos:** el diccionario de chicas solo tiene las que el harén ha cargado al desplazarse; la pantalla de inicio sabe cuántas tienes (`girlsDataList`) pero no cada cuánto cobra cada una. Ver si alguna página trae `pay_time` de todas.
 - **Recompensas reclamadas en la misma página:** las competiciones se recuentan al salir de Actividades por sus botones «Reclamar»; las pociones de los objetivos solo se actualizan al volver a abrir la página.
 - **Marcas del menú (`notificationData`):** `action`, `new` y `expired`. Solo se usan `action` de la Arena de Lujuria y el Camino del Sex God; ver qué significan las demás en cada página.
+- **Herramienta de pruebas:** tras cambiar el tamaño de la ventana, `game eval` a veces mide un marco antiguo (sigue diciendo 993×559 con la ventana a 1700). Las capturas sí son fiables. Revisar cómo elige el marco `findGame`.
+- **Harén redibujado:** el juego vuelve a dibujar `#harem_left` desde su HTML al cargar chicas; los botones añadidos pierden sus eventos. Se usan clics delegados (3.7.0).
+- **Ingresos de las legendarias:** el juego da a una legendaria de 3 estrellas unas 1 391/h frente a unas 54 750/h de una principiante de 5 estrellas. Es un dato real del juego, no un error del cálculo.
