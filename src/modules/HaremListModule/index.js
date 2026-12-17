@@ -4,7 +4,7 @@ import I18n from '../../i18n'
 import { lsKeys } from '../../common/Constants'
 import { ELEMENTS } from '../../data/Elements'
 import { RARITIES } from '../../data/Rarities'
-import { toRows, filterRows, sortRows, summarize } from './rows'
+import { toRows, filterRows, sortRows, summarize, recommend } from './rows'
 
 import styles from './styles.lazy.scss'
 
@@ -33,7 +33,8 @@ const COLUMNS = [
 
 // what the comparison shows, and whether more or less is better
 const COMPARED = [
-    ['level', 1], ['graded', 1], ['perHour', 1], ['mainStat', 1], ['power', 1], ['xpToCap', -1], ['affToMax', -1],
+    ['level', 1], ['graded', 1], ['perHour', 1], ['mainStat', 1], ['power', 1], ['permanent', 1], ['equipment', 1], ['blessed', 1],
+    ['levelGain', 1], ['starsGain', 1], ['xpToCap', -1], ['affToMax', -1],
 ]
 
 class HaremListModule extends CoreModule {
@@ -131,7 +132,7 @@ class HaremListModule extends CoreModule {
                 case 'figure': return row.figure || '—'
                 case 'perHour': return I18n.nRounding(row.perHour, 1, 0)
                 case 'mainStat': return row.mainStat ? I18n.nThousand(row.mainStat) : '—'
-                case 'power': return row.power ? I18n.nThousand(row.power) : '—'
+                case 'power': return row.power ? `<span tooltip="${esc(label('powerSplit', {own: I18n.nThousand(row.own), equipment: I18n.nThousand(row.equipment), blessed: I18n.nThousand(row.blessed)}))}">${I18n.nThousand(row.power)}${row.blessed ? `<small class="harem-list-blessed" aria-label="${label('blessedMark')}">✦</small>` : ''}</span>` : '—'
                 case 'xpToCap': return `<span class="harem-list-pending${row.pending.length ? '' : ' done'}">${pendingText(row)}</span>`
                 }
             }
@@ -154,12 +155,24 @@ class HaremListModule extends CoreModule {
                     <tbody>${compared.map(row => `<tr><th scope="row">${esc(row.name)}</th>${COMPARED.map(([key, better]) => `<td${row[key] === best(key, better) ? ' class="best"' : ''}>${I18n.nThousand(row[key])}</td>`).join('')}<td><button type="button" class="harem-list-uncompare" data-id="${row.id}" aria-label="${label('uncompare', {name: esc(row.name)})}">×</button></td></tr>`).join('')}</tbody>
                 </table>` : `<p class="harem-list-hint">${label('compareHint', {max: COMPARE_MAX})}</p>`
 
+            // estimates, from the girls the filters show: power gained for what it costs
+            const advice = `
+                <details class="harem-list-advice"${state.advice ? ' open' : ''}>
+                    <summary>${label('adviceTitle')}</summary>
+                    <p class="harem-list-hint">${label('adviceNote')}</p>
+                    <div class="harem-list-advice-grid">${['xp', 'affection', 'gold'].map(goal => {
+        const picks = recommend(shown, goal)
+        return `<section><h2>${label(`advice_${goal}`)}</h2>${picks.length ? `<ol>${picks.map(({row, gain, cost, ratio}) => `<li><strong>${esc(row.name)}</strong> ≈ +${I18n.nThousand(gain)} <small>${label(`adviceCost_${goal}`, {cost: I18n.nRounding(cost, 1, 1), ratio: I18n.nRounding(ratio, 1, 0)})}</small></li>`).join('')}</ol>` : `<p class="harem-list-hint">${label('adviceNone')}</p>`}</section>`
+    }).join('')}</div>
+                </details>`
+            const staleBlessings = sync && Helpers.lsGet(lsKeys.BLESSINGS)?.current?.ends_at - 7 * 24 * 3600 > sync.at
+
             $panel.html(`
                 <header>
                     <h1>${label('title')}</h1>
                     <button type="button" class="harem-list-close" aria-label="${I18n.getModuleLabel('dashboard', 'close')}">×</button>
                 </header>
-                <p class="harem-list-coverage">${owned && rows.length < owned ? label('coverage', {known: rows.length, owned, waifu}) : sync ? label('coverageSynced', {known: rows.length, date: new Date(sync.at * 1000).toLocaleString(I18n.getLang(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}), waifu}) : label('coverageAll', {known: rows.length, waifu})}</p>
+                <p class="harem-list-coverage">${owned && rows.length < owned ? label('coverage', {known: rows.length, owned, waifu}) : sync ? label('coverageSynced', {known: rows.length, date: new Date(sync.at * 1000).toLocaleString(I18n.getLang(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}), waifu}) : label('coverageAll', {known: rows.length, waifu})}${staleBlessings ? ` ${label('staleBlessings', {waifu})}` : ''}</p>
                 <div class="harem-list-controls">
                     <input type="search" class="harem-list-search" placeholder="${label('search')}" aria-label="${label('search')}" value="${esc(state.search)}">
                     ${select('rarity', label('allRarities'), RARITIES, names.rarity)}
@@ -171,7 +184,7 @@ class HaremListModule extends CoreModule {
                 <ul class="harem-list-summary">
                     <li><strong>${sum.count}</strong> ${label('sumGirls')}</li>
                     <li><strong>${sum.averageLevel}</strong> ${label('sumLevel')}</li>
-                    <li><strong>${I18n.nRounding(sum.power, 1, 0)}</strong> ${label('sumPower')}</li>
+                    <li tooltip="${esc(label('sumPowerSplit', {own: I18n.nRounding(sum.permanent - sum.equipment, 1, 0), equipment: I18n.nRounding(sum.equipment, 1, 0), blessed: I18n.nRounding(sum.blessed, 1, 0)}))}"><strong>${I18n.nRounding(sum.power, 1, 0)}</strong> ${label('sumPower', {permanent: I18n.nRounding(sum.permanent, 1, 0)})}</li>
                     <li><strong>${I18n.nRounding(sum.perHour, 1, 0)}</strong> ${label('sumIncome')}</li>
                     <li><strong>${sum.canLevel}</strong> ${label('sumCanLevel', {xp: I18n.nRounding(sum.xpToCap, 1, 1)})}</li>
                     <li><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
@@ -179,6 +192,7 @@ class HaremListModule extends CoreModule {
                     <li><strong>${sum.maxed}</strong> ${label('sumMaxed')}</li>
                 </ul>
                 <div class="harem-list-compare">${compare}</div>
+                ${advice}
                 <div class="harem-list-scroll">
                     <table class="harem-list-table">
                         <thead><tr><th scope="col"><span class="sr-only">${label('compareTitle')}</span></th>${head}</tr></thead>
@@ -209,6 +223,10 @@ class HaremListModule extends CoreModule {
             save()
             render()
             $panel.find(`.harem-list-filter[name=${event.target.name}]`).trigger('focus')
+        })
+        $panel.on('toggle', '.harem-list-advice', event => {
+            state.advice = event.target.open
+            save()
         })
         $panel.on('click', '.harem-list-reset', () => {
             state = {...state, search: '', rarity: '', element: '', carac: '', pending: ''}

@@ -49,7 +49,7 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
                 // console.log(girl_data.skins)
             }
             if (has_girl && trusted) { // player mutable
-                const {fav_graded, graded, affection, xp, level, level_cap, awakening_level, salary, pay_time, date_added, armor, skill_tiers_info, skills, skill_trait} = girl
+                const {fav_graded, graded, affection, xp, level, level_cap, awakening_level, salary, pay_time, date_added, armor, skill_tiers_info, skills, skill_trait, blessing_bonuses} = girl
                 const cur_grade = graded ? parseInt(graded, 10) : (graded2 ? $(graded2).filter('g:not(.grey):not(.green)').length : undefined)
 
                 girl_data.pose = (fav_graded == null || parseInt(fav_graded, 10) < 0) ? cur_grade : parseInt(fav_graded, 10)
@@ -92,6 +92,12 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
                 }
                 if (caracs) {
                     girl_data.caracs = Object.values(caracs)
+                }
+                if (blessing_bonuses) {
+                    // this week's blessings on her, in %: the shown stats carry the classic ones (pvp_v3),
+                    // the role blessings only count in the modes with roles (pvp_v4)
+                    const {pvp_v3, pvp_v4} = Array.isArray(blessing_bonuses) ? {} : blessing_bonuses
+                    girl_data.blessings = {classic: pvp_v3?.carac1 || [], roles: pvp_v4?.carac1 || []}
                 }
             }
 

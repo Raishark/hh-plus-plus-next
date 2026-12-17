@@ -83,6 +83,58 @@
     }
 
     .harem-list-coverage,
+    .harem-list-advice {
+        summary {
+            cursor: pointer;
+            color: t.$ink;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .harem-list-hint {
+            margin: 4px 0 6px;
+        }
+    }
+
+    .harem-list-advice-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 8px;
+
+        section {
+            padding: 6px 8px;
+            border: 1px solid t.$line;
+            border-radius: 8px;
+            background: t.$card;
+        }
+
+        h2 {
+            margin: 0 0 4px;
+            font-family: t.$body;
+            font-size: 12px;
+            color: t.$accent;
+            text-shadow: none;
+        }
+
+        ol {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 12px;
+            color: t.$ink;
+        }
+
+        small {
+            display: block;
+            color: t.$muted;
+            font-size: 11px;
+        }
+    }
+
+    .harem-list-blessed {
+        margin-left: 3px;
+        color: t.$accent;
+    }
+
     .harem-list-hint {
         margin: 0;
         color: t.$muted;

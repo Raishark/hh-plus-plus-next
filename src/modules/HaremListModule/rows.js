@@ -3,6 +3,9 @@ import GirlXP from '../../data/GirlXP'
 import { RARITIES } from '../../data/Rarities'
 import { SALARY_TIMES } from '../../data/Salary'
 
+const multiplier = bonuses => (bonuses || []).reduce((total, bonus) => total * (1 + bonus / 100), 1)
+const sum = values => values.reduce((total, value) => total + value, 0)
+
 // one row per owned girl HH++ has seen, with what is left to upgrade her
 export const toRows = (dictionary, maxLevel) => [...dictionary]
     .filter(([, girl]) => girl.shards === 100 && girl.level && RARITIES.includes(girl.rarity))
@@ -11,9 +14,19 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
         const levelCap = girl.level_cap || 250
         const grade = girl.grade || 0
         const graded = girl.graded || 0
-        const base = girl.base_caracs || []
         // the stats the game shows for her now (level, stars and what she wears)
-        const stats = Object.values(girl.caracs || {}).map(value => Math.round(+value || 0))
+        const raw = Object.values(girl.caracs || {}).map(value => +value || 0)
+        const stats = raw.map(Math.round)
+        // checked on 295 girls: shown stats = (level x stars + equipment + skills) x this week's classic blessings
+        const blessing = multiplier(girl.blessings?.classic)
+        // unrounded: a level 1 girl has stats like 5.07, and growth multiplies them by hundreds
+        const permanentRaw = sum(raw) / blessing
+        const permanent = blessing > 1 ? Math.round(permanentRaw) : sum(stats)
+        const equipment = sum((girl.equips || []).map(equip => sum([1, 2, 3].map(index => +equip.caracs?.[`carac${index}`] || 0))))
+        const ownRaw = Math.max(permanentRaw - equipment, 0)
+        const own = Math.round(ownRaw)
+        // estimate: her own part grows in step with level x (1 + 0.3 x stars); skills are a small flat part of it
+        const growth = (toLevel, toStars) => Math.round(ownRaw * ((toLevel / level) * (1 + 0.3 * toStars) / (1 + 0.3 * graded) - 1))
         const xpToCap = Math.max((GirlXP[rarity][levelCap - 2] || 0) - xp, 0)
         const affToMax = graded < grade ? Math.max(Affection[rarity].totalAff(grade) - affection, 0) : 0
         const pending = []
@@ -26,9 +39,14 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
             // the game's own payment time when HH++ has seen it, else the usual one for her stars
             perHour: girl.pay_time > 0 ? Math.round(salary / girl.pay_time * 3600) : SALARY_TIMES[graded] ? Math.round(salary / (SALARY_TIMES[graded] / 60)) : 0,
             stats,
-            power: stats.reduce((sum, value) => sum + value, 0),
+            power: sum(stats),
+            permanent, equipment, own,
+            blessed: sum(stats) - permanent,
+            rolesPower: Math.round(permanent * multiplier(girl.blessings?.roles)),
+            levelGain: level < levelCap ? growth(levelCap, graded) : 0,
+            starsGain: graded < grade ? growth(level, grade) : 0,
+            goldToStars: graded < grade ? Affection[rarity].totalSC(grade) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,
             mainStat: stats[carac - 1] || 0,
-            baseSum: base.reduce((sum, value) => sum + value, 0),
             xpToCap, affToMax, pending,
         }
     })
@@ -59,7 +77,10 @@ export const sortRows = (rows, key, direction = 'desc') => {
 export const summarize = rows => ({
     count: rows.length,
     perHour: rows.reduce((sum, row) => sum + row.perHour, 0),
-    power: rows.reduce((sum, row) => sum + row.power, 0),
+    power: rows.reduce((total, row) => total + row.power, 0),
+    permanent: rows.reduce((total, row) => total + row.permanent, 0),
+    equipment: rows.reduce((total, row) => total + row.equipment, 0),
+    blessed: rows.reduce((total, row) => total + row.blessed, 0),
     averageLevel: rows.length ? Math.round(rows.reduce((sum, row) => sum + row.level, 0) / rows.length) : 0,
     xpToCap: rows.reduce((sum, row) => sum + row.xpToCap, 0),
     affToMax: rows.reduce((sum, row) => sum + row.affToMax, 0),
@@ -68,3 +89,17 @@ export const summarize = rows => ({
     missingStars: rows.filter(row => row.pending.includes('stars')).length,
     maxed: rows.filter(row => !row.pending.length).length,
 })
+
+// best upgrades for a goal: estimated power gained per resource spent
+const GOALS = {
+    xp: {gain: 'levelGain', cost: 'xpToCap', per: 1000},
+    affection: {gain: 'starsGain', cost: 'affToMax', per: 1000},
+    gold: {gain: 'starsGain', cost: 'goldToStars', per: 1000000},
+}
+export const recommend = (rows, goal, count = 5) => {
+    const {gain, cost, per} = GOALS[goal]
+    return rows.filter(row => row[gain] > 0 && row[cost] > 0)
+        .map(row => ({row, gain: row[gain], cost: row[cost], ratio: row[gain] / row[cost] * per}))
+        .sort((a, b) => b.ratio - a.ratio || a.row.name.localeCompare(b.row.name))
+        .slice(0, count)
+}

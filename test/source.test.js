@@ -468,7 +468,7 @@ test('economy: resources by day, salaries per hour, raids of girls not owned and
 })
 
 test('harem table: owned girls with what is left to upgrade, filtered, sorted and summed up', t => {
-    const {window, exports: {toRows, filterRows, sortRows, summarize}} = loadSource('export * from "./modules/HaremListModule/rows"')
+    const {window, exports: {toRows, filterRows, sortRows, summarize, recommend}} = loadSource('export * from "./modules/HaremListModule/rows"')
     t.after(() => window.close())
     const girl = (name, rarity, level, level_cap, graded, grade, extra = {}) => ({name, shards: 100, rarity, element: 'fire', class: 1, level, level_cap, graded, grade, xp: 0, affection: 0, salary: 600, base_caracs: [10, 4, 5], ...extra})
     const dictionary = new Map([
@@ -493,6 +493,28 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     assert.deepEqual(plain(sortRows(rows, 'name', 'asc').map(({name}) => name)), ['Ana', 'Bea', 'Cleo'])
     const sum = summarize(rows)
     assert.deepEqual([sum.count, sum.averageLevel, sum.canLevel, sum.toAwaken, sum.missingStars, sum.maxed], [3, 383, 1, 1, 1, 1])
+
+    // Fia: 1 200 + 600 + 600 shown with a +20 % blessing -> 2 000 without it, 300 of it from equipment
+    const fia = girl('Fia', 'common', 100, 250, 1, 3, {caracs: {carac1: 1200, carac2: 600, carac3: 600}, blessings: {classic: [20], roles: [20, 25]},
+        equips: [{caracs: {carac1: 100, carac2: 100, carac3: 100}}]})
+    const [split] = toRows(new Map([['6', fia]]), 750)
+    assert.deepEqual([split.power, split.permanent, split.blessed, split.equipment, split.own, split.rolesPower], [2400, 2000, 400, 300, 1700, 3000], 'blessing and equipment told apart, never counted twice')
+    assert.equal(split.levelGain, Math.round(1700 * 1.5), 'level 100 -> 250: her own part x 2.5')
+    assert.equal(split.starsGain, Math.round(1700 * (1.9 / 1.3 - 1)), 'stars 1 -> 3')
+    assert.equal(split.goldToStars, 180000 + 450000, 'the game\'s gold for stars 2 and 3')
+    const picks = recommend([...rows, split], 'xp')
+    assert.deepEqual(plain(picks.map(({row}) => row.name)), ['Fia', 'Ana'], 'most power per XP first, maxed girls left out')
+    assert.equal(recommend(rows, 'gold', 5).every(({ratio}) => ratio > 0), true)
+})
+
+test('blessings: the condition line names the category in any language', t => {
+    const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
+    t.after(() => window.close())
+    const labels = [['eye_colors', 'Color de Ojos\r\n'], ['element', 'Elemento'], ['role', 'Rol'], ['figure', 'Posición favorita']]
+    assert.deepEqual(plain(splitCondition('Color de Ojos\n Lila', labels)), ['eye_colors', 'Lila'])
+    assert.deepEqual(plain(splitCondition(' Rol Sexomante ', labels)), ['role', 'Sexomante'])
+    assert.deepEqual(plain(splitCondition('Posición favorita Amante tierno', labels)), ['figure', 'Amante tierno'])
+    assert.deepEqual(plain(splitCondition('Rolando', labels)), [], 'a word that only starts like a category is not one')
 })
 
 test('club: how contributions are shared, your place, and what each member gave since an earlier day', t => {
