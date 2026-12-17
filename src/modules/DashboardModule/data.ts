@@ -13,7 +13,7 @@ export const TABS: Record<string, string[]> = {
     home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending', 'missing'],
     day: ['goals', 'events', 'activities', 'raids'],
     combat: ['season', 'league', 'villains'],
-    economy: ['reserve', 'resources', 'resourceHistory'],
+    economy: ['reserve', 'drops', 'resources', 'resourceHistory'],
     teams: ['teams'],
     stats: ['stats', 'club', 'accuracy'],
     settings: []

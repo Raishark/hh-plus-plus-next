@@ -775,6 +775,12 @@ export const dashboard = {
     'focusReward_god-path': 'Награда пути богов не получена',
     'focusReward_path-of-valor': 'Награда Пути доблести не получена',
     'focusReward_path-of-glory': 'Награда Пути славы не получена',
+    card_drops: 'Добыча твоих боёв',
+    dropsEmpty: 'Пока ничего: заполняется само тем, что игра даёт после каждого твоего боя (злодеи, пантеон, лига, сезон).',
+    dropsFights: '{{week}} боёв за 7 дней, {{day}} за 24 ч · {{sources}}',
+    dropsFight: 'бой',
+    dropsShards: 'Осколки: {{list}}',
+    dropsNote: 'По ответу игры на каждый бой, хранится в этом браузере (последние 500). HH++ никогда не сражается за тебя.',
 }
 
 export const configPane = {

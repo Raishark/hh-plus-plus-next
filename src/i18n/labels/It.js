@@ -823,6 +823,12 @@ export const dashboard = {
     'focusReward_god-path': 'Ricompensa del sentiero degli dei da riscuotere',
     'focusReward_path-of-valor': 'Ricompensa del Sentiero del valore da riscuotere',
     'focusReward_path-of-glory': 'Ricompensa del Sentiero della gloria da riscuotere',
+    card_drops: 'Bottino dei tuoi combattimenti',
+    dropsEmpty: 'Ancora niente: si riempie da solo con ciò che il gioco ti dà dopo ogni combattimento che fai (cattivi, pantheon, lega, stagione).',
+    dropsFights: '{{week}} combattimenti in 7 giorni, {{day}} in 24 h · {{sources}}',
+    dropsFight: 'combattimento',
+    dropsShards: 'Frammenti: {{list}}',
+    dropsNote: 'Dalla risposta del gioco a ogni combattimento, salvato in questo browser (ultimi 500). HH++ non combatte mai per te.',
 }
 
 export const configPane = {

@@ -13,7 +13,7 @@ import {
     diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getCurrencies, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
-import { incomePerHour, recordResources, type SalaryGirl } from './economy'
+import { incomePerHour, recordDrop, recordResources, toDrop, type SalaryGirl } from './economy'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, findMissingData, isReady, type DashboardEntry } from './entries'
 import { focusAlerts, type FocusItem } from './focus'
@@ -33,6 +33,7 @@ const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" 
 
 /** The window of HH++: its tabs, the button that opens it and the alerts */
 let seasonResultsHooked = false
+let dropsHooked = false
 
 class DashboardModule extends CoreModule {
     private clockOffset = 0
@@ -93,6 +94,7 @@ class DashboardModule extends CoreModule {
             this.refresh()
             this.updateVillainTips()
             this.collectSeasonResults()
+            this.collectDrops()
 
             window.$(document)
                 .on('league:sim-done.dashboard', () => this.collectLeague())
@@ -165,6 +167,19 @@ class DashboardModule extends CoreModule {
         } catch (e) {
             reportError('simulator accuracy', e)
         }
+    }
+
+    /** what your fights give, from the game's own answer to them: HH++ never fights */
+    private collectDrops () {
+        if (dropsHooked) {return}
+        dropsHooked = true
+        Helpers.onAjaxResponse(/action=do_battles_(troll|pantheon|leagues|seasons)/i, (response: {success?: boolean, rewards?: Parameters<typeof toDrop>[0]}, opt: {data: string}) => {
+            if (response?.success === false) {return}
+            const params = new URLSearchParams(opt.data)
+            const source = (params.get('action') ?? '').replace(/^do_battles_/, '') || 'troll'
+            const drop = toDrop(response?.rewards, source, params.get('id_opponent') ?? params.get('id_troll') ?? params.get('pantheon_id'), Number(params.get('number_of_battles') ?? 1), this.now())
+            Helpers.lsSet(lsKeys.DROP_LOG, recordDrop(Helpers.lsGet(lsKeys.DROP_LOG) ?? [], drop))
+        })
     }
 
     private collectSeasonResults () {

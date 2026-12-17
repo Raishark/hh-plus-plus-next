@@ -598,6 +598,23 @@ test('rewards: the game\'s "reward" marks from any page become an alert until th
     assert.deepEqual(ids(1000 + 12 * 3600 + 1), [['reward_season', true]], 'a mark older than 12 h may be claimed already')
 })
 
+test('drops: what the game gives after each fight, summed by type and by girl', t => {
+    const {window, exports: {toDrop, recordDrop, summarizeDrops, MAX_DROPS}} = loadSource('export * from "./modules/DashboardModule/economy"')
+    t.after(() => window.close())
+    const answer = {data: {rewards: [{type: 'soft_currency', value: '12,345'}, {type: 'item', value: {id: 3}}, {type: 'soft_currency', value: 5}],
+        shards: [{id_girl: 7, name: 'Ana', previous_value: 10, value: 14}, {id_girl: 8, previous_value: 100, value: 100}]}}
+    const drop = toDrop(answer, 'troll', '12', 1, 100)
+    assert.deepEqual(plain(drop), {at: 100, source: 'troll', opponent: '12', battles: 1, rewards: {soft_currency: 12350, item: 1}, shards: [{id: '7', name: 'Ana', gained: 4}]}, 'separators read, an item counts 1, no gain no shard')
+    assert.equal(toDrop({data: {}}, 'troll', null, 1, 100), null, 'nothing given, nothing kept')
+    assert.equal(toDrop(undefined, 'troll', null, 1, 100), null)
+    let log = recordDrop([], drop)
+    log = recordDrop(log, toDrop({data: {rewards: [{type: 'soft_currency', value: 50}], shards: [{id_girl: 7, previous_value: 14, value: 16}]}}, 'troll', '12', 10, 200))
+    const sum = summarizeDrops(log, 150)
+    assert.deepEqual(plain([sum.fights, sum.rewards, sum.shards]), [10, [['soft_currency', 50]], [{id: '7', gained: 2}]], 'only since the date, x10 counts 10 fights')
+    assert.deepEqual(plain(summarizeDrops(log, 0).shards), [{id: '7', name: 'Ana', gained: 6}])
+    assert.equal(Array.from({length: MAX_DROPS + 5}).reduce(list => recordDrop(list, drop), []).length, MAX_DROPS, 'the log stays small')
+})
+
 test('club: points gained each day by the club and by you, and the last day you gave', t => {
     const {window, exports: {clubEvolution}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
     t.after(() => window.close())

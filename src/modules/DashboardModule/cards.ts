@@ -5,7 +5,7 @@ import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
-import { changeSince, listEvents, planResources, RESOURCES, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
+import { changeSince, listEvents, planResources, RESOURCES, summarizeDrops, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
 import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
@@ -296,6 +296,21 @@ const buildReserve = () => {
     return elements
 }
 
+const buildDrops = ({now}: CardContext) => {
+    const log = Helpers.lsGet(lsKeys.DROP_LOG) ?? []
+    const week = summarizeDrops(log, now - 7 * 24 * 60 * 60)
+    if (!week.fights) {return [buildHint(label('dropsEmpty'))]}
+    const day = summarizeDrops(log, now - 24 * 60 * 60)
+    const name = (type: string) => RESOURCES.includes(type) ? label(`res_${type}`) : type.replace(/_/g, ' ')
+    const per = (amount: number) => I18n.nRounding(amount / week.fights, 1, 0)
+    return [
+        el('p', '', label('dropsFights', {week: week.fights, day: day.fights, sources: Object.entries(week.bySource).map(([source, fights]) => `${source} ${fights}`).join(' · ')})),
+        buildList(week.rewards.slice(0, 8).map(([type, amount]) => buildRow(el('span', '', name(type)), `${I18n.nRounding(amount, 1, 0)}`, `${per(amount)}/${label('dropsFight')}`))),
+        ...week.shards.length ? [el('p', '', label('dropsShards', {list: week.shards.slice(0, 5).map(({id, name: girl, gained}) => `${girl ?? `#${id}`} +${gained}`).join(' · ')}))] : [],
+        el('small', '', label('dropsNote')),
+    ]
+}
+
 const buildClub = () => {
     const club = Helpers.lsGet(lsKeys.CLUB_SNAPSHOT)
     if (!club?.summary) {return [buildHint(label('visitClub'), '/clubs.html')]}
@@ -573,6 +588,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     events: buildEvents,
     reserve: buildReserve,
     club: buildClub,
+    drops: buildDrops,
     resources: buildResources,
     resourceHistory: buildResourceHistory,
     energies: buildEnergies,

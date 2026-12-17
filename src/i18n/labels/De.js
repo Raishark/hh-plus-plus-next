@@ -786,6 +786,12 @@ export const dashboard = {
     'focusReward_god-path': 'Belohnung des Götterpfads nicht abgeholt',
     'focusReward_path-of-valor': 'Belohnung des Pfads der Tapferkeit nicht abgeholt',
     'focusReward_path-of-glory': 'Belohnung des Pfads des Ruhms nicht abgeholt',
+    card_drops: 'Beute deiner Kämpfe',
+    dropsEmpty: 'Noch nichts: füllt sich von selbst mit dem, was dir das Spiel nach jedem deiner Kämpfe gibt (Schurken, Pantheon, Liga, Saison).',
+    dropsFights: '{{week}} Kämpfe in 7 Tagen, {{day}} in 24 h · {{sources}}',
+    dropsFight: 'Kampf',
+    dropsShards: 'Splitter: {{list}}',
+    dropsNote: 'Aus der Antwort des Spiels auf jeden Kampf, in diesem Browser gespeichert (letzte 500). HH++ kämpft nie für dich.',
 }
 
 export const configPane = {

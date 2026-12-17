@@ -796,6 +796,12 @@ export const dashboard = {
     'focusReward_god-path': 'Recompensa del camino de los dioses sin reclamar',
     'focusReward_path-of-valor': 'Recompensa del Camino del valor sin reclamar',
     'focusReward_path-of-glory': 'Recompensa del Camino de la gloria sin reclamar',
+    card_drops: 'Botín de tus combates',
+    dropsEmpty: 'Nada por ahora: se rellena solo con lo que el juego te da tras cada combate que haces (villanos, panteón, liga, temporada).',
+    dropsFights: '{{week}} combates en 7 días, {{day}} en 24 h · {{sources}}',
+    dropsFight: 'combate',
+    dropsShards: 'Fragmentos: {{list}}',
+    dropsNote: 'Según la respuesta del juego a cada combate, guardado en este navegador (últimos 500). HH++ nunca combate por ti.',
 }
 
 export const configPane = {

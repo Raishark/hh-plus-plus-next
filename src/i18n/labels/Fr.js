@@ -808,6 +808,12 @@ export const dashboard = {
     'focusReward_god-path': 'Récompense du chemin des dieux à récupérer',
     'focusReward_path-of-valor': 'Récompense du Chemin de la bravoure à récupérer',
     'focusReward_path-of-glory': 'Récompense du Chemin de la gloire à récupérer',
+    card_drops: 'Butin de tes combats',
+    dropsEmpty: 'Rien pour l\'instant : se remplit tout seul avec ce que le jeu te donne après chaque combat que tu fais (méchants, panthéon, ligue, saison).',
+    dropsFights: '{{week}} combats en 7 jours, {{day}} en 24 h · {{sources}}',
+    dropsFight: 'combat',
+    dropsShards: 'Fragments : {{list}}',
+    dropsNote: 'D\'après la réponse du jeu à chaque combat, gardé dans ce navigateur (500 derniers). HH++ ne combat jamais à ta place.',
 }
 
 export const configPane = {

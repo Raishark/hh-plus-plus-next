@@ -899,6 +899,12 @@ export const dashboard = {
     'focusReward_god-path': 'Path of the gods reward waiting to be claimed',
     'focusReward_path-of-valor': 'Path of Valor reward waiting to be claimed',
     'focusReward_path-of-glory': 'Path of Glory reward waiting to be claimed',
+    card_drops: 'Loot of your fights',
+    dropsEmpty: 'Nothing yet: it fills in by itself with what the game gives you after each fight you do (villains, pantheon, league, season).',
+    dropsFights: '{{week}} fights in 7 days, {{day}} in 24 h · {{sources}}',
+    dropsFight: 'fight',
+    dropsShards: 'Shards: {{list}}',
+    dropsNote: 'From the game\'s answer to each fight, kept in this browser (last 500). HH++ never fights for you.',
 }
 
 export const configPane = {
