@@ -14,7 +14,7 @@ export const TABS: Record<string, string[]> = {
     day: ['goals', 'events', 'activities', 'raids'],
     combat: ['season', 'league', 'villains'],
     economy: ['reserve', 'drops', 'resources', 'resourceHistory'],
-    teams: ['teams'],
+    teams: ['lineups', 'teams'],
     stats: ['stats', 'club', 'accuracy'],
     settings: []
 }

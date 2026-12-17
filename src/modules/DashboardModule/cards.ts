@@ -3,7 +3,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
-import { bestTeam, GOALS, planActions, teamImpact, type Action, type Budget, type Goal, type TeamGirl, type TeamImpact } from './strategy'
+import { bestTeam, describeLineup, GOALS, planActions, planTeam, teamImpact, type Action, type Budget, type Goal, type TeamGirl, type TeamImpact } from './strategy'
 import { calibrate } from '../HaremListModule/teams'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
@@ -298,10 +298,8 @@ const buildReserve = () => {
     return elements
 }
 
-/** what to do with what you have: one plan for gold, XP, affection and gems, so no card advises spending what another needs */
-const buildPlan = () => {
-    const stored: {at: number, actions: Action[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
-    if (!stored) {return [buildHint(label('visitHarem'), '/characters.html')]}
+/** what the plans can spend: gold, XP books, affection gifts and gems, as the game last showed them */
+const planBudget = () => {
     const market = Helpers.lsGet(lsKeys.MARKET_INFO)
     const gems: Record<string, {amount: number, name?: string}> = Helpers.lsGet(lsKeys.GEMS)?.gems ?? {}
     const budget: Budget = {
@@ -310,14 +308,88 @@ const buildPlan = () => {
         affection: Number(market?.sellableItems?.aff?.value) || 0,
         ...Object.fromEntries(Object.entries(gems).map(([element, {amount}]) => [`gems_${element}`, Number(amount) || 0])),
     }
+    const resource = (key: string) => key === 'gold' ? label('res_soft_currency') : key === 'xp' ? label('planXp') : key === 'affection' ? label('planAffection')
+        : gems[key.replace(/^gems_/, '')]?.name ?? key.replace(/^gems_/, '')
+    const costs = (cost: Record<string, number>) => Object.entries(cost).map(([key, amount]) => `${I18n.nRounding(amount, 1, 0)} ${resource(key)}`).join(' · ')
+    return {market, gems, budget, resource, costs}
+}
+
+/** the four lineups side by side: yours, the best now, the best after the upgrades you can pay, the best if you save */
+const buildLineups = () => {
+    const stored: {actions: Action[], girls?: TeamGirl[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
+    const girls = stored?.girls ?? []
+    if (!stored || !girls.length) {return [buildHint(label('visitHarem'), '/characters.html')]}
+    const {budget, costs} = planBudget()
+    const teamPlan = Helpers.lsGet(lsKeys.TEAM_PLAN)
+    const calibration = teamPlan ? calibrate(teamPlan) : null
+    const saved: {girls: (string | number)[]} | undefined = teamPlan?.teams?.find(({modes}: {modes: string[]}) => modes?.includes('leagues'))
+    const nextKnown = girls.some(({bless}) => bless?.next != null)
+    const choice = {goal: 'week' as Goal, ...Helpers.lsGet(lsKeys.PLAN_GOAL)}
+    const wrapper = el('div', 'script-dashboard-plan')
+    const render = () => {
+        const goal: Goal = GOALS.includes(choice.goal) ? choice.goal : 'week'
+        const select = document.createElement('select')
+        select.setAttribute('aria-label', label('planGoal'))
+        GOALS.filter(option => nextKnown || !/next|Next/.test(option)).forEach(option => select.append(new Option(label(`planGoal_${option}`), option, false, option === goal)))
+        select.addEventListener('change', () => {choice.goal = select.value as Goal; Helpers.lsSet(lsKeys.PLAN_GOAL, {...Helpers.lsGet(lsKeys.PLAN_GOAL), goal: choice.goal}); render()})
+        const controls = el('div', 'script-dashboard-plan-controls')
+        controls.append(el('span', '', label('planGoal')), select)
+
+        const size = Number(teamPlan?.size) || 7
+        const paid = planTeam(stored.actions, girls, budget, goal, {size})
+        const saving = planTeam(stored.actions, girls, budget, goal, {size, saving: true})
+        // your saved team is the league and season one: it is not the team of the modes with roles
+        const current = saved && !goal.startsWith('roles') ? describeLineup(saved.girls.map(String), girls, goal, teamPlan, calibration) : null
+        const lines = [
+            ...current ? [{key: 'lineupCurrent', lineup: current, detail: current.missing ? label('lineupMissing', {count: current.missing}) : ''}] : [],
+            {key: 'lineupBest', lineup: describeLineup(paid.before.ids, girls, goal, teamPlan, calibration), detail: ''},
+            {key: 'lineupPaid', lineup: describeLineup(paid.after.ids, girls, goal, teamPlan, calibration, paid.scores), detail: label('lineupSteps', {count: paid.steps.length})},
+            {key: 'lineupSaving', lineup: describeLineup(saving.after.ids, girls, goal, teamPlan, calibration, saving.scores),
+                detail: label('lineupSteps', {count: saving.steps.length}) + (Object.keys(saving.missing).length ? ` · ${label('lineupLacks', {list: costs(saving.missing)})}` : '')},
+        ]
+        const base = lines[0]!.lineup.power
+        const percent = (value: number) => `${value >= 0 ? '+' : ''}${(100 * value).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})} %`
+        const statsText = (stats: Record<string, number> | null, against: Record<string, number> | null) => stats
+            ? ` · ${label('lineupStats', {damage: I18n.nThousand(stats.damage ?? 0), ego: I18n.nThousand(stats.ego ?? 0), defense: I18n.nThousand(stats.defense ?? 0)})}`
+                + (against && ['damage', 'ego', 'defense'].some(stat => Math.round(stats[stat] ?? 0) !== Math.round(against[stat] ?? 0)) ? ` (${label('planStats', {damage: percent((stats.damage ?? 0) / (against.damage || 1) - 1), ego: percent((stats.ego ?? 0) / (against.ego || 1) - 1), defense: percent((stats.defense ?? 0) / (against.defense || 1) - 1)})})` : '')
+            : ''
+        const elements: HTMLElement[] = [controls, buildList(lines.map(({key, lineup, detail}) => buildRow(
+            el('span', 'script-dashboard-name', label(key)),
+            el('span', `script-dashboard-value ${lineup.power > base ? 'up' : ''}`, `${I18n.nThousand(Math.round(lineup.power))}${lineup.power !== base ? ` (${percent(lineup.power / base - 1)})` : ''}`),
+            [detail, statsText(lineup.stats, lines[0]!.lineup.stats)].filter(Boolean).join('').replace(/^ · /, '')
+        )))]
+        const names = (ids: string[]) => ids.map(id => girls.find(girl => girl.id === id)?.name ?? `#${id}`).join(', ')
+        const from = lines[0]!.lineup.ids
+        const enter = paid.after.ids.filter(id => !from.includes(id))
+        const leave = from.filter(id => !paid.after.ids.includes(id))
+        if (enter.length) {elements.push(el('p', '', label('lineupChanges', {enter: names(enter), leave: names(leave)})))}
+        if (paid.steps.length) {
+            elements.push(el('p', '', label('lineupHow')))
+            elements.push(buildList(paid.steps.slice(0, 6).map(({action, team, replaces}) => buildRow(
+                el('span', 'script-dashboard-name', `${action.name}: ${label(`plan_${action.kind}`)}`),
+                el('span', 'script-dashboard-value up', `≈ +${I18n.nThousand(Math.round(team))}`),
+                `${costs(action.cost)} · ${label('lineupOwn', {own: I18n.nThousand(action.own)})}${replaces ? ` · ${label('planReplaces', {name: replaces.name})}` : ''}`
+            ))))
+        } else {
+            elements.push(el('p', '', label('planNoTeamGain')))
+        }
+        elements.push(el('small', '', label('lineupNote')))
+        wrapper.replaceChildren(...elements)
+    }
+    render()
+    return [wrapper]
+}
+
+/** what to do with what you have: one plan for gold, XP, affection and gems, so no card advises spending what another needs */
+const buildPlan = () => {
+    const stored: {at: number, actions: Action[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
+    if (!stored) {return [buildHint(label('visitHarem'), '/characters.html')]}
+    const {market, gems, budget, resource, costs} = planBudget()
     const blessings = Helpers.lsGet(lsKeys.BLESSINGS)
     const nextFrom = blessings?.current?.ends_at
     const nextKnown = stored.actions.some(({bless}) => bless?.next != null)
     // the team that fights in the league and the season, as the game saved it
     const team: {girls: (string | number)[], modes: string[]} | undefined = Helpers.lsGet(lsKeys.TEAM_PLAN)?.teams?.find(({modes}: {modes: string[]}) => modes?.includes('leagues'))
-    const resource = (key: string) => key === 'gold' ? label('res_soft_currency') : key === 'xp' ? label('planXp') : key === 'affection' ? label('planAffection')
-        : gems[key.replace(/^gems_/, '')]?.name ?? key.replace(/^gems_/, '')
-    const costs = (cost: Record<string, number>) => Object.entries(cost).map(([key, amount]) => `${I18n.nRounding(amount, 1, 0)} ${resource(key)}`).join(' · ')
     const date = (at: number) => new Date(at * 1000).toLocaleDateString(I18n.getLang(), {weekday: 'short', day: 'numeric', month: 'short'})
     type By = 'own' | 'myTeam' | 'bestTeam'
     const saved = Helpers.lsGet(lsKeys.PLAN_GOAL) ?? {}
@@ -332,18 +404,20 @@ const buildPlan = () => {
     const render = () => {
         const roles = choice.goal.startsWith('roles')
         // which ways to measure make sense: no team for permanent power, no saved team for the modes with roles
-        const ways: By[] = choice.goal === 'power' || !girls.length ? ['own'] : roles || !team ? ['own', 'bestTeam'] : ['own', 'myTeam', 'bestTeam']
+        // by team: the upgrades are chosen on the whole best lineup (planTeam), so gains are never counted twice
+        const ways: By[] = choice.goal === 'power' || !girls.length ? ['own'] : ['own', 'bestTeam']
+        if (choice.by === 'myTeam') {choice.by = 'bestTeam'}
         if (!ways.includes(choice.by)) {choice.by = 'own'}
-        const teamIds = choice.by === 'myTeam' && team ? team.girls.map(String) : choice.by === 'bestTeam' ? bestTeam(girls, choice.goal) : []
-        // by girl and upgrade: the plan hands back copies of the actions
-        const impacts = new Map<string, TeamImpact>()
-        const impactOf = (action: Action, own: number) => {
-            const impact = teamImpact(girls, teamIds, action.id, own, choice.goal, teamPlan ?? undefined, roles ? null : calibration)
-            impacts.set(`${action.id}:${action.kind}`, impact)
-            return impact.power
-        }
         const byTeam = choice.by !== 'own'
-        const plan = planActions(stored.actions, budget, 6, choice.goal, byTeam ? impactOf : undefined)
+        const combined = byTeam ? planTeam(stored.actions, girls, budget, choice.goal, {size: Number(teamPlan?.size) || 7}) : null
+        const impacts = new Map<string, {own: number, inTeam: boolean, replaces?: TeamGirl, percent: number}>()
+        combined?.steps.forEach(({action, team, replaces}) => impacts.set(`${action.id}:${action.kind}`,
+            {own: action.own, inTeam: !replaces, replaces, percent: team / (combined.before.power || 1)}))
+        const plan = combined ? {
+            actions: combined.steps.slice(0, 6).map(({action}) => action), count: combined.steps.length, gain: Math.round(combined.after.power - combined.before.power),
+            used: combined.used, left: combined.left, saveFor: null as ReturnType<typeof planActions>['saveFor'], waiting: 0,
+        } : planActions(stored.actions, budget, 6, choice.goal)
+        const teamIds = combined?.before.ids ?? []
         // the best deal by her own power, to say when it is not the one that helps the team
         const ownPlan = byTeam ? planActions(stored.actions, budget, 1, choice.goal) : null
         const select = document.createElement('select')
@@ -377,7 +451,7 @@ const buildPlan = () => {
                 const percent = (value: number) => `${value >= 0 ? '+' : ''}${(100 * value).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})} %`
                 // why this girl helps the team: already in it, or who she would replace, and what moves in the fight stats
                 const team = impact ? ` · ${label('planTeamGain', {own: I18n.nThousand(action.own), percent: percent(impact.percent)})} ${impact.inTeam ? label('planInTeam') : label('planReplaces', {name: impact.replaces?.name ?? '?'})}`
-                    + (impact.stats ? ` · ${label('planStats', {damage: percent(impact.stats.damage ?? 0), ego: percent(impact.stats.ego ?? 0), defense: percent(impact.stats.defense ?? 0)})}` : '') : ''
+                    : ''
                 return buildRow(
                     el('span', 'script-dashboard-name', `${action.name}: ${label(`plan_${action.kind}`)}`),
                     el('span', 'script-dashboard-value up', `≈ +${I18n.nThousand(action.value)}`),
@@ -719,6 +793,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     reserve: buildReserve,
     club: buildClub,
     plan: buildPlan,
+    lineups: buildLineups,
     drops: buildDrops,
     resources: buildResources,
     resourceHistory: buildResourceHistory,

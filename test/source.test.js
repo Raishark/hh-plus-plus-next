@@ -658,6 +658,29 @@ test('strategy: an upgrade counts for what it does to a team', t => {
     assert.equal(+withStats.stats.ego.toFixed(4), 0.1, 'power +10 % -> ego +10 %')
     assert.equal(withStats.stats.chance, 0, 'harmony does not depend on power')
 })
+test('strategy: upgrades combined on the whole team, never counted twice', t => {
+    const {window, exports: {planTeam, lineupOf, describeLineup, teamImpact}} = loadSource('export * from "./modules/DashboardModule/strategy"')
+    t.after(() => window.close())
+    const girl = (id, element, permanent) => ({id, name: `G${id}`, element, permanent, bless: {now: 1, next: 1, rolesNow: 1, rolesNext: 1}})
+    const girls = [girl('A', 'fire', 100), girl('B', 'fire', 90), girl('C', 'water', 80), girl('D', 'water', 80)]
+    const up = (id, gain, xp) => ({id, name: `G${id}`, element: 'water', kind: 'level', gain, cost: {xp}})
+    const actions = [up('C', 50, 10), up('D', 50, 10)]
+    // measured alone, each would add 130 - 90 = 40: 80 together, which the team never gets
+    assert.equal(teamImpact(girls, ['A', 'B'], 'C', 50, 'week').power + teamImpact(girls, ['A', 'B'], 'D', 50, 'week').power, 80)
+    const plan = planTeam(actions, girls, {xp: 100}, 'week', {size: 2})
+    assert.deepEqual(plain([plan.before.power, plan.after.power, plan.steps.map(({team}) => team)]), [190, 260, [40, 30]], 'the second one only beats A: +30, not +40')
+    assert.deepEqual(plain([plan.after.ids.sort(), plan.steps.map(({replaces}) => replaces?.id)]), [['C', 'D'], ['B', 'A']], 'who leaves at each step')
+    const short = planTeam(actions, girls, {xp: 15}, 'week', {size: 2})
+    assert.deepEqual(plain([short.steps.length, short.left, short.missing]), [1, {xp: 5}, {}], 'what you can pay')
+    const saving = planTeam(actions, girls, {xp: 15}, 'week', {size: 2, saving: true})
+    assert.deepEqual(plain([saving.after.power, saving.missing]), [260, {xp: 5}], 'saving: how far the team goes and what it lacks')
+    assert.deepEqual(plain(planTeam([up('C', 5, 10)], girls, {xp: 100}, 'week', {size: 2}).steps), [], 'an upgrade that leaves her out of the team is not taken')
+    assert.equal(describeLineup(plan.after.ids, girls, 'week', undefined, null, plan.scores).power, 260, 'the lineup after the upgrades, with them')
+    assert.equal(plan.steps[0].action.main, 'xp', 'the resource it weighs on')
+    assert.deepEqual(plain(lineupOf(new Map([['x', 3], ['y', 5], ['z', 4]]), 2)), {ids: ['y', 'z'], power: 9})
+    const described = describeLineup(['A', 'Q'], girls, 'week')
+    assert.deepEqual(plain([described.power, described.missing, described.stats]), [100, 1, null], 'a girl HH++ does not know is missing; no stats without a calibration')
+})
 test('blessings: which of a week\'s blessings a girl gets, the role one only with roles', t => {
     const {window, exports: {blessingBonuses, blessingMultiplier}} = loadSource('export * from "./common/blessings"')
     t.after(() => window.close())

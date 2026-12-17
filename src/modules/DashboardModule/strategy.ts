@@ -181,3 +181,76 @@ export const teamImpact = (girls: TeamGirl[], teamIds: string[], girlId: string,
     if (after <= 0) {return {power: 0, percent: 0, inTeam: false, gap: -after}}
     return result(after, team.map(member => member === weakest ? girl : member), {replaces: weakest})
 }
+export interface TeamStep {
+    action: PlannedAction
+    /** what the whole team gains with this upgrade, after the ones before it */
+    team: number
+    /** the girl who leaves the team when she enters it */
+    replaces?: TeamGirl
+}
+
+export interface Lineup {
+    ids: string[]
+    /** the sum of the girls' stats with the goal's blessings: the team power the game shows */
+    power: number
+}
+
+/** the strongest `size` girls with their scores: for the team power (a plain sum) it is the best possible lineup */
+export const lineupOf = (scores: Map<string, number>, size: number): Lineup => {
+    const ids = [...scores.keys()].sort((a, b) => scores.get(b)! - scores.get(a)! || a.localeCompare(b)).slice(0, size)
+    return {ids, power: ids.reduce((total, id) => total + scores.get(id)!, 0)}
+}
+
+/**
+ * Upgrades chosen on the whole team: each step takes the upgrade that raises the best lineup the most for the share of
+ * resources it takes, applies it, and measures the next ones on the upgraded team. So two girls fighting for one place
+ * are never both counted, and the second upgrade of a girl is measured from the first.
+ * Exact for the team power (the sum of the strongest girls); the gains of each upgrade are the plan's estimates.
+ * `saving`: no budget limit, to see how far the team could go and what it would cost.
+ */
+export const planTeam = (actions: Action[], girls: TeamGirl[], budget: Budget, goal: Goal, {size = 7, saving = false, steps: maxSteps = 30} = {}) => {
+    const scores = new Map(girls.map(girl => [girl.id, girlScore(girl, goal)]))
+    const byId = new Map(girls.map(girl => [girl.id, girl]))
+    const before = lineupOf(scores, size)
+    const left: Budget = {...budget}
+    const share = (cost: Record<string, number>) => Object.entries(cost).reduce((total, [key, amount]) => total + amount / Math.max(budget[key] ?? 0, saving ? amount : 0), 0)
+    const open = actions.filter(({id}) => scores.has(id))
+    const steps: TeamStep[] = []
+    let lineup = before
+    while (steps.length < maxSteps) {
+        const top = new Set(lineup.ids)
+        const last = lineup.ids.length < size ? 0 : scores.get(lineup.ids[lineup.ids.length - 1]!)!
+        let best: {index: number, gain: number, ratio: number, own: number} | null = null
+        open.forEach((action, index) => {
+            if (!saving && Object.entries(action.cost).some(([key, amount]) => amount > (left[key] ?? 0))) {return}
+            const own = action.gain * goalMultiplier(action.bless, goal)
+            const gain = top.has(action.id) ? own : Math.max(0, scores.get(action.id)! + own - last)
+            const total = share(action.cost)
+            const ratio = gain > 0 && Number.isFinite(total) && total > 0 ? gain / total : 0
+            if (ratio > (best?.ratio ?? 0)) {best = {index, gain, ratio, own}}
+        })
+        if (!best) {break}
+        const {index, own, ratio} = best as {index: number, own: number, ratio: number}
+        const [action] = open.splice(index, 1) as [Action]
+        Object.entries(action.cost).forEach(([key, amount]) => {left[key] = (left[key] ?? 0) - amount})
+        scores.set(action.id, scores.get(action.id)! + own)
+        const next = lineupOf(scores, size)
+        const gone = lineup.ids.find(id => !next.ids.includes(id))
+        const main = Object.entries(action.cost).sort((a, b) => b[1] / (budget[b[0]] || 1) - a[1] / (budget[a[0]] || 1))[0]?.[0] ?? ''
+        steps.push({action: {...action, own: Math.round(own), value: Math.round(next.power - lineup.power), score: ratio, main},
+            team: next.power - lineup.power, ...gone ? {replaces: byId.get(gone)} : {}})
+        lineup = next
+    }
+    const used = Object.fromEntries(Object.keys({...budget, ...left}).map(key => [key, (budget[key] ?? 0) - (left[key] ?? 0)]))
+    const missing = Object.fromEntries(Object.entries(left).filter(([, amount]) => amount < 0).map(([key, amount]) => [key, -amount]))
+    // each girl's strength after the upgrades, to describe the lineups with them
+    return {before, after: lineup, steps, used, left, missing, scores}
+}
+
+/** a lineup's power and estimated fight stats for a goal; the stats only for the classic modes, where the estimate was fitted */
+export const describeLineup = (ids: string[], girls: TeamGirl[], goal: Goal, plan?: TeamPlan, calibration?: Record<string, {constant: number}> | null, scores?: Map<string, number>) => {
+    const members = ids.map(id => girls.find(girl => girl.id === id)).filter((girl): girl is TeamGirl => !!girl)
+    const power = members.reduce((total, girl) => total + (scores?.get(girl.id) ?? girlScore(girl, goal)), 0)
+    const stats = plan?.hero && calibration && !goal.startsWith('roles') ? estimateStats({power, synergies: synergiesOf(members, plan.elements)}, plan, calibration) as Record<string, number> : null
+    return {ids, members, power, stats, missing: ids.length - members.length}
+}
