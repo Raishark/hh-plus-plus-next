@@ -183,7 +183,16 @@ export const stConfig = {
 
 export const villain = {
     darklord: 'Señor Oscuro',
-    ninjaspy: 'Ninja espía',
+    ninjaspy: 'Ninja Espía',
+    // as the game names them in Spanish (worlds 4 to 11)
+    gruntt: 'Gruntt',
+    edwarda: 'Edwarda',
+    donatien: 'Donatien',
+    silvanus: 'Silvanus',
+    bremen: 'Bremen',
+    finalmecia: 'Finalmecia',
+    rokosensei: 'Fredy Sih Roko Senseï',
+    karole: 'Karole',
     jacksoncrew: 'La tripulación de Jackson',
     pandorawitch: 'Pandora Bruja',
     werebunnypolice: 'Policía hombres-conejos',
@@ -201,7 +210,7 @@ export const villainBreadcrumbs = {
     adventures: 'Aventuras',
     mainadventure: 'Aventura Principal',
 
-    begincity: 'Primera ciudad',
+    begincity: 'Primera Ciudad',
     gemskingdom: 'El Reino de las Gemas',
     ninjavillage: 'Aldea de los Ninjas',
     invadedkingdom: 'El Reino Invadido',
