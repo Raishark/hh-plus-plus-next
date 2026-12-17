@@ -22,7 +22,7 @@ Usa las mismas claves de `localStorage` que el original, así que conserva tu co
 
 El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el sitio a cualquier tamaño de ventana) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
-- Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego.
+- Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego. La tarjeta *Datos que faltan* enlaza las páginas que aún tienes que abrir y desaparece cuando no falta nada.
 - **Rivales de liga:** ordenados por los puntos esperados del simulador. Se calculan al abrir la liga, con el equipo que llevas en ese momento. Los rivales cuyos potenciadores caducan antes de que acabe la liga van al final, porque conviene esperar.
 - **Rivales de temporada:** en la Arena de temporada, los tres rivales ordenados por el mojo esperado. El mejor lleva una ★ en la página.
 - **Villanos:** primero los que tienen premios por tiempo limitado, después la mejor rareza que te falta y la más cercana a completarse. Necesita que hayas abierto el harén.

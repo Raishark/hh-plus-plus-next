@@ -90,6 +90,26 @@ export const collectEntries = (read: Read, energies: EnergyState[], now: number)
     return entries.sort((a, b) => a.endsAt - b.endsAt)
 }
 
+// the home screen changes with every event, after this it's no longer trusted
+const HOME_FRESH_FOR = 12 * HOUR
+
+/** What the panel doesn't know, and the page that has it: the collectors only read the pages that are visited */
+export const findMissingData = (read: Read, now: number) => {
+    const times = read(lsKeys.TRACKED_TIMES)
+    const home: HomeSnapshot | null = read(lsKeys.HOME_SNAPSHOT)
+    const league = read(lsKeys.LEAGUE_TIPS)
+    const checks: [string, string, boolean][] = [
+        ['missing_home', '/home.html', !home || now - home.updatedAt > HOME_FRESH_FOR],
+        ['missing_league', '/leagues.html', !league || league.endsAt <= now || league.fightsLeft === undefined],
+        ['missing_season', '/season.html', !(Number(read(lsKeys.SEASON_END_TIME)) > now)],
+        ['missing_pop', '/activities.html?tab=pop', !times?.pop],
+        ['missing_pachinko', '/pachinko.html', !times?.pachinko?.length],
+        ['missing_champions', '/champions-map.html', !Object.keys(times?.champs ?? {}).length],
+        ['missing_market', '/shop.html', !read(lsKeys.MARKET_INFO)?.refreshTime && !home?.marketAt],
+    ]
+    return checks.filter(([, , missing]) => missing).map(([id, href]) => ({id, href}))
+}
+
 /**
  * Alerts only for entries that were seen waiting before. `pending` survives page loads, alerts that
  * are overdue by more than MAX_ALERT_DELAY (the game was closed) are dropped.

@@ -3,7 +3,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { getAccuracyLog, getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
-import { ENERGY_LINKS, isReady, type DashboardEntry } from './entries'
+import { ENERGY_LINKS, findMissingData, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
 import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, entryName, formatTime, label } from './ui'
@@ -319,8 +319,15 @@ const buildFocusCard = ({focus, timeElements}: CardContext) => {
     }))]
 }
 
+// nothing to show when nothing is missing, so that the card goes away
+const buildMissing = ({now}: CardContext) => {
+    const missing = findMissingData(Helpers.lsGet, now)
+    return missing.length ? [el('p', '', label('missingInfo')), buildList(missing.map(({id, href}) => buildRow(buildLink(label(id), href), '')))] : []
+}
+
 const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     focus: buildFocusCard,
+    missing: buildMissing,
     energies: buildEnergies,
     next: buildNext,
     season: buildSeason,

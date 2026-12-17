@@ -71,7 +71,7 @@ test('the settings are in the window of every page, and say when a change needs 
     $('[data-tab=home]').trigger('click')
     assert.equal($('.hh-plus-plus-config-panel').length, 0)
     const ids = Array.from($('.script-dashboard-card'), card => card.className.split(' ')[1])
-    assert.deepEqual(ids, ['focus', 'energies', 'next', 'ready', 'ending', 'waiting'], 'new cards go to their place in a saved order')
+    assert.deepEqual(ids, ['focus', 'energies', 'next', 'ready', 'ending', 'missing', 'waiting'], 'new cards go to their place in a saved order')
     $('[data-tab=settings]').trigger('click')
     assert.equal($('input[name=core_resourceBars]').prop('checked'), true)
 })
@@ -147,7 +147,7 @@ test('league recommendations, customisation and diagnostic', async t => {
     customise()
     assert.deepEqual(cards(), ['Villains with missing drops', 'League: best opponents'])
     open('home')
-    assert.deepEqual(cards(), ['What matters most now', 'Energies', 'What to do now', 'Ready now', 'In progress', 'Ending'])
+    assert.deepEqual(cards(), ['What matters most now', 'Energies', 'What to do now', 'Ready now', 'In progress', 'Ending', 'Missing data'])
 
     window.teams_data = {0: {id_team: '77', caracs: {damage: 5}, girls_ids: ['123', '456'], name: 'Secret'}, 1: {}}
     window.document.elementsFromPoint = () => [] // not in jsdom
@@ -163,7 +163,7 @@ test('league recommendations, customisation and diagnostic', async t => {
     assert.doesNotMatch(diagnostic, /Rival|22|77|123|Secret/)
     assert.deepEqual(JSON.parse(diagnostic).teams, {N: {id_team: 'numeric string', caracs: {damage: 'number'}, girls_ids: ['numeric string', 2], name: 'string'}})
     customise()
-    assert.equal(cards().length, 6)
+    assert.equal(cards().length, 7)
 })
 
 test('season recommendations appear only on the season arena', async t => {

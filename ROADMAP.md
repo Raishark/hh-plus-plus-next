@@ -12,13 +12,14 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 | 3.1.0 | Copia de seguridad, actualización automática desde GitHub, botón ⏱ movible |
 | 3.2.0 | Precisión del simulador: cada combate de liga y temporada frente a lo que se esperaba |
 | 3.3.0 | «Lo más importante ahora»: prioridades por urgencia, plan de fin de liga y temporada con la energía que regenerarás, eventos con su nombre desde la pantalla de inicio, marcas del menú del juego, aviso único por plan |
+| 3.4.0 | Tarjeta «Datos que faltan» con enlace a cada página que completa el panel; textos de interfaz traducidos al español (solo quedan nombres propios de villanos y mundos, que el juego usa tal cual) |
 
 ## Pendiente
 
 Por orden de prioridad.
 
-1. **Datos que faltan.** Una tarjeta que diga qué datos no tiene el panel y en qué página se consiguen (fin de temporada en `season.html`, Lugares de Poder, pachinko, campeones, mercado, harén, equipos). El fin de temporada solo está en `season.html`: la arena no lo trae.
-2. **Traducciones.** Unas 125 etiquetas sin español (sobre todo nombres de villanos) y revisar las que hay.
+1. **Textos fijos en el código.** Buscar textos en inglés escritos dentro de los módulos originales, fuera de las etiquetas, y pasarlos a `src/i18n`.
+2. **Nombres de mundos en español.** Confirmar en el juego en español cómo se llaman los mundos y villanos de los otros juegos antes de traducirlos.
 3. **Estadísticas de temporada con x10.** El contador cuenta un «¡Actúa! x10» como un solo combate. Falta ver la respuesta real de un x10 para separarlo.
 4. **Rediseño de las páginas del juego** que cambia HH++ (liga, harén, mercado, actividades) con el tema nuevo.
 5. **Historiales.** Mojo y victorias de temporada por día, como los puntos de liga; evolución de la posición en la liga.

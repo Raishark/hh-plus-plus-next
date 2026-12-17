@@ -79,6 +79,7 @@ export const common = {
 }
 
 export const config = {
+    fixFontImport: 'Corregir la carga de fuentes y el contorno del texto',
     dashboard: 'Ventana de HH++',
     dashboard_notifications: 'Avisar cuando algo esté listo',
     refresh: 'Actualización del menú principal',
@@ -242,6 +243,7 @@ export const market = {
 }
 
 export const harem = {
+    itemSummary: '{{count}} ({{value}} {{type}})',
     marketRestocked: 'El <a href="{{href}}">Mercado</a> reabastecido desde su última visita',
     visitMarket: 'Visite el <a href="{{href}}">Mercado</a> primero para ver un resumen del inventario aquí',
     haremStats: 'Estadísticas del harén',
@@ -327,6 +329,7 @@ export const teamsFilter = {
 }
 
 export const champions = {
+    participants: 'Participantes: {{participants}}/{{members}}',
     clubChampDuration: '{{duration}} desde el comienzo de la ronda',
 }
 
@@ -381,6 +384,8 @@ export const leaderboardClubmateIndicators = {
 }
 
 export const improvedWaifu = {
+    warningMaxGrade: `AVISO de ${gameConfig.waifu} mejorada: falta el grado máximo de la ID {{id}}, visita el harén.`,
+    warningUnlockedGrade: `AVISO de ${gameConfig.waifu} mejorada: falta el grado desbloqueado de la ID {{id}}, visita el harén.`,
     editPose: 'Editar Pose',
     resetPose: 'Restablecer Pose',
     savePose: 'Guardar Pose',
@@ -479,6 +484,15 @@ export const dashboard = {
     alertReady: '{{name}}: listo',
     alertEnding: '{{name}}: termina pronto',
     card_focus: 'Lo más importante ahora',
+    card_missing: 'Datos que faltan',
+    missingInfo: 'HH++ solo conoce las páginas que abres. Visita estas una vez para completar el panel:',
+    missing_home: 'Pantalla de inicio: eventos y lo que el juego marca como pendiente',
+    missing_league: 'Liga: rivales, combates que te quedan y su final',
+    missing_season: 'Temporada: cuándo termina',
+    missing_pop: 'Lugares de Poder: cuándo terminan',
+    missing_pachinko: 'Pachinko: tiradas gratis',
+    missing_champions: 'Mapa de campeones: cuándo descansan',
+    missing_market: 'Mercado: cuándo se repone',
     focusEmpty: 'Todo en orden: nada urgente por ahora.',
     focus_urgent: 'Urgente',
     focus_soon: 'Pronto',

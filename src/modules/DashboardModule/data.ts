@@ -10,7 +10,7 @@ import { rankOpponents, rankSeasonOpponents, type OpponentTip } from './recommen
 
 /** The cards of each tab. The settings aren't cards, see Config.mountSettings */
 export const TABS: Record<string, string[]> = {
-    home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending'],
+    home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending', 'missing'],
     combat: ['season', 'league', 'villains'],
     teams: ['teams'],
     stats: ['stats', 'accuracy'],

@@ -397,3 +397,18 @@ test('the home screen gives the end of every event, the menu marks and the marke
         marketAt: NOW + 1937
     })
 })
+
+test('the panel says which pages it still needs, and forgets an old home screen', t => {
+    const {window, exports: {findMissingData}} = loadSource('export * from "./modules/DashboardModule/entries"')
+    t.after(() => window.close())
+    const ids = storage => plain(findMissingData(key => storage[key.replace('HHPlusPlus', '')] ?? null, NOW).map(({id}) => id))
+    assert.deepEqual(ids({}), ['missing_home', 'missing_league', 'missing_season', 'missing_pop', 'missing_pachinko', 'missing_champions', 'missing_market'])
+    assert.deepEqual(ids({
+        HomeSnapshot: {updatedAt: NOW - 60, events: [], flags: {}, marketAt: NOW + 60},
+        LeagueTips: {endsAt: NOW + 60, tips: [], fightsLeft: 3},
+        SeasonEndTime: NOW + 60,
+        TrackedTimes: {pop: NOW, pachinko: [{type: 'great', time: NOW}], champs: {1: {available: true}}}
+    }), [])
+    assert.deepEqual(ids({HomeSnapshot: {updatedAt: NOW - 13 * 3600, events: [], flags: {}}, LeagueTips: {endsAt: NOW + 60, tips: []}, SeasonEndTime: NOW - 1}).slice(0, 3),
+        ['missing_home', 'missing_league', 'missing_season'], 'stale, from before 3.3.0 and over')
+})
