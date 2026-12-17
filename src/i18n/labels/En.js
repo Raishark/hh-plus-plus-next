@@ -480,6 +480,7 @@ export const haremList = {
     now: 'now',
     inHours: '≈ {{count}} h',
     inDays: '≈ {{count}} days',
+    state_starReady: 'Star ready (only gold missing)',
 }
 export const harem = {
     marketRestocked: '> The <a href="{{href}}">Market</a> restocked since your last visit.',
@@ -837,6 +838,7 @@ export const dashboard = {
     pachinko_equipment: 'Equipment Pachinko',
     champions: 'Champions',
     clubChampion: 'Club champion',
+    starsReady: 'Stars ready: only gold missing',
     market: 'Market restock',
     booster: 'Booster',
     raid: 'Love Raid',

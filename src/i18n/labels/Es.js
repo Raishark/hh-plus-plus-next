@@ -368,6 +368,7 @@ export const haremList = {
     now: 'ya',
     inHours: '≈ {{count}} h',
     inDays: '≈ {{count}} días',
+    state_starReady: 'Estrella lista (solo falta oro)',
 }
 export const harem = {
     itemSummary: '{{count}} ({{value}} {{type}})',
@@ -725,6 +726,7 @@ export const dashboard = {
     pachinko_equipment: 'Pachinko de equipo',
     champions: 'Campeones',
     clubChampion: 'Campeón del club',
+    starsReady: 'Estrellas listas: solo falta el oro',
     market: 'Reposición del mercado',
     booster: 'Potenciador',
     raid: 'Incursión del Amor',

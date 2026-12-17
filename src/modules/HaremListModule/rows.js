@@ -33,6 +33,8 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
         if (level < levelCap) {pending.push('level')}
         if (level >= levelCap && levelCap < maxLevel) {pending.push('awaken')}
         if (graded < grade) {pending.push('stars')}
+        // her affection already pays the next star: only the game's gold is missing
+        if (graded < grade && affection >= Affection[rarity].totalAff(graded + 1)) {pending.push('starReady')}
         return {
             id: `${id}`, name, rarity, element, carac, role, figure, level, levelCap, grade, graded,
             rarityRank: RARITIES.indexOf(rarity),
@@ -45,6 +47,7 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
             rolesPower: Math.round(permanent * multiplier(girl.blessings?.roles)),
             levelGain: level < levelCap ? growth(levelCap, graded) : 0,
             starsGain: graded < grade ? growth(level, grade) : 0,
+            nextStarGold: graded < grade ? Affection[rarity].totalSC(graded + 1) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,
             goldToStars: graded < grade ? Affection[rarity].totalSC(grade) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,
             mainStat: stats[carac - 1] || 0,
             xpToCap, affToMax, pending,

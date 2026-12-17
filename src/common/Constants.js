@@ -107,6 +107,7 @@ export const lsKeys = {
     CLUB_HISTORY:               lsKey('ClubHistory'),
     GIRLS_SYNC:                 lsKey('GirlsSync'),
     TEAM_PLAN:                  lsKey('TeamPlan'),
+    STARS_READY:                lsKey('StarsReady'),
     ACTIVITIES:                 lsKey('Activities'),
     RESOURCE_HISTORY:           lsKey('ResourceHistory'),
 }

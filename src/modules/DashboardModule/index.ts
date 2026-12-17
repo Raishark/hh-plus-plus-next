@@ -1,4 +1,5 @@
 import { predictSeason, recordLeague, recordSeason, type AccuracyLog } from './accuracy'
+import { toRows } from '../HaremListModule/rows'
 import { colors, lsKeys } from '../../common/Constants'
 import { buildDiagnostic, describeShape, reportError } from '../../common/diagnostics'
 import Helpers from '../../common/Helpers'
@@ -95,6 +96,7 @@ class DashboardModule extends CoreModule {
 
             window.$(document)
                 .on('league:sim-done.dashboard', () => this.collectLeague())
+                .on('girl-dictionary:updated.dashboard', () => this.collectStarsReady())
                 .on('season:sim-done.dashboard', () => {
                     this.saveAccuracy(log => predictSeason(log, Object.values(window.opponents ?? {})))
                     this.refresh()
@@ -142,6 +144,18 @@ class DashboardModule extends CoreModule {
     }
 
     /** Each prediction and the result of the fight, to see how good the simulator is */
+    /** The girls whose affection already pays their next star: only gold is missing (read from what HH++ knows of the harem) */
+    private async collectStarsReady () {
+        try {
+            const rows = toRows(await Helpers.getGirlDictionary(), window.GIRL_MAX_LEVEL || 750)
+            const ready = rows.filter(row => row.pending.includes('starReady'))
+            Helpers.lsSet(lsKeys.STARS_READY, {at: window.server_now_ts, count: ready.length, gold: ready.reduce((sum, row) => sum + row.nextStarGold, 0), first: ready[0]?.id})
+            this.refresh()
+        } catch (e) {
+            reportError('stars ready', e)
+        }
+    }
+
     private saveAccuracy (update: (log: AccuracyLog) => AccuracyLog) {
         try {
             Helpers.lsSet(lsKeys.SIM_ACCURACY, update(getAccuracyLog()))

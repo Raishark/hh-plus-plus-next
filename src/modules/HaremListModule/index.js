@@ -221,7 +221,7 @@ class HaremListModule extends CoreModule {
                     ${select('rarity', label('allRarities'), RARITIES, names.rarity)}
                     ${select('element', label('allElements'), ELEMENTS, names.element)}
                     ${select('carac', label('allClasses'), [1, 2, 3], names.carac)}
-                    ${select('pending', label('allStates'), ['level', 'awaken', 'stars', 'max'], value => label(`state_${value}`))}
+                    ${select('pending', label('allStates'), ['level', 'awaken', 'stars', 'starReady', 'max'], value => label(`state_${value}`))}
                     <button type="button" class="harem-list-reset">${label('reset')}</button>
                 </div>
                 <ul class="harem-list-summary">

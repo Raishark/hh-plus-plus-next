@@ -19,6 +19,8 @@ test('dashboard entries and alerts', t => {
     assert.deepEqual(collect({HHPlusPlusEventTime: NOW - 1, HHPlusPlusLeagueTime: NOW + 9}).map(({id}) => id), ['league'])
     assert.equal(collect({HHPlusPlusTrackedTimes: {champs: {1: {available: true}, 2: {time: NOW + 50}}}})[0].endsAt, 0)
     assert.equal(collect({HHPlusPlusBoosterStatus: {normal: [{endAt: NOW - 5}, {endAt: NOW + 90}, {endAt: NOW + 30}]}})[0].endsAt, NOW + 30)
+    assert.deepEqual(collect({HHPlusPlusStarsReady: {count: 2, first: '7'}}).map(({id, href, endsAt}) => [id, href, endsAt]), [['starsReady', '/characters/7', 0]], 'stars that only need gold are ready now')
+    assert.deepEqual(collect({HHPlusPlusStarsReady: {count: 0}}), [])
 
     const waiting = collect({}, [{type: 'kiss', fullIn: 100}])
     const full = collect({}, [{type: 'kiss', fullIn: 0}])
@@ -502,6 +504,9 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     assert.equal(split.levelGain, Math.round(1700 * 1.5), 'level 100 -> 250: her own part x 2.5')
     assert.equal(split.starsGain, Math.round(1700 * (1.9 / 1.3 - 1)), 'stars 1 -> 3')
     assert.equal(split.goldToStars, 180000 + 450000, 'the game\'s gold for stars 2 and 3')
+    const [ready] = toRows(new Map([['7', girl('Gia', 'common', 100, 250, 1, 3, {affection: 700})]]), 750)
+    assert.deepEqual([plain(ready.pending), ready.nextStarGold], [['level', 'stars', 'starReady'], 180000], 'her affection pays star 2: only its gold is missing')
+    assert.equal(rows[0].pending.includes('starReady'), false)
     const picks = recommend([...rows, split], 'xp')
     assert.deepEqual(plain(picks.map(({row}) => row.name)), ['Fia', 'Ana'], 'most power per XP first, maxed girls left out')
     assert.equal(recommend(rows, 'gold', 5).every(({ratio}) => ratio > 0), true)

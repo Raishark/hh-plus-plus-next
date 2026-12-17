@@ -106,6 +106,11 @@ export const collectEntries = (read: Read, energies: EnergyState[], now: number)
     deadline('pathOfValor', read(lsKeys.PATH_TIME_POV), HOUR, '/path-of-valor.html')
     deadline('pathOfGlory', read(lsKeys.PATH_TIME_POG), HOUR, '/path-of-glory.html')
 
+    const stars: {count: number, first?: string} | null = read(lsKeys.STARS_READY)
+    if (stars?.count) {
+        ready('starsReady', 0, stars.first ? `/characters/${stars.first}` : '/characters.html')
+    }
+
     const activities = getActivities(read, now)
     if (activities) {
         ready('missions', min(activities.missions.endsAt), '/activities.html?tab=missions')
