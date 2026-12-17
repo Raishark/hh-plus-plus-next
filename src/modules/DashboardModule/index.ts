@@ -366,7 +366,7 @@ class DashboardModule extends CoreModule {
         // rebuild only when the layout changes, so that focus and clicks aren't lost
         const signature = JSON.stringify([
             this.entries.map(entry => [entry.id, isReady(entry, now)]), this.focus.map(({id, key, data}) => [id, key, data]), findMissingData(Helpers.lsGet, now), getAmounts(), getStats(), getLeagueTips(now), getSeasonTips(), this.villainTips,
-            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined
+            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined, Helpers.lsGet(lsKeys.ACTIVITIES)
         ])
         if (this.view !== 'diagnostic' && signature !== this.signature) {
             this.signature = signature

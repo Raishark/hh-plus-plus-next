@@ -20,7 +20,7 @@ Usa las mismas claves de `localStorage` que el original, así que conserva tu co
 
 ## Panel
 
-El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el sitio a cualquier tamaño de ventana) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
+El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el sitio a cualquier tamaño de ventana) abre la ventana de HH++ en cualquier página, con las pestañas Inicio, Hoy, Combate, Equipos, Estadísticas y Ajustes. Muestra qué hacer ahora, tus energías, los mejores rivales, los villanos con premios que te faltan, lo que está listo o en curso, lo que termina pronto y tus estadísticas de liga y temporada. En *Personalizar* ordenas y ocultas las tarjetas. Se desactiva, entero o solo los avisos, en la configuración de HH++.
 
 - Solo conoce los datos de las páginas que ya has visitado (igual que el resto de HH++). No hace peticiones al juego. La tarjeta *Datos que faltan* enlaza las páginas que aún tienes que abrir y desaparece cuando no falta nada.
 - **Rivales de liga:** ordenados por los puntos esperados del simulador. Se calculan al abrir la liga, con el equipo que llevas en ese momento. Los rivales cuyos potenciadores caducan antes de que acabe la liga van al final, porque conviene esperar.
@@ -31,6 +31,7 @@ El botón ⏱ (en el borde derecho; arrástralo a donde no moleste y recuerda el
 - **Precisión del simulador:** en *Estadísticas*. Guarda lo que el simulador esperaba de cada rival al abrir la liga o la arena de temporada y lo compara con el combate real: victorias y puntos (o mojo) esperados frente a reales, y derrotas con un 90 % o más. Los combates x10 de temporada no cuentan, porque el juego da el mojo de todos juntos.
 - **Diagnóstico:** texto para informar de problemas, sin nombres, IDs ni la sesión. En la página de equipos incluye el formato de sus datos (nombres de los campos, sin valores).
 - **Lo más importante ahora:** la primera tarjeta de *Inicio*. Ordena por urgencia lo que vas a perder si no actúas: energías llenas o que se llenan en menos de 1 h, la liga o la temporada a punto de acabar con combates por hacer (cuántas fichas o besos tienes y cuántos regenerarás antes del final), eventos que terminan en menos de 1 día, temporizadores listos y lo que el propio juego marca como pendiente en su menú (Arena de Lujuria, Camino del Sex God). Los eventos y sus nombres salen de la pantalla de inicio del juego.
+- **Hoy:** con una visita a *Actividades* (cualquier pestaña), los objetivos diarios que te quedan ordenados por pociones, cuántas llevas y cuántas faltan para el siguiente cofre; las misiones hechas, en curso o sin empezar; las competiciones terminadas con recompensa por recoger, y los Lugares de Poder que no están en curso. Seis horas antes del reinicio diario, *Lo más importante ahora* avisa si aún te falta un cofre.
 - **Avisos:** cuando algo pasa a estar listo, antes de que acabe un evento (1 h) o un potenciador (10 min), y una vez cuando la liga o la temporada acaban en menos de 3 h y aún tienes energía para ellas. Necesitan una pestaña del juego abierta.
 
 ## Desarrollo
@@ -44,7 +45,7 @@ Necesita Node 24.15 o superior.
 | `npm run build-all` | Genera las versiones normal y de desarrollo en `dist/` |
 | `npm run watch` | Recompila la versión de desarrollo al guardar |
 | `npm run generate-module core Example example` | Crea un módulo nuevo (`st` para un ajuste de estilo) |
-| `npm run game -- open` | Abre el juego en Brave con un perfil aparte y le carga la versión de desarrollo en cada página, sin Tampermonkey. `eval` y `shot` leen la página desde la consola |
+| `npm run game -- open` | Abre el juego en Brave con un perfil aparte y le carga la versión de desarrollo en cada página, sin Tampermonkey. `eval` y `shot` leen la página desde la consola (`eval @archivo.js` para expresiones largas) |
 
 Para no importar el script en cada cambio, crea en Tampermonkey un script con los mismos `@match` que `dist/hh-plus-plus-next.user.js`, `@grant none`, `@run-at document-body` y `@require file:///C:/ruta/al/proyecto/dist/hh-plus-plus-next.dev.user.js`, y activa *Permitir acceso a URL de archivo* en la extensión.
 

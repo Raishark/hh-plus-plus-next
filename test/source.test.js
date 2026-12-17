@@ -398,13 +398,52 @@ test('the home screen gives the end of every event, the menu marks and the marke
     })
 })
 
+test('the activities give the daily goals, missions and contests of the day, and a plan before the goals start again', async t => {
+    const {window, exports: {Collector, Helpers, collectEntries, buildFocus}} = loadSource(
+        'export {default as Collector} from "./collectors/ActivitiesCollector"; export {default as Helpers} from "./common/Helpers"; export * from "./modules/DashboardModule/entries"; export * from "./modules/DashboardModule/focus"',
+        createPage({page: '/activities.html'}))
+    t.after(() => window.close())
+    const goal = (objective_name, current, max, potions_reward) => ({objective_name, potions_reward, progress_data: {current, max}, anchor: '/pachinko.html'})
+    Object.assign(window, {
+        next_update: 3600,
+        daily_goals_list: [goal('Pachinko\n', 1, 1, 10), goal('Villanos', 12, 40, 25)],
+        daily_goals_tiers: {1: {potions_required: 20}, 2: {potions_required: 40}},
+        player_missions: [{state: 'not_started', remaining_time: null}, {state: 'in_progress', remaining_time: 120}, {state: 'done', remaining_time: null}],
+        contests: {finished: [{}, {}], active: []},
+        contests_timer: {next_contest: 900},
+        pop_data: [{status: 'can_start', locked: false}, {status: 'in_progress', locked: false}, {status: 'can_start', locked: true}]
+    })
+    window.$('body').append('<div id="daily_goals"><div class="potions-total"><div><p>10</p></div></div></div>')
+    Collector.collect()
+    Helpers.runDeferred()
+    await new Promise(resolve => setTimeout(resolve, 5))
+    const stored = JSON.parse(window.localStorage.HHPlusPlusActivities)
+    assert.deepEqual(stored, {
+        updatedAt: NOW, resetAt: NOW + 3600, potions: 10, tiers: [20, 40],
+        goals: [{name: 'Pachinko', current: 1, max: 1, potions: 10, href: '/pachinko.html'}, {name: 'Villanos', current: 12, max: 40, potions: 25, href: '/pachinko.html'}],
+        missions: {total: 3, notStarted: 1, endsAt: [NOW + 120]},
+        contests: {finished: 2, nextAt: NOW + 900},
+        pop: {ready: 1, total: 2}
+    })
+
+    const entries = plain(collectEntries(key => key === 'HHPlusPlusActivities' ? stored : null, [], NOW))
+    assert.deepEqual(entries.map(({id, endsAt}) => [id, endsAt]), [['contests', 0], ['missions', NOW + 120], ['dailyGoals', NOW + 3600]])
+    assert.deepEqual(plain(collectEntries(key => key === 'HHPlusPlusActivities' ? stored : null, [], NOW + 3600)), [], 'from an earlier day')
+
+    const items = buildFocus({now: NOW, energies: [], entries, goals: {resetAt: NOW + 3600, potions: 10, nextTier: 20, left: 1}})
+    assert.deepEqual(plain(items.map(({id, key}) => [id, key])), [['goalsPlan', 'focusGoals'], ['contests', 'focusReady']], 'the plan replaces the deadline')
+    assert.deepEqual(plain(items[0].data), {potions: 10, missing: 10, count: 1})
+    assert.equal(items[0].alert, true)
+})
+
 test('the panel says which pages it still needs, and forgets an old home screen', t => {
     const {window, exports: {findMissingData}} = loadSource('export * from "./modules/DashboardModule/entries"')
     t.after(() => window.close())
     const ids = storage => plain(findMissingData(key => storage[key.replace('HHPlusPlus', '')] ?? null, NOW).map(({id}) => id))
-    assert.deepEqual(ids({}), ['missing_home', 'missing_league', 'missing_season', 'missing_pop', 'missing_pachinko', 'missing_champions', 'missing_market'])
+    assert.deepEqual(ids({}), ['missing_home', 'missing_league', 'missing_season', 'missing_activities', 'missing_pop', 'missing_pachinko', 'missing_champions', 'missing_market'])
     assert.deepEqual(ids({
         HomeSnapshot: {updatedAt: NOW - 60, events: [], flags: {}, marketAt: NOW + 60},
+        Activities: {resetAt: NOW + 60},
         LeagueTips: {endsAt: NOW + 60, tips: [], fightsLeft: 3},
         SeasonEndTime: NOW + 60,
         TrackedTimes: {pop: NOW, pachinko: [{type: 'great', time: NOW}], champs: {1: {available: true}}}

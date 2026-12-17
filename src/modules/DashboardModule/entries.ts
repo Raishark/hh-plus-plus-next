@@ -1,3 +1,4 @@
+import type { ActivitiesSnapshot } from '../../collectors/ActivitiesCollector'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { lsKeys } from '../../common/Constants'
 
@@ -38,6 +39,15 @@ export const ENERGY_LINKS: Record<string, string> = {
 const EVENT_IDS: Record<string, string> = {event: 'event', mythic_event: 'mythicEvent'}
 
 const min = (values: number[]) => values.length ? Math.min(...values) : undefined
+
+/** The activities of today, nothing once they have started again */
+export const getActivities = (read: Read, now: number): ActivitiesSnapshot | undefined => {
+    const activities: ActivitiesSnapshot | null = read(lsKeys.ACTIVITIES)
+    return activities && activities.resetAt > now ? activities : undefined
+}
+/** The goals not finished yet, if their potions still give a chest */
+export const goalsLeft = ({goals, potions, tiers}: ActivitiesSnapshot) =>
+    potions !== undefined && tiers.length && potions >= Math.max(...tiers) ? [] : goals.filter(({current, max}) => current < max)
 
 export const alertAt = ({endsAt, lead}: DashboardEntry) => endsAt - lead
 export const isReady = ({kind, endsAt}: DashboardEntry, now: number) => kind === 'ready' && endsAt <= now
@@ -87,6 +97,17 @@ export const collectEntries = (read: Read, energies: EnergyState[], now: number)
     deadline('pathOfValor', read(lsKeys.PATH_TIME_POV), HOUR, '/path-of-valor.html')
     deadline('pathOfGlory', read(lsKeys.PATH_TIME_POG), HOUR, '/path-of-glory.html')
 
+    const activities = getActivities(read, now)
+    if (activities) {
+        ready('missions', min(activities.missions.endsAt), '/activities.html?tab=missions')
+        if (activities.contests.finished) {
+            ready('contests', 0, '/activities.html?tab=contests')
+        }
+        if (goalsLeft(activities).length) {
+            deadline('dailyGoals', activities.resetAt, 2 * HOUR, '/activities.html?tab=daily_goals')
+        }
+    }
+
     return entries.sort((a, b) => a.endsAt - b.endsAt)
 }
 
@@ -102,6 +123,7 @@ export const findMissingData = (read: Read, now: number) => {
         ['missing_home', '/home.html', !home || now - home.updatedAt > HOME_FRESH_FOR],
         ['missing_league', '/leagues.html', !league || league.endsAt <= now || league.fightsLeft === undefined],
         ['missing_season', '/season.html', !(Number(read(lsKeys.SEASON_END_TIME)) > now)],
+        ['missing_activities', '/activities.html?tab=daily_goals', !getActivities(read, now)],
         ['missing_pop', '/activities.html?tab=pop', !times?.pop],
         ['missing_pachinko', '/pachinko.html', !times?.pachinko?.length],
         ['missing_champions', '/champions-map.html', !Object.keys(times?.champs ?? {}).length],

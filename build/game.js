@@ -1,7 +1,7 @@
 // Development tool: opens the game in Brave, with a profile of its own and a debugging port on this computer only,
 // loads the latest dev build into it on every page load (no Tampermonkey needed) and reads the page from here.
 //   npm run game -- open [url]       starts Brave (or opens the url in it) and keeps loading the script, until it's stopped
-//   npm run game -- eval "<expr>"  evaluates an expression in the game frame and prints the result
+//   npm run game -- eval "<expr>"  evaluates an expression in the game frame and prints the result (or eval @file.js)
 //   npm run game -- shot <file>    saves a screenshot of the tab with the game
 // Only reads: nothing here clicks, fights or sends anything to the game.
 const fs = require('fs')
@@ -170,7 +170,8 @@ const screenshot = async file => {
 const [command, argument] = process.argv.slice(2)
 const commands = {
     open: () => open(argument || START_URL),
-    eval: async () => console.log(JSON.stringify(await evaluate(argument), null, 1)),
+    // "@file.js" evaluates the contents of a file, for expressions too long for the command line
+    eval: async () => console.log(JSON.stringify(await evaluate(argument.startsWith('@') ? fs.readFileSync(argument.slice(1), 'utf8') : argument), null, 1)),
     shot: async () => console.log(await screenshot(argument || path.join(os.tmpdir(), 'hh-plus-plus-game.png')))
 }
 if (!commands[command]) {

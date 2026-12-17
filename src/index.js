@@ -1,4 +1,5 @@
 import {
+    ActivitiesCollector,
     BlessingsCollector,
     BoosterStatusCollector,
     ClubStatusCollector,
@@ -43,7 +44,8 @@ const runScript = () => {
         QuestStatusCollector,
         SidequestStatusCollector,
         PathEventCollector,
-        HomeCollector
+        HomeCollector,
+        ActivitiesCollector
     ]
     collectors.forEach((collector, i) => {
         try {

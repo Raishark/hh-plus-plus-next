@@ -4,13 +4,14 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { adjustRival, type Rival, type Team } from '../BattleSimulatorModule/compareTeams'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
-import type { DashboardEntry, EnergyState, PendingAlerts } from './entries'
+import { getActivities, goalsLeft, type DashboardEntry, type EnergyState, type PendingAlerts } from './entries'
 import { buildFocus, type Notified } from './focus'
 import { rankOpponents, rankSeasonOpponents, type OpponentTip } from './recommendations'
 
 /** The cards of each tab. The settings aren't cards, see Config.mountSettings */
 export const TABS: Record<string, string[]> = {
     home: ['focus', 'energies', 'next', 'ready', 'waiting', 'ending', 'missing'],
+    day: ['goals', 'activities'],
     combat: ['season', 'league', 'villains'],
     teams: ['teams'],
     stats: ['stats', 'accuracy'],
@@ -100,7 +101,10 @@ export const getFocus = (now: number, entries: DashboardEntry[]) => {
     const fullIn = Object.fromEntries(getEnergies().map(({type, fullIn}) => [type, fullIn]))
     const league = getLeagueTips(now)
     const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
+    const activities = getActivities(Helpers.lsGet, now)
+    const nextTier = activities?.tiers.find(tier => tier > (activities.potions ?? Infinity))
     return buildFocus({
+        goals: activities && nextTier !== undefined ? {resetAt: activities.resetAt, potions: activities.potions!, nextTier, left: goalsLeft(activities).length} : undefined,
         now,
         energies: getAmounts().map(amount => ({...amount, fullIn: fullIn[amount.type] ?? 0})),
         league: league?.fightsLeft === undefined ? undefined : {endsAt: league.endsAt, fightsLeft: league.fightsLeft, updatedAt: league.updatedAt},

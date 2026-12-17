@@ -3,7 +3,7 @@ import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import { getAccuracyLog, getAmounts, getComparison, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
-import { ENERGY_LINKS, findMissingData, isReady, type DashboardEntry } from './entries'
+import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
 import { buildButton, buildHint, buildLink, buildList, buildMeter, buildOpponent, buildRow, buildScore, el, entryName, formatTime, label } from './ui'
@@ -319,6 +319,57 @@ const buildFocusCard = ({focus, timeElements}: CardContext) => {
     }))]
 }
 
+const ACTIVITIES_HINT = () => [buildHint(label('visitActivities'), '/activities.html?tab=daily_goals')]
+
+const buildGoals = ({now}: CardContext) => {
+    const activities = getActivities(Helpers.lsGet, now)
+    if (!activities) {return ACTIVITIES_HINT()}
+    const {potions, tiers, resetAt, updatedAt} = activities
+    const elements: HTMLElement[] = []
+    const top = Math.max(0, ...tiers)
+    if (potions !== undefined && top) {
+        const next = tiers.find(tier => tier > potions)
+        const name = el('span', 'script-dashboard-name', label('goalsPotions'))
+        const row = buildRow(name, buildScore(`${potions}`, `/${top}`), next ? label('goalsNextChest', {count: next - potions}) : label('goalsAllChests'))
+        row.querySelector('.script-dashboard-main')!.append(buildMeter(100 * potions / top, next ? '' : 'good'))
+        elements.push(buildList([row]))
+    }
+    // the most potions first, then the ones closest to being finished
+    const left = [...goalsLeft(activities)].sort((a, b) => b.potions - a.potions || (a.max - a.current) - (b.max - b.current))
+    elements.push(left.length
+        ? buildList(left.map(({name, current, max, potions: reward, href}) => {
+            const link = buildLink(name, href)
+            link.classList.add('script-dashboard-name')
+            return buildRow(link, buildScore(`${current}/${max}`, ''), label('goalReward', {count: reward}))
+        }))
+        : el('p', '', label('goalsDone')))
+    elements.push(el('small', '', label('goalsReset', {time: formatTime(resetAt), updated: formatTime(updatedAt)})))
+    return elements
+}
+
+const buildActivities = ({now}: CardContext) => {
+    const activities = getActivities(Helpers.lsGet, now)
+    if (!activities) {return ACTIVITIES_HINT()}
+    const {missions, contests, pop, updatedAt} = activities
+    const running = missions.endsAt.filter(endsAt => endsAt > now)
+    const done = missions.total - missions.notStarted - running.length
+    const row = (key: string, href: string, value: string, detail: string) => {
+        const link = buildLink(label(key), href)
+        link.classList.add('script-dashboard-name')
+        return buildRow(link, buildScore(value, ''), detail)
+    }
+    return [
+        buildList([
+            row('act_missions', '/activities.html?tab=missions', `${done}/${missions.total}`,
+                running.length ? label('missionsRunning', {time: formatTime(Math.min(...running))}) : missions.notStarted ? label('missionsNotStarted', {count: missions.notStarted}) : label('missionsDone')),
+            row('act_contests', '/activities.html?tab=contests', `${contests.finished}`,
+                contests.finished ? label('contestsClaim', {count: contests.finished}) : contests.nextAt && contests.nextAt > now ? label('contestsNext', {time: formatTime(contests.nextAt)}) : ''),
+            row('act_pop', '/activities.html?tab=pop', `${pop.ready}/${pop.total}`, label('popReady', {count: pop.ready}))
+        ]),
+        el('small', '', label('activitiesUpdated', {time: formatTime(updatedAt)}))
+    ]
+}
+
 // nothing to show when nothing is missing, so that the card goes away
 const buildMissing = ({now}: CardContext) => {
     const missing = findMissingData(Helpers.lsGet, now)
@@ -328,6 +379,8 @@ const buildMissing = ({now}: CardContext) => {
 const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     focus: buildFocusCard,
     missing: buildMissing,
+    goals: buildGoals,
+    activities: buildActivities,
     energies: buildEnergies,
     next: buildNext,
     season: buildSeason,

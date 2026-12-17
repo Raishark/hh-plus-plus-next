@@ -23,6 +23,8 @@ export interface FocusInput {
     entries: DashboardEntry[]
     /** what the game marks on its menu, from the last visit to the home screen */
     flags?: {updatedAt: number, values: Record<string, string>}
+    /** today's daily goals: the potions earned, the next chest and the goals not finished */
+    goals?: {resetAt: number, potions: number, nextTier: number, left: number}
 }
 
 export interface FocusItem {
@@ -56,6 +58,7 @@ const FLAG_PAGES: Record<string, string> = {
     'god-path': '/god-path.html',
 }
 const FLAGS_FRESH_FOR = 2 * HOUR
+const GOALS_WARNING = 6 * HOUR
 
 /** How many fights the energy gives until `endsAt`: what there is now plus what regenerates */
 export const fightsUntil = ({amount, secondsPerPoint}: EnergyAmount, now: number, endsAt: number) =>
@@ -65,7 +68,7 @@ export const fightsUntil = ({amount, secondsPerPoint}: EnergyAmount, now: number
 const deadlineScore = (left: number) => left <= 3 * HOUR ? 95 : left <= 12 * HOUR ? 75 : 55
 
 /** What deserves attention now, the most urgent first: energies being wasted, competitions about to end with fights left, timers that are ready */
-export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags}: FocusInput): FocusItem[] => {
+export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags, goals}: FocusInput): FocusItem[] => {
     const items: FocusItem[] = []
     const energy = (type: string) => energies.find(candidate => candidate.type === type)
 
@@ -100,6 +103,21 @@ export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags}
         })
     }
 
+    // the potions of the goals are lost at the reset; worth it only while a chest is still missing
+    const goalsLeftTime = goals ? goals.resetAt - now : 0
+    const goalsPlan = goalsLeftTime > 0 && goalsLeftTime <= GOALS_WARNING && goals!.left > 0 && goals!.nextTier > goals!.potions
+    if (goalsPlan) {
+        items.push({
+            id: 'goalsPlan',
+            score: goalsLeftTime <= 3 * HOUR ? 75 : 50,
+            key: 'focusGoals',
+            data: {potions: goals!.potions, missing: goals!.nextTier - goals!.potions, count: goals!.left},
+            at: goals!.resetAt,
+            href: '/activities.html?tab=daily_goals',
+            alert: goalsLeftTime <= 2 * HOUR
+        })
+    }
+
     energies.forEach(current => {
         const {type, amount, max, fullIn} = current
         if (!ENERGY_PAGES[type] || (type === 'challenge' && leaguePlan) || (type === 'kiss' && seasonPlan)) {return}
@@ -115,7 +133,7 @@ export const buildFocus = ({now, energies, league, seasonEndsAt, entries, flags}
         if (id.startsWith('energy_')) {return}
         if (kind === 'ready' && endsAt <= now) {
             items.push({id, score: 50, key: 'focusReady', data: {}, href, name})
-        } else if (kind === 'deadline' && !(id === 'league' && leaguePlan) && !(id === 'season' && seasonPlan)) {
+        } else if (kind === 'deadline' && !(id === 'league' && leaguePlan) && !(id === 'season' && seasonPlan) && !(id === 'dailyGoals' && goalsPlan)) {
             const left = endsAt - now
             if (left <= DAY) {
                 items.push({id, score: left <= 3 * HOUR ? 70 : 35, key: 'focusEnding', data: {}, at: endsAt, href, name})

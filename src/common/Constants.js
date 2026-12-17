@@ -103,4 +103,5 @@ export const lsKeys = {
     LEAGUE_TIPS:                lsKey('LeagueTips'),
     LEAGUE_HISTORY:             lsKey('LeagueHistory'),
     HOME_SNAPSHOT:              lsKey('HomeSnapshot'),
+    ACTIVITIES:                 lsKey('Activities'),
 }
