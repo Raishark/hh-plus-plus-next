@@ -305,7 +305,9 @@ const buildEvents = ({now}: CardContext) => {
         const details = progress
             ? progress.blocked || label('eventGirls', {owned: progress.owned, total: progress.total, shards: I18n.nThousand(progress.shards)})
             : label('eventOpen')
-        return buildRow(link, el('span', 'script-dashboard-value', label('endsAt', {time: formatTime(end)})), details)
+        // less than a day left with girls still to win: don't let it go unnoticed
+        const urgent = end - now < 24 * 3600 && (!progress || progress.owned < progress.total)
+        return buildRow(link, el('span', `script-dashboard-value${urgent ? ' soon' : ''}`, label('endsAt', {time: formatTime(end)})), details)
     }))]
 }
 
