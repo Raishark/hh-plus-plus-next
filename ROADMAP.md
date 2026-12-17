@@ -39,6 +39,7 @@ Por orden de prioridad.
 - **Evento de temporada (`mega_event_time_remaining`):** la arena trae el tiempo que queda; falta ver si conviene un aviso.
 - **Salarios (`upcoming_girl_salaries`):** la pantalla de inicio trae cuándo llega el siguiente; ver si recogerlos a tiempo cambia algo.
 - **Misiones diarias:** `missions_datas` de inicio viene vacío sin misión en curso; Actividades trae la lista completa (`player_missions`). Falta ver los estados de una misión en curso y terminada (solo se ha visto `not_started`) y qué es `mission_gift`.
+- **Recompensa de liga sin reclamar:** al acabar la liga, su página muestra «Reclamar» encima de la tabla y `league_end_message` sigue vacío. Buscar en qué dato aparece para avisar desde cualquier página.
 - **Campeón del club:** en la página del campeón no había ronda activa (barra a 0, `timers.championFight` de unos 15 días). Falta ver los datos con una ronda en curso para las estadísticas de aportación.
 - **Salarios exactos:** el diccionario de chicas solo tiene las que el harén ha cargado al desplazarse; la pantalla de inicio sabe cuántas tienes (`girlsDataList`) pero no cada cuánto cobra cada una. Ver si alguna página trae `pay_time` de todas.
 - **Recompensas reclamadas en la misma página:** las competiciones se recuentan al salir de Actividades por sus botones «Reclamar»; las pociones de los objetivos solo se actualizan al volver a abrir la página.
