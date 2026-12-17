@@ -2,7 +2,7 @@ import CoreModule from '../CoreModule'
 import Helpers from '../../common/Helpers'
 import I18n from '../../i18n'
 import { lsKeys } from '../../common/Constants'
-import { clubSummary, recordClub, changesSince } from './stats'
+import { clubSummary, recordClub, changesSince, upgradesSummary } from './stats'
 
 import styles from './styles.lazy.scss'
 
@@ -42,6 +42,18 @@ class ClubStatsModule extends CoreModule {
             const changes = changesSince(before, day, members_list)
             Helpers.lsSet(lsKeys.CLUB_HISTORY, recordClub(before, day, members_list))
 
+            const upgrades = window.upgrades_information?.upgrades
+            if (upgrades) {
+                const show = () => this.showUpgrades(upgradesSummary(upgrades), window.hero_club_info?.max_members)
+                Helpers.doWhenSelectorAvailable('#upgrades', () => {
+                    show()
+                    // the game redraws this tab when it is opened
+                    new MutationObserver(() => {
+                        if (!$('#upgrades .script-club-upgrades').length) {show()}
+                    }).observe($('#upgrades')[0], {childList: true})
+                })
+            }
+
             const summary = clubSummary(members_list, window.shared?.Hero?.infos?.id)
             Helpers.doWhenSelectorAvailable('#members .data-list', () => {
                 this.showSummary(summary, changes)
@@ -73,6 +85,20 @@ class ClubStatsModule extends CoreModule {
         }
         $('#club_members .script-club-summary').remove()
         $('#club_members > .tabs-switcher').append(`<ul class="script-club-summary" aria-label="${label('title')}">${items.join('')}</ul>`)
+    }
+
+    showUpgrades ({missing, cheapest, stuck}, maxMembers) {
+        const label = this.label
+        const bonus = ({key, bonus: value}) => key === 'member_cap' ? `+${value}` : `${I18n.nRounding(100 * value, 1, 0)} %`
+        const items = [`<li><strong>${I18n.nThousand(missing)}</strong> ${label('upgradesMissing')}</li>`]
+        if (cheapest) {
+            items.push(`<li tooltip="${label('upgradesCheapestTip', {name: label(`upgrade_${cheapest.key}`), from: bonus(cheapest), to: bonus({...cheapest, bonus: cheapest.nextBonus})})}">${label('upgradesCheapest', {name: label(`upgrade_${cheapest.key}`), missing: I18n.nThousand(cheapest.missing), from: bonus(cheapest), to: bonus({...cheapest, bonus: cheapest.nextBonus})})}</li>`)
+        }
+        stuck.forEach(upgrade => {
+            items.push(`<li class="script-club-stuck"${upgrade.key === 'member_cap' ? ` tooltip="${label('upgradesMemberCapTip', {max: maxMembers || '?'})}"` : ''}>${label(upgrade.key === 'member_cap' ? 'upgradesMemberCap' : 'upgradesStuck', {name: label(`upgrade_${upgrade.key}`), contributed: I18n.nThousand(upgrade.contributed), cost: I18n.nThousand(upgrade.cost), max: maxMembers || '?'})}</li>`)
+        })
+        $('#upgrades .script-club-upgrades').remove()
+        $('#upgrades').prepend(`<ul class="script-club-summary script-club-upgrades" aria-label="${label('upgradesTitle')}">${items.join('')}</ul>`)
     }
 
     annotateRows (members, total, changes) {

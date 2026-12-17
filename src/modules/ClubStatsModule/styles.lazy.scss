@@ -48,3 +48,40 @@
         }
     }
 }
+
+// what the club's upgrades still need, in the free strip under their grid
+#upgrades {
+    position: relative;
+
+    .script-club-upgrades {
+        position: absolute;
+        left: 6px;
+        bottom: 2px;
+        // the width of the upgrades grid
+        width: 37%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding: 1px 7px;
+            border: 1px solid t.$line;
+            border-radius: 999px;
+            white-space: nowrap;
+            background: t.$card;
+            color: t.$ink;
+            font: 11px/14px t.$body;
+        }
+
+        strong {
+            color: t.$accent;
+        }
+
+        .script-club-stuck {
+            color: t.$muted;
+        }
+    }
+}

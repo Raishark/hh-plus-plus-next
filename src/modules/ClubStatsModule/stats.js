@@ -44,3 +44,22 @@ export const changesSince = (history, today, members) => {
     })
     return {since: before.day, byId, total}
 }
+
+// the club's upgrades: what each next rank costs (the game's figure, in kobans) and what is still missing.
+// The member cap can hold more kobans than its cost without going up: with the club at its size limit it looks maxed
+// (an interpretation: the game does not say so)
+export const upgradesSummary = upgrades => {
+    const list = Object.entries(upgrades || {}).map(([key, {level, contribution, bonus, next_level_bonus, next_level_contribution_amount, next_level_contribution_type}]) => {
+        const cost = +next_level_contribution_amount || 0
+        const contributed = +contribution || 0
+        return {key, level: +level, bonus: +bonus, nextBonus: +next_level_bonus, contributed, cost, currency: next_level_contribution_type,
+            missing: Math.max(cost - contributed, 0), stuck: cost > 0 && contributed >= cost}
+    })
+    const open = list.filter(({stuck, missing}) => !stuck && missing > 0)
+    return {
+        list,
+        missing: open.reduce((total, {missing}) => total + missing, 0),
+        cheapest: [...open].sort((a, b) => a.missing - b.missing || a.key.localeCompare(b.key))[0] || null,
+        stuck: list.filter(({stuck}) => stuck),
+    }
+}

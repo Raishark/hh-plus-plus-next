@@ -536,8 +536,11 @@ test('blessings: the condition line names the category in any language', t => {
 })
 
 test('club: how contributions are shared, your place, and what each member gave since an earlier day', t => {
-    const {window, exports: {clubSummary, recordClub, changesSince}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
+    const {window, exports: {clubSummary, recordClub, changesSince, upgradesSummary}} = loadSource('export * from "./modules/ClubStatsModule/stats"')
     t.after(() => window.close())
+    const upgrade = (level, contribution, next_level_contribution_amount) => ({level, contribution, next_level_contribution_amount, bonus: 0.05, next_level_bonus: 0.055, next_level_contribution_type: 'hard_currency'})
+    const ups = upgradesSummary({member_cap: upgrade(10, 120, 50), charm_stats: upgrade(10, 0, 50), endurance_stats: upgrade(12, 30, 150)})
+    assert.deepEqual([ups.missing, ups.cheapest.key, plain(ups.stuck.map(({key}) => key))], [170, 'charm_stats', ['member_cap']], 'what is missing leaves out the upgrade that holds more than its cost')
     const member = (id_member, contribution_points, level = 100) => ({id_member, contribution_points, level})
     const members = [member(1, 600), member(2, 300), member(3, 0, 200), member(4, 100), member(5, 0)]
     assert.deepEqual(plain(clubSummary(members, 4)), {members: 5, total: 1000, average: 200, median: 100, top3Share: 1, idle: 2, averageLevel: 120, heroRank: 3, heroShare: 0.1})
