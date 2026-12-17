@@ -369,6 +369,8 @@ export const haremList = {
     inHours: '≈ {{count}} h',
     inDays: '≈ {{count}} días',
     state_starReady: 'Estrella lista (solo falta oro)',
+    needAwakenGems: 'Despertar: {{gems}} gemas',
+    sumAwakenTip: 'Gemas para su siguiente despertar (cifras del juego): {{gems}}. Sin coste conocido: {{unknown}} chicas; HH++ aprende los costes de las chicas que ve en {{teams}}.',
 }
 export const harem = {
     itemSummary: '{{count}} ({{value}} {{type}})',

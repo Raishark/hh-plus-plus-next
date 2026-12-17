@@ -49,7 +49,7 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
                 // console.log(girl_data.skins)
             }
             if (has_girl && trusted) { // player mutable
-                const {fav_graded, graded, affection, xp, level, level_cap, awakening_level, salary, pay_time, date_added, armor, skill_tiers_info, skills, skill_trait, blessing_bonuses} = girl
+                const {fav_graded, graded, affection, xp, level, level_cap, awakening_level, salary, pay_time, salary_per_hour, date_added, armor, skill_tiers_info, skills, skill_trait, blessing_bonuses} = girl
                 const cur_grade = graded ? parseInt(graded, 10) : (graded2 ? $(graded2).filter('g:not(.grey):not(.green)').length : undefined)
 
                 girl_data.pose = (fav_graded == null || parseInt(fav_graded, 10) < 0) ? cur_grade : parseInt(fav_graded, 10)
@@ -60,6 +60,7 @@ const collectFromGirlList = async (girl_list, {trusted=true, could_own=true, bas
                 girl_data.level_cap = level_cap ? parseInt(level_cap, 10) : parseInt(awakening_level, 10) * 50 + 250
                 girl_data.salary = parseInt(salary, 10)
                 girl_data.pay_time = parseInt(pay_time, 10)
+                girl_data.salary_per_hour = parseFloat(salary_per_hour)
                 if (date_added) {
                     girl_data.date_added = Date.parse(`${date_added} UTC`)
                 }

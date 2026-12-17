@@ -476,11 +476,13 @@ test('harem table: owned girls with what is left to upgrade, filtered, sorted an
     const dictionary = new Map([
         ['1', girl('Ana', 'common', 100, 250, 1, 3, {caracs: {carac1: 100.4, carac2: 40, carac3: 50}})],
         ['2', girl('Bea', 'legendary', 750, 750, 5, 5, {element: 'water', class: 2, pay_time: 3600})],
-        ['3', girl('Cleo', 'epic', 300, 300, 3, 3)],
+        ['3', girl('Cleo', 'epic', 300, 300, 3, 3, {salary_per_hour: 1234.4})],
         ['4', girl('Dora', 'mythic', 40, 250, 0, 6, {shards: 40})],
         ['5', {name: 'Eva', shards: 100, rarity: 'rare'}],
     ])
-    const rows = toRows(dictionary, 750)
+    const rows = toRows(dictionary, 750, {'epic:1': 450})
+    assert.deepEqual([rows[2].awakenGems, summarize(rows).awakenGems.fire, toRows(dictionary, 750)[2].awakenGems, summarize(toRows(dictionary, 750)).awakenUnknown], [450, 450, null, 1], 'gems for her next awakening when the game gave that cost, else unknown')
+    assert.equal(rows[2].perHour, 1234, 'the game\'s own income per hour first')
     assert.deepEqual(plain(rows.map(({name, pending}) => [name, pending])), [['Ana', ['level', 'stars']], ['Bea', []], ['Cleo', ['awaken']]], 'only owned girls with a level; what each one still needs')
     assert.ok(rows[0].xpToCap > 0 && rows[0].affToMax > 0, 'XP to her cap and affection to her last star')
     assert.equal(rows[1].xpToCap + rows[1].affToMax, 0)

@@ -7,7 +7,8 @@ const multiplier = bonuses => (bonuses || []).reduce((total, bonus) => total * (
 const sum = values => values.reduce((total, value) => total + value, 0)
 
 // one row per owned girl HH++ has seen, with what is left to upgrade her
-export const toRows = (dictionary, maxLevel) => [...dictionary]
+// awakenCosts: gems for the next awakening by 'rarity:awakening level', as the game gave them (unknown ones stay null)
+export const toRows = (dictionary, maxLevel, awakenCosts = {}) => [...dictionary]
     .filter(([, girl]) => girl.shards === 100 && girl.level && RARITIES.includes(girl.rarity))
     .map(([id, girl]) => {
         const {name, rarity, element, class: carac, role, figure, level, xp = 0, affection = 0, salary = 0} = girl
@@ -38,8 +39,8 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
         return {
             id: `${id}`, name, rarity, element, carac, role, figure, level, levelCap, grade, graded,
             rarityRank: RARITIES.indexOf(rarity),
-            // the game's own payment time when HH++ has seen it, else the usual one for her stars
-            perHour: girl.pay_time > 0 ? Math.round(salary / girl.pay_time * 3600) : SALARY_TIMES[graded] ? Math.round(salary / (SALARY_TIMES[graded] / 60)) : 0,
+            // the game's own figure (Waifu page), else from her payment time, else the usual time for her stars
+            perHour: girl.salary_per_hour > 0 ? Math.round(girl.salary_per_hour) : girl.pay_time > 0 ? Math.round(salary / girl.pay_time * 3600) : SALARY_TIMES[graded] ? Math.round(salary / (SALARY_TIMES[graded] / 60)) : 0,
             stats,
             power: sum(stats),
             permanent, equipment, own,
@@ -51,6 +52,7 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
             goldToStars: graded < grade ? Affection[rarity].totalSC(grade) - (graded > 0 ? Affection[rarity].totalSC(graded) : 0) : 0,
             mainStat: stats[carac - 1] || 0,
             xpToCap, affToMax, pending,
+            awakenGems: level >= levelCap && levelCap < maxLevel ? awakenCosts[`${rarity}:${(levelCap - 250) / 50}`] ?? null : 0,
         }
     })
 
@@ -88,6 +90,9 @@ export const summarize = rows => ({
     xpToCap: rows.reduce((sum, row) => sum + row.xpToCap, 0),
     affToMax: rows.reduce((sum, row) => sum + row.affToMax, 0),
     goldToStars: rows.reduce((sum, row) => sum + row.goldToStars, 0),
+    // gems for the next awakening of each girl, by her element; girls whose cost HH++ has not seen yet are counted apart
+    awakenGems: rows.reduce((gems, row) => row.awakenGems ? {...gems, [row.element]: (gems[row.element] || 0) + row.awakenGems} : gems, {}),
+    awakenUnknown: rows.filter(row => row.awakenGems === null).length,
     canLevel: rows.filter(row => row.pending.includes('level')).length,
     toAwaken: rows.filter(row => row.pending.includes('awaken')).length,
     missingStars: rows.filter(row => row.pending.includes('stars')).length,

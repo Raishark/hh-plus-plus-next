@@ -96,7 +96,7 @@ class HaremListModule extends CoreModule {
 
         const open = async () => {
             const {GIRL_MAX_LEVEL} = window
-            rows = toRows(await Helpers.getGirlDictionary(), GIRL_MAX_LEVEL || 750)
+            rows = toRows(await Helpers.getGirlDictionary(), GIRL_MAX_LEVEL || 750, Helpers.lsGet(lsKeys.AWAKEN_COSTS) || {})
             render()
             $panel.prop('hidden', false)
             $overlay.prop('hidden', false)
@@ -120,7 +120,7 @@ class HaremListModule extends CoreModule {
             const pendingText = row => row.pending.length
                 ? row.pending.map(flag => flag === 'level' ? label('needLevel', {xp: I18n.nRounding(row.xpToCap, 1, 1)})
                     : flag === 'stars' ? label('needStars', {stars: row.grade - row.graded, aff: I18n.nRounding(row.affToMax, 1, 1)})
-                        : label('needAwaken')).join(' · ')
+                        : row.awakenGems ? label('needAwakenGems', {gems: I18n.nThousand(row.awakenGems)}) : label('needAwaken')).join(' · ')
                 : label('maxed')
             const cell = (row, key) => {
                 switch (key) {
@@ -230,7 +230,9 @@ class HaremListModule extends CoreModule {
                     <li tooltip="${esc(label('sumPowerSplit', {own: I18n.nRounding(sum.permanent - sum.equipment, 1, 0), equipment: I18n.nRounding(sum.equipment, 1, 0), blessed: I18n.nRounding(sum.blessed, 1, 0)}))}"><strong>${I18n.nRounding(sum.power, 1, 0)}</strong> ${label('sumPower', {permanent: I18n.nRounding(sum.permanent, 1, 0)})}</li>
                     <li><strong>${I18n.nRounding(sum.perHour, 1, 0)}</strong> ${label('sumIncome')}</li>
                     <li><strong>${sum.canLevel}</strong> ${label('sumCanLevel', {xp: I18n.nRounding(sum.xpToCap, 1, 1)})}</li>
-                    <li><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
+                    <li tooltip="${esc(Object.keys(sum.awakenGems).length || sum.awakenUnknown ? label('sumAwakenTip', {
+        gems: Object.entries(sum.awakenGems).map(([element, gems]) => `${names.element(element)} ${I18n.nThousand(gems)}`).join(' · ') || '—',
+        unknown: sum.awakenUnknown, teams: label('teamsPage')}) : '')}"><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
                     <li><strong>${sum.missingStars}</strong> ${label('sumStars', {aff: I18n.nRounding(sum.affToMax, 1, 1)})}</li>
                     <li><strong>${sum.maxed}</strong> ${label('sumMaxed')}</li>
                     ${sum.goldToStars ? `<li tooltip="${esc(label('sumGoldTip'))}"><strong>${I18n.nRounding(sum.goldToStars, 1, 1)}</strong> ${label('sumGold', {

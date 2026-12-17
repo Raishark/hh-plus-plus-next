@@ -40,6 +40,12 @@ class TeamsCollector {
                 const team_list = Object.keys(teams_data).map((key) => teams_data[key])
                 // for the team planner: how the game counts synergies, and the saved teams with the game's own power
                 const saved = team_list.filter(({id_team, girls_ids}) => id_team && girls_ids?.length)
+                // gems for the next awakening, as the game gives them for the girls in teams: by rarity and awakening level
+                const costs = {...Helpers.lsGet(lsKeys.AWAKEN_COSTS)}
+                saved.flatMap(({girls}) => girls || []).forEach(({girl, awakening_level, awakening_costs}) => {
+                    if (girl?.rarity && awakening_level != null && +awakening_costs > 0) {costs[`${girl.rarity}:${awakening_level}`] = +awakening_costs}
+                })
+                Helpers.lsSet(lsKeys.AWAKEN_COSTS, costs)
                 const synergies = saved.find(({synergies}) => synergies?.length)?.synergies
                 if (synergies) {
                     Helpers.lsSet(lsKeys.TEAM_PLAN, {
