@@ -54,14 +54,54 @@
     // below the game's close buttons and above the tables, free on every page checked (league, season, harem, marketâ€¦)
     top: 25%;
 
+    // in the shortest frame (993×559) the game's buttons sit closer: below the HH++ settings button
+    @media (max-height: 600px) {
+        top: 31%;
+    }
+
     // the league table starts higher, under its close cross
     body:has(#leagues) & {
         top: 18%;
+
+        // smaller, between the tier icons and the table header
+        @media (max-height: 600px) {
+            top: 25%;
+            transform: scale(0.75);
+        }
     }
 
-    // the only height free on the four tabs (missions and places of power have buttons lower down)
+    // places of power leave no free height on the right edge: smaller, in the empty part of the tab row
     body:has(#activities) & {
-        top: 21%;
+        top: 11.5%;
+        right: 33.5%;
+        transform: scale(0.75);
+    }
+
+    // between the club tabs and the sortable table header
+    body.page-clubs & {
+        top: 17.5%;
+
+        @media (max-height: 600px) {
+            top: 23.5%;
+        }
+    }
+
+    // under the girl's name and her first list row
+    body:has(#harem_whole) & {
+        @media (max-height: 600px) {
+            top: 39%;
+        }
+    }
+
+    // love raid cards fill the page: smaller, in the empty left of the header (the 16:9 game sits lower in a short frame)
+    body.page-love_raids & {
+        top: 11%;
+        right: 72%;
+        transform: scale(0.75);
+
+        @media (max-height: 600px) {
+            top: 15%;
+        }
     }
 
     // a champion's bubble, rewards and fight button fill the right edge: in the empty bottom bar, right of «change the draft»
