@@ -49,7 +49,16 @@ export const getActivities = (read: Read, now: number): ActivitiesSnapshot | und
 export const goalsLeft = ({goals, potions, tiers}: ActivitiesSnapshot) =>
     potions !== undefined && tiers.length && potions >= Math.max(...tiers) ? [] : goals.filter(({current, max}) => current < max)
 
-export const alertAt = ({endsAt, lead}: DashboardEntry) => endsAt - lead
+/** What is left of today's goals: how many, their potions and the best chest they reach (0 if none) */
+export const goalsReach = (activities: ActivitiesSnapshot) => {
+    const left = goalsLeft(activities)
+    const potionsLeft = left.reduce((sum, {potions}) => sum + potions, 0)
+    const total = (activities.potions ?? 0) + potionsLeft
+    const reach = Math.max(0, ...activities.tiers.filter(tier => tier <= total))
+    return {left: left.length, potionsLeft, reach}
+}
+
+export const alertAt =({endsAt, lead}: DashboardEntry) => endsAt - lead
 export const isReady = ({kind, endsAt}: DashboardEntry, now: number) => kind === 'ready' && endsAt <= now
 
 /** Builds the entries from what the collectors have stored, so only for pages the player has visited */

@@ -636,6 +636,8 @@ export const dashboard = {
     goalsAllChests: 'All the chests unlocked',
     goalReward: '+{{count}} potions',
     goalsDone: 'No goals left today.',
+    goalsReach: '{{left}} goals left with {{potions}} potions: they reach the chest of {{reach}}',
+    goalsNoChest: '{{left}} goals left with {{potions}} potions: not enough for the next chest',
     goalsReset: 'They start again {{time}} · seen {{updated}}',
     act_missions: 'Missions',
     missionsRunning: 'the one in progress ends {{time}}',

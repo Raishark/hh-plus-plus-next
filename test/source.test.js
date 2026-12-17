@@ -404,7 +404,7 @@ test('the home screen gives the end of every event, the menu marks and the marke
 })
 
 test('the activities give the daily goals, missions and contests of the day, and a plan before the goals start again', async t => {
-    const {window, exports: {Collector, Helpers, collectEntries, buildFocus}} = loadSource(
+    const {window, exports: {Collector, Helpers, collectEntries, buildFocus, goalsReach}} = loadSource(
         'export {default as Collector} from "./collectors/ActivitiesCollector"; export {default as Helpers} from "./common/Helpers"; export * from "./modules/DashboardModule/entries"; export * from "./modules/DashboardModule/focus"',
         createPage({page: '/activities.html'}))
     t.after(() => window.close())
@@ -438,6 +438,10 @@ test('the activities give the daily goals, missions and contests of the day, and
     assert.deepEqual(plain(items.map(({id, key}) => [id, key])), [['goalsPlan', 'focusGoals'], ['contests', 'focusReady']], 'the plan replaces the deadline')
     assert.deepEqual(plain(items[0].data), {potions: 10, missing: 10, count: 1})
     assert.equal(items[0].alert, true)
+
+    // 10 potions now and 25 left in the villains goal: 35 reach the chest of 20, not the one of 40
+    assert.deepEqual(plain(goalsReach(activities)), {left: 1, potionsLeft: 25, reach: 20})
+    assert.deepEqual(plain(goalsReach({...activities, potions: 0, goals: []})), {left: 0, potionsLeft: 0, reach: 0})
 })
 
 test('economy: resources by day, salaries per hour, raids of girls not owned and an alert before they start', t => {

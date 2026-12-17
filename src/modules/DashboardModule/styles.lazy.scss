@@ -59,6 +59,11 @@
         top: 18%;
     }
 
+    // the only height free on the four tabs (missions and places of power have buttons lower down)
+    body:has(#activities) & {
+        top: 21%;
+    }
+
     // the season cards fill the right edge: next to the «choose an opponent» title
     body:has(#season-arena) & {
         top: 12%;

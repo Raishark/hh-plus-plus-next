@@ -524,6 +524,8 @@ export const dashboard = {
     goalsAllChests: 'Todos los cofres desbloqueados',
     goalReward: '+{{count}} pociones',
     goalsDone: 'No quedan objetivos hoy.',
+    goalsReach: 'Quedan {{left}} objetivos con {{potions}} pociones: llegas al cofre de {{reach}}',
+    goalsNoChest: 'Quedan {{left}} objetivos con {{potions}} pociones: no llegan al siguiente cofre',
     goalsReset: 'Se reinician {{time}} · vistos {{updated}}',
     act_missions: 'Misiones',
     missionsRunning: 'la que está en curso acaba {{time}}',
