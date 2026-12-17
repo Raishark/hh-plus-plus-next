@@ -189,16 +189,36 @@ const resize = async size => {
     return `${width}x${height}`
 }
 
+/** Reloads the game and lists the errors of the console and the uncaught ones while it loads, without the links' query (it has the session) */
+const errors = async seconds => {
+    const target = await connect((await findGame()).webSocketDebuggerUrl)
+    const found = []
+    const clean = text => String(text).replace(/\?[^\s"')]*/g, '?…').split('\n').slice(0, 3).join(' | ')
+    target.on(({method, params}) => {
+        if (method === 'Runtime.exceptionThrown') {
+            found.push(`uncaught: ${clean(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text)}`)
+        } else if (method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(params.type)) {
+            found.push(`console: ${clean(params.args.map(({value, description}) => value ?? description).join(' '))}`)
+        }
+    })
+    await target.send('Runtime.enable')
+    await target.send('Runtime.evaluate', {expression: 'setTimeout(() => location.reload(), 50)'})
+    await new Promise(resolve => setTimeout(resolve, (Number(seconds) || 15) * 1000))
+    target.close()
+    return [...new Set(found)]
+}
+
 const [command, argument] = process.argv.slice(2)
 const commands = {
     open: () => open(argument || START_URL),
     // "@file.js" evaluates the contents of a file, for expressions too long for the command line
     eval: async () => console.log(JSON.stringify(await evaluate(argument.startsWith('@') ? fs.readFileSync(argument.slice(1), 'utf8') : argument), null, 1)),
     shot: async () => console.log(await screenshot(argument || path.join(os.tmpdir(), 'hh-plus-plus-game.png'))),
-    size: async () => console.log(await resize(argument || ''))
+    size: async () => console.log(await resize(argument || '')),
+    errors: async () => console.log(JSON.stringify(await errors(argument), null, 1))
 }
 if (!commands[command]) {
-    console.log('Usage: node build/game.js open [url] | eval "<expression>" | shot <file> | size <width>x<height>')
+    console.log('Usage: node build/game.js open [url] | eval "<expression>" | shot <file> | size <width>x<height> | errors [seconds]')
     process.exitCode = 1
 } else {
     commands[command]().catch(error => {
