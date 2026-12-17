@@ -141,7 +141,20 @@ export const getRivals = (now: number): Rival[] => {
     }))
 }
 
-export const getAccuracyLog = (): AccuracyLog => ({...emptyLog(), ...Helpers.lsGet(lsKeys.SIM_ACCURACY)})
+/** the opponents the lineups can be simulated against, on the page that has loaded them, and your team as they are shown against it */
+export const getSimRivals = (mode: 'leagues' | 'seasons', now: number): {player: {team: Team, hasAME?: boolean}, rivals: Rival[]} | null => {
+    if (mode === 'leagues') {
+        const player = Helpers.lsGet(lsKeys.PLAYER_DATA)
+        const rivals = getRivals(now)
+        return player?.team?.caracs && rivals.length ? {player, rivals} : null
+    }
+    const team = window.hero_data?.team
+    // each season opponent is one fight; they change after it
+    const rivals = Object.values(window.opponents ?? {}).map(({player}) => ({player: player as unknown as Rival['player'], remaining: 1}))
+    return Helpers.isCurrentPage('season-arena') && team?.caracs && rivals.length ? {player: {team}, rivals} : null
+}
+
+export const getAccuracyLog =(): AccuracyLog => ({...emptyLog(), ...Helpers.lsGet(lsKeys.SIM_ACCURACY)})
 
 export const getStats = (): [string, string][] => {
     const stats: [string, string][] = []

@@ -275,6 +275,35 @@
     padding: 8px 16px 12px;
 }
 
+// a narrow window leaves the game (and the panel) about 300px high: less header, tabs and footer, more room for the cards
+@media (max-height: 420px) {
+    .script-dashboard-header {
+        padding: 6px 12px 4px;
+
+        h3 {
+            font-size: 16px;
+        }
+
+        small {
+            display: none;
+        }
+    }
+
+    .script-dashboard .script-dashboard-tabs button {
+        min-height: 30px;
+        padding: 3px 10px;
+        font-size: 13px;
+    }
+
+    .script-dashboard-content {
+        padding-top: 6px;
+    }
+
+    .script-dashboard-footer {
+        padding: 4px 12px 6px;
+    }
+}
+
 .script-dashboard-cards {
     columns: 2 300px;
     column-gap: 12px;

@@ -71,29 +71,38 @@ export const adjustRival = (player: Rival['player'], current: Team, team: Team):
     }
 }
 
-/** Total expected points of each team in all the fights left, in the same order as `teams` */
+/** each opponent: its theme, its fights left, and each team's expected points and chance of winning one fight */
+export interface RivalResult {theme: string[], remaining: number, points: number[], wins: number[]}
+
+/** Total expected points (and wins) of each team in all the fights left, in the same order as `teams` */
 export const compareTeams = async (
     teams: Team[],
     {team: current, hasAME}: {team: Team, hasAME?: boolean},
     rivals: Rival[],
     onProgress: (done: number, total: number) => void
-): Promise<{points: number[], fights: number}> => {
+): Promise<{points: number[], wins: number[], fights: number, rivals: RivalResult[]}> => {
     const totals = teams.map(() => 0)
+    const winTotals = teams.map(() => 0)
+    const results: RivalResult[] = []
     let fights = 0
     let done = 0
     for (const {player, remaining} of rivals) {
         const expected: number[] = []
+        const wins: number[] = []
         for (const team of teams) {
             const fight = new League(true, {team, hasAME}, {player: adjustRival(player, current, team)}).extract()
             const {points, win} = new Simulator({...fight, logging: false, preSim: false}).run() as {points: Record<string, number>, win: number}
             expected.push(Number.isNaN(win) ? win : Object.entries(points).reduce((sum, [value, chance]) => sum + Number(value) * chance, 0))
+            wins.push(win)
             onProgress(++done, rivals.length * teams.length)
             await yieldToPage()
         }
         // without result for one team, the opponent is left out for all of them
         if (expected.some(Number.isNaN)) {continue}
         expected.forEach((points, i) => {totals[i]! += points * remaining})
+        wins.forEach((win, i) => {winTotals[i]! += win * remaining})
+        results.push({theme: types(player.team), remaining, points: expected, wins})
         fights += remaining
     }
-    return {points: totals, fights}
+    return {points: totals, wins: winTotals, fights, rivals: results}
 }

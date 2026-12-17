@@ -681,6 +681,49 @@ test('strategy: upgrades combined on the whole team, never counted twice', t => 
     const described = describeLineup(['A', 'Q'], girls, 'week')
     assert.deepEqual(plain([described.power, described.missing, described.stats]), [100, 1, null], 'a girl HH++ does not know is missing; no stats without a calibration')
 })
+test('simulation: lineups ranked by the fight simulator, synergies counted once', async t => {
+    const {window, exports: {toSimTeam, simulateLineups, neighbours, League, describeCandidate}} = loadSource(
+        'export * from "./modules/DashboardModule/simulation"; export {describeCandidate} from "./modules/DashboardModule/lineups"; export {default as League} from "./modules/BattleSimulatorModule/League"')
+    t.after(() => window.close())
+    const girl = (id, element, permanent) => ({id, name: `G${id}`, element, permanent, bless: {now: 1, next: 1, rolesNow: 1, rolesNext: 1}})
+    const rule = (type, perGirl) => ({type, name: type, perGirl, max: 7 * perGirl, harem: 0})
+    const plan = {size: 3, elements: [rule('darkness', 0.02), rule('fire', 0.1), rule('nature', 0.03), rule('stone', 0.02), rule('water', 0.03), rule('sun', 0.02)],
+        hero: {carac1: 100, endurance: 1000, secondary_caracs_sum: 100, chance: 100}}
+    const calibration = {damage: {constant: 0}, ego: {constant: 0}, defense: {constant: 0}, chance: {constant: 0}}
+
+    // darkness is in the attack, once; fire is read by the fight from the synergies, once
+    const plainTeam = describeCandidate('x', [girl(1, 'nature', 100), girl(2, 'nature', 100), girl(3, 'nature', 100)], 'week', plan, calibration)
+    const darkTeam = describeCandidate('x', [girl(1, 'darkness', 100), girl(2, 'darkness', 100), girl(3, 'fire', 100)], 'week', plan, calibration)
+    const rival = {chance: 100, damage: 100, defense: 50, total_ego: 1000, team: {theme_elements: [], girls: [], synergies: plan.elements.map(({type}) => ({element: {type}, bonus_multiplier: 0, team_bonus_per_girl: 0, team_girls_count: 1}))}}
+    const fight = candidate => new League(true, {team: toSimTeam(candidate, plan, -1)}, {player: rival}).extract().player
+    const [a, b] = [fight(plainTeam), fight(darkTeam)]
+    assert.equal(b.atk / a.atk, Math.round(darkTeam.stats.damage) / Math.round(plainTeam.stats.damage))
+    assert.equal(+(darkTeam.stats.damage / plainTeam.stats.damage).toFixed(4), 1.04, 'attack x (1 + 2 darkness girls x 0.02), not squared')
+    assert.equal(b.bonuses.critDamage, 0.1, 'critical damage = the fire synergy of the lineup')
+    assert.equal(a.bonuses.critDamage, 0)
+    assert.deepEqual(plain(fight(plainTeam).theme), ['nature'], 'three girls of an element: the theme the dominance uses')
+
+    // a fake fight: fire is worth a lot, so the simulator must prefer a lineup that is not the strongest
+    const girls = [girl('a', 'fire', 100), girl('b', 'nature', 95), girl('c', 'nature', 90), girl('d', 'fire', 50), girl('e', 'fire', 40), girl('f', 'nature', 30)]
+    const seen = []
+    const evaluate = async candidates => {
+        candidates.forEach(({aim, ids}) => aim.startsWith('upgrade') || seen.push([...ids].sort().join()))
+        const points = candidates.map(({power, synergies}) => power + 1000 * synergies.fire)
+        return {points, wins: points.map(value => Math.min(value / 1000, 1)), fights: 1, rivals: [{theme: ['water'], remaining: 1, points, wins: points.map(value => Math.min(value / 1000, 1))}]}
+    }
+    const actions = [{id: 'd', name: 'Gd', kind: 'level', gain: 50, cost: {xp: 10}}, {id: 'e', name: 'Ge', kind: 'level', gain: 500, cost: {xp: 1e9}}]
+    const result = await simulateLineups({girls, goal: 'week', plan, calibration, current: [girls[1], girls[2], girls[5]], actions, budget: {xp: 100}, evaluate})
+    assert.equal(new Set(seen).size, seen.length, 'no lineup simulated twice')
+    assert.deepEqual(plain([result.byPower.ids, result.bySynergy.aim, [...result.simulator.ids].sort()]), [['a', 'b', 'c'], 'fire', ['a', 'd', 'e']])
+    assert.ok(result.simulator.points >= result.byPower.points && result.simulator.points >= result.current.points, 'the simulator best is never worse')
+    assert.equal(result.current.points, 215)
+    assert.deepEqual(plain(result.swaps[0]), {out: 'Gf', in: 'Ga', points: 170, win: 0.17}, 'the best change: A for F, +100 power and +10 % critical damage')
+    assert.ok(result.swaps.every(({points}, i) => points > 0 && (!i || points <= result.swaps[i - 1].points)))
+    assert.deepEqual(plain(result.upgrades.map(({name, points}) => [name, Math.round(points)])), [['Gd', 50]], 'only what you can pay, simulated on the whole lineup')
+    assert.deepEqual(plain(Object.keys(result.simulator.groups)), ['water'])
+    assert.ok(neighbours(girls.slice(0, 3), girls, 'week').every(({members}) => new Set(members.map(({id}) => id)).size === 3), 'a change never repeats a girl')
+    assert.equal(await simulateLineups({girls, goal: 'week', plan, calibration, current: null, actions: [], budget: {}, evaluate: async () => ({points: [], wins: [], fights: 0, rivals: []})}), null, 'no opponents: no ranking')
+})
 test('lineups: teams that aim at each synergy, what they gain and what they give up', t => {
     const {window, exports: {buildCandidates, synergyOf, themeOf, compareCandidates, contributions, describeCandidate}} = loadSource('export * from "./modules/DashboardModule/lineups"')
     t.after(() => window.close())

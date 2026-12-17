@@ -116,6 +116,7 @@ export const lsKeys = {
     DROP_LOG:                   lsKey('DropLog'),
     STRATEGY_ACTIONS:           lsKey('StrategyActions'),
     PLAN_GOAL:                  lsKey('PlanGoal'),
+    LINEUP_SIM:                 lsKey('LineupSim'),
     AWAKEN_COSTS:               lsKey('AwakenCosts'),
     ACTIVITIES:                 lsKey('Activities'),
     RESOURCE_HISTORY:           lsKey('ResourceHistory'),

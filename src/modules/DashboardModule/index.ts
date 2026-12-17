@@ -10,17 +10,19 @@ import { compareTeams, type Team } from '../BattleSimulatorModule/compareTeams'
 import CoreModule from '../CoreModule'
 import { buildCards } from './cards'
 import {
-    diagnoseComparison, getAccuracyLog, getAmounts, getCardOrder, getComparison, getCurrencies, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
+    diagnoseComparison, getAccuracyLog, getSimRivals, getAmounts, getCardOrder, getComparison, getCurrencies, getEnergies, getFocus, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats,
     loadState, TABS, updateState, type StoredTips, type TeamComparison
 } from './data'
 import { incomePerHour, recordDrop, recordResources, toDrop, type SalaryGirl } from './economy'
-import { buildActions } from './strategy'
+import { buildActions, planTeam, type Action, type TeamGirl } from './strategy'
+import { simulateLineups, toSimTeam, type SimMode } from './simulation'
+import { calibrate } from '../HaremListModule/teams'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, findMissingData, isReady, type DashboardEntry } from './entries'
 import { focusAlerts, type FocusItem } from './focus'
 import { countFightsLeft, rankOpponents, rankVillains, recordDay, type KnownGirl, type Villain, type VillainTip } from './recommendations'
 import { buildButton, buildLink, el, entryName, label } from './ui'
-import { focusText } from './cards'
+import { focusText, planBudget } from './cards'
 
 import styles from './styles.lazy.scss'
 
@@ -52,6 +54,8 @@ class DashboardModule extends CoreModule {
     private dragged = false
     /** 0 to 1 while the teams are being compared */
     private progress?: number
+    /** 0 to 1 while the lineups are being simulated */
+    private simProgress?: number
     private timeElements = new Map<string, HTMLElement>()
     private root?: HTMLElement
     private button?: HTMLButtonElement
@@ -414,7 +418,7 @@ class DashboardModule extends CoreModule {
         // rebuild only when the layout changes, so that focus and clicks aren't lost
         const signature = JSON.stringify([
             this.entries.map(entry => [entry.id, isReady(entry, now)]), this.focus.map(({id, key, data}) => [id, key, data]), findMissingData(Helpers.lsGet, now), getAmounts(), getStats(), getLeagueTips(now), getSeasonTips(), this.villainTips,
-            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined, Helpers.lsGet(lsKeys.ACTIVITIES),
+            getTeamStats()?.updatedAt, getComparison(now), getRivals(now).length, this.progress !== undefined, this.simProgress !== undefined, Helpers.lsGet(lsKeys.LINEUP_SIM)?.updatedAt, Helpers.lsGet(lsKeys.ACTIVITIES),
             this.income, this.lastCurrencies, Helpers.lsGet(lsKeys.RAIDS)?.length, Helpers.lsGet(lsKeys.HOME_SNAPSHOT)?.updatedAt
         ])
         if (this.view !== 'diagnostic' && signature !== this.signature) {
@@ -437,7 +441,7 @@ class DashboardModule extends CoreModule {
             } else {
                 const ids = getCardOrder().filter(id => TABS[this.tab]!.includes(id) && !hidden.includes(`card_${id}`))
                 this.content!.replaceChildren(buildCards(ids, {
-                    now, visible, focus: this.focus, income: this.income, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), timeElements: this.timeElements
+                    now, visible, focus: this.focus, income: this.income, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), simProgress: this.simProgress, simulate: mode => this.simulate(mode), timeElements: this.timeElements
                 }))
             }
         }
@@ -481,6 +485,46 @@ class DashboardModule extends CoreModule {
             reportError('team comparison', e)
         }
         this.progress = undefined
+        this.renderNow()
+    }
+
+    /** the lineups ranked by the simulator against the opponents this page has loaded; nothing is saved in the game */
+    private async simulate (mode: SimMode) {
+        const source = getSimRivals(mode, this.now())
+        const stored: {actions: Action[], girls?: TeamGirl[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
+        const plan = Helpers.lsGet(lsKeys.TEAM_PLAN)
+        const calibration = plan ? calibrate(plan) : null
+        if (!source || !stored?.girls?.length || !plan?.hero || !calibration || this.simProgress !== undefined) {return}
+        try {
+            this.simProgress = 0
+            this.renderNow()
+            const {player, rivals} = source
+            const girls = stored.girls
+            const size = Number(plan.size) || 7
+            const current = (player.team as {girls_ids?: (string | number)[]}).girls_ids?.map(id => girls.find(girl => girl.id === String(id))).filter((girl): girl is TeamGirl => !!girl) ?? null
+            const {budget} = planBudget()
+            const paid = planTeam(stored.actions, girls, budget, 'week', {size})
+            const phases = 8
+            const result = await simulateLineups({
+                girls, goal: 'week', plan, calibration, current, actions: stored.actions, budget,
+                upgraded: paid.steps.length ? {members: paid.after.ids.map(id => girls.find(girl => girl.id === id)!), scores: paid.scores} : null,
+                // in the season a fight is won or lost: the lineups are ranked by the chance of winning
+                evaluate: async (candidates, phase) => (({points, wins, ...rest}) => ({...rest, wins, points: mode === 'seasons' ? wins : points}))(await compareTeams(candidates.map((candidate, i) => toSimTeam(candidate, plan, -1 - i)), player, rivals, (done, total) => {
+                    this.simProgress = Math.min(0.99, (phase + done / total) / phases)
+                    this.content!.querySelector<HTMLElement>('.script-dashboard-sim-progress .script-dashboard-meter span')?.style.setProperty('width', `${100 * this.simProgress}%`)
+                })),
+            })
+            // your team with the game's own stats, to show how far the estimate is from them
+            const exact = await compareTeams([player.team], player, rivals, () => {})
+            Helpers.lsSet(lsKeys.LINEUP_SIM, {
+                ...Helpers.lsGet(lsKeys.LINEUP_SIM),
+                updatedAt: this.now(),
+                [mode]: result && {...result, at: this.now(), exact: exact.fights ? {points: exact.points[0]! / exact.fights, win: exact.wins[0]! / exact.fights} : null},
+            })
+        } catch (e) {
+            reportError('lineup simulation', e)
+        }
+        this.simProgress = undefined
         this.renderNow()
     }
 

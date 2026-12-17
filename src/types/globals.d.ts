@@ -30,6 +30,8 @@ interface Window {
     teams_data?: object
     /** only on the season arena */
     opponents?: Record<string, import('../modules/DashboardModule/recommendations').SeasonOpponent>
+    /** on the fight pages: your team as it fights */
+    hero_data?: {team?: import('../modules/BattleSimulatorModule/compareTeams').Team}
     server_now_ts: number
     /** the highest level a girl can reach */
     GIRL_MAX_LEVEL?: number

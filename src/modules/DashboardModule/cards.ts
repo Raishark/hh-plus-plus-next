@@ -5,9 +5,10 @@ import { summarize } from './accuracy'
 import { clubEvolution } from '../ClubStatsModule/stats'
 import { bestTeam, describeLineup, GOALS, planActions, planTeam, teamImpact, type Action, type Budget, type Goal, type TeamGirl, type TeamImpact } from './strategy'
 import { calibrate } from '../HaremListModule/teams'
-import { buildCandidates, compareCandidates, contributions, describeCandidate, type TeamPlanData } from './lineups'
+import { buildCandidates, compareCandidates, contributions, describeCandidate, type Candidate, type TeamPlanData } from './lineups'
+import { SIM_MODES, type Scored, type SimMode } from './simulation'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
-import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
+import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getSimRivals, getStats, getTeamStats } from './data'
 import { changeSince, listEvents, planResources, RESOURCES, summarizeDrops, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
 import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
@@ -39,6 +40,9 @@ export interface CardContext {
     /** 0 to 1 while the teams are being compared */
     progress?: number
     compare: () => void
+    /** 0 to 1 while the lineups are being simulated */
+    simProgress?: number
+    simulate: (mode: SimMode) => void
     /** filled in by the cards, updated every second */
     timeElements: Map<string, HTMLElement>
 }
@@ -300,7 +304,7 @@ const buildReserve = () => {
 }
 
 /** what the plans can spend: gold, XP books, affection gifts and gems, as the game last showed them */
-const planBudget = () => {
+export const planBudget = () => {
     const market = Helpers.lsGet(lsKeys.MARKET_INFO)
     const gems: Record<string, {amount: number, name?: string}> = Helpers.lsGet(lsKeys.GEMS)?.gems ?? {}
     const budget: Budget = {
@@ -358,8 +362,121 @@ const buildSynergyLineups = (girls: TeamGirl[], goal: Goal, plan: TeamPlanData, 
     return [lineups, girlsBox, el('small', '', label('synergyNote'))]
 }
 
+type StoredSimulation = {
+    at: number, fights: number, rivals: number, simulated: number, current: Scored | null, byPower: Scored, bySynergy: Scored | null, simulator: Scored, afterUpgrades: Scored | null,
+    swaps: {out: string, in: string, points: number, win: number}[], upgrades: {name: string, kind: string, points: number, win: number}[], exact: {points: number, win: number} | null
+}
+
+/** the lineups as HH++'s fight simulator ranks them against the opponents the game has loaded, and why */
+const buildSimulation = (context: CardContext, plan: TeamPlanData, rerender: () => void) => {
+    const box = document.createElement('details')
+    box.className = 'script-dashboard-sim'
+    box.open = true
+    box.append(el('summary', '', label('simTitle')))
+    const choice: {simMode?: string} = Helpers.lsGet(lsKeys.PLAN_GOAL) ?? {}
+    const mode = (SIM_MODES as readonly string[]).includes(choice.simMode ?? '') ? choice.simMode as typeof SIM_MODES[number] : 'leagues'
+    const select = document.createElement('select')
+    select.setAttribute('aria-label', label('simMode'))
+    SIM_MODES.forEach(option => select.append(new Option(label(`simMode_${option}`), option, false, option === mode)))
+    select.addEventListener('change', () => {Helpers.lsSet(lsKeys.PLAN_GOAL, {...Helpers.lsGet(lsKeys.PLAN_GOAL), simMode: select.value}); rerender()})
+    const controls = el('div', 'script-dashboard-plan-controls')
+    controls.append(el('span', '', label('simMode')), select)
+    box.append(controls)
+    if (mode === 'roles') {
+        box.append(el('p', '', label('simRolesNone')))
+        return box
+    }
+    if (context.simProgress !== undefined) {
+        const progress = el('div', 'script-dashboard-sim-progress')
+        progress.append(el('p', '', label('simRunning')), buildMeter(100 * context.simProgress))
+        box.append(progress)
+        return box
+    }
+    const source = getSimRivals(mode, context.now)
+    if (source) {
+        box.append(buildButton('script-dashboard-simulate', label('simRun', {count: source.rivals.length}), () => context.simulate(mode)))
+    } else {
+        box.append(buildHint(label(`simVisit_${mode}`), mode === 'leagues' ? '/leagues.html' : '/season-arena.html'))
+    }
+    const stored: StoredSimulation | null = Helpers.lsGet(lsKeys.LINEUP_SIM)?.[mode]
+    if (!stored) {return box}
+
+    const gems: Record<string, {name?: string}> = Helpers.lsGet(lsKeys.GEMS)?.gems ?? {}
+    // the game's own name of each element, as the harem list shows it
+    const design: Record<string, string> = (window as unknown as {GT?: {design?: Record<string, string>}}).GT?.design ?? {}
+    const elementName = (type: string) => type ? type.split('+').map(one => `${design[`${one}_flavor_element`] ?? ''}`.split('<')[0]!.trim() || gems[one]?.name || one).join(' + ') : label('simNoTheme')
+    const bonusName = Object.fromEntries(plan.elements.map(({type, name}) => [type, (name || type).trim()]))
+    const percent = (value: number, digits = 1) => `${value >= 0 ? '+' : ''}${(100 * value).toLocaleString(I18n.getLang(), {maximumFractionDigits: digits})} %`
+    const share = (value: number) => `${(100 * value).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})} %`
+    const points = (value: number) => value.toLocaleString(I18n.getLang(), {maximumFractionDigits: 2})
+    const leagues = mode === 'leagues'
+    const reference = stored.current ?? stored.byPower
+    box.append(el('p', 'script-dashboard-hint', label('simAt', {time: formatTime(stored.at), rivals: stored.rivals, fights: stored.fights, teams: stored.simulated})))
+    // shortcut: 10 fights as the line between few and enough, a rule of thumb, not a measured margin
+    if (stored.fights < 10) {box.append(el('p', 'script-dashboard-warning', label('simFew')))}
+
+    const rows = [
+        ...stored.current ? [{key: 'simCurrent', team: stored.current}] : [],
+        {key: 'simByPower', team: stored.byPower},
+        ...stored.bySynergy ? [{key: 'simBySynergy', team: stored.bySynergy}] : [],
+        {key: 'simBest', team: stored.simulator},
+        ...stored.afterUpgrades ? [{key: 'simAfterUpgrades', team: stored.afterUpgrades}] : [],
+    ]
+    box.append(buildList(rows.map(({key, team}) => buildRow(
+        el('span', 'script-dashboard-name', label(key)),
+        el('span', `script-dashboard-value ${team.win > reference.win + 1e-6 ? 'up' : team.win < reference.win - 1e-6 ? 'down' : ''}`, label('simWin', {win: share(team.win)})),
+        [leagues ? label('simPoints', {points: points(team.points)}) : '', team === reference ? '' : label('simPower', {power: percent(team.power / (reference.power || 1) - 1)}),
+            key === 'simBySynergy' ? label('simAim', {name: bonusName[team.aim] ?? team.aim}) : '', team.names.join(', ')].filter(Boolean).join(' · ')
+    ))))
+
+    // why the simulator's best: what it uses and what it gives up, against your team (or the strongest)
+    const best = stored.simulator
+    const change = compareCandidates(best as unknown as Candidate, reference as unknown as Candidate)
+    const why = el('div', 'script-dashboard-sim-why')
+    why.append(el('p', '', best.ids.slice().sort().join() === reference.ids.slice().sort().join()
+        ? label('simWhySame', {win: share(best.win)})
+        : label('simWhy', {win: share(best.win), from: share(reference.win), points: leagues ? ` · ${label('simPoints', {points: `${best.points >= reference.points ? '+' : ''}${points(best.points - reference.points)}`})}` : ''})))
+    const synergyText = change.synergies.map(({type, value, change: moved}) => `${bonusName[type]} ${percent(value)} (${moved > 0 ? '+' : ''}${(100 * moved).toLocaleString(I18n.getLang(), {maximumFractionDigits: 1})})`)
+    if (synergyText.length || change.themeGained.length || change.themeLost.length) {
+        why.append(el('p', '', label('simSynergies', {list: [...synergyText,
+            ...change.themeGained.length ? [label('synergyTheme', {list: change.themeGained.map(elementName).join(', ')})] : [],
+            ...change.themeLost.length ? [label('synergyThemeLost', {list: change.themeLost.map(elementName).join(', ')})] : []].join(' · ')})))
+    }
+    if (change.stats) {
+        why.append(el('p', '', `${label('planStats', {damage: percent(change.stats.damage ?? 0), ego: percent(change.stats.ego ?? 0), defense: percent(change.stats.defense ?? 0)})} · ${label('synergyHarmony', {chance: percent(change.stats.chance ?? 0)})}`))
+    }
+    const groups = Object.entries(best.groups).filter(([, {fights}]) => fights >= 2).sort((a, b) => b[1].win - a[1].win)
+    if (groups.length > 1) {
+        const [strong, weak] = [groups[0]!, groups[groups.length - 1]!]
+        why.append(el('p', '', label('simAgainst', {best: elementName(strong[0]), bestWin: share(strong[1].win), worst: elementName(weak[0]), worstWin: share(weak[1].win)})))
+    }
+    const drops = change.stats ? Object.entries(change.stats).filter(([, value]) => value < -0.005).map(([stat]) => label(`simStat_${stat}`)) : []
+    if (drops.length || change.themeLost.length || (groups.length && groups[groups.length - 1]![1].win < 0.5)) {
+        why.append(el('p', '', label('simWeak', {list: [...drops, ...groups.length && groups[groups.length - 1]![1].win < 0.5 ? [label('simWeakAgainst', {name: elementName(groups[groups.length - 1]![0])})] : []].join(', ') || '-'})))
+    }
+    box.append(why)
+
+    box.append(el('p', '', label('simSwaps')))
+    box.append(stored.swaps.length ? buildList(stored.swaps.map(swap => buildRow(
+        el('span', 'script-dashboard-name', label('simSwap', {out: swap.out, in: swap.in})),
+        el('span', 'script-dashboard-value up', label('simWin', {win: percent(swap.win)})),
+        leagues ? label('simPoints', {points: `+${points(swap.points)}`}) : ''
+    ))) : el('p', 'script-dashboard-hint', label('simNoSwaps')))
+    box.append(el('p', '', label('simUpgrades')))
+    box.append(stored.upgrades.length ? buildList(stored.upgrades.map(upgrade => buildRow(
+        el('span', 'script-dashboard-name', `${upgrade.name}: ${label(`plan_${upgrade.kind}`)}`),
+        el('span', 'script-dashboard-value up', label('simWin', {win: percent(upgrade.win, 2)})),
+        leagues ? label('simPoints', {points: `+${points(upgrade.points)}`}) : ''
+    ))) : el('p', 'script-dashboard-hint', label('simNoUpgrades')))
+    if (stored.exact && stored.current) {
+        box.append(el('small', '', label('simCheck', {exact: share(stored.exact.win), estimated: share(stored.current.win)})))
+    }
+    box.append(el('small', '', label('simNote')))
+    return box
+}
+
 /** the four lineups side by side: yours, the best now, the best after the upgrades you can pay, the best if you save */
-const buildLineups = () => {
+const buildLineups = (context: CardContext) => {
     const stored: {actions: Action[], girls?: TeamGirl[]} | null = Helpers.lsGet(lsKeys.STRATEGY_ACTIONS)
     const girls = stored?.girls ?? []
     if (!stored || !girls.length) {return [buildHint(label('visitHarem'), '/characters.html')]}
@@ -418,6 +535,7 @@ const buildLineups = () => {
             elements.push(el('p', '', label('planNoTeamGain')))
         }
         if (teamPlan?.elements?.length) {elements.push(...buildSynergyLineups(girls, goal, teamPlan, calibration, current?.members.length === size ? current.members : null))}
+        if (teamPlan?.elements?.length && calibration) {elements.push(buildSimulation(context, teamPlan, () => render()))}
         elements.push(el('small', '', label('lineupNote')))
         wrapper.replaceChildren(...elements)
     }
