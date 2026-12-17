@@ -764,6 +764,15 @@ export const dashboard = {
     visitHome: 'Abre la página de inicio para ver los eventos en curso',
     eventGirls: '{{owned}} de {{total}} chicas · {{shards}} fragmentos en las que faltan',
     eventOpen: 'Ábrelo para ver tu progreso',
+    card_reserve: 'Reservar o gastar',
+    visitWaifu: 'Abre la página Waifu para que HH++ conozca a todas tus chicas',
+    visitHaremGems: 'Abre el harén para leer tus gemas',
+    reserveFree: '{{count}} libres',
+    reserveShort: 'faltan {{count}}',
+    reserveGold: '{{need}} para las estrellas pendientes · tienes {{have}}',
+    reserveGems: '{{need}} para despertar una vez a cada chica · tienes {{have}}',
+    reserveUnknown: '{{count}} chicas sin coste de despertar conocido: abre Equipos para leerlo',
+    reserveNote: 'Cálculo con los costes del juego: oro de las estrellas que faltan y gemas del siguiente despertar de cada chica. No incluye otros usos.',
 }
 
 export const configPane = {

@@ -89,3 +89,26 @@ export const listEvents = (events: {tab: string, name: string, endsAt: number}[]
     })
     return [...known.values()].sort((a, b) => a.end - b.end)
 }
+export interface HaremNeeds {
+    gold: number
+    gems: Record<string, number>
+    gemsUnknown: number
+}
+
+export interface ResourcePlan {
+    key: string
+    name?: string
+    have: number
+    need: number
+    /** what is left after keeping what the harem needs; below 0, what is missing */
+    free: number
+}
+
+/** What to keep for the harem's pending stars and next awakenings, and what is free to spend */
+export const planResources = (gold: number | undefined, gems: Record<string, {amount: number, name?: string}>, needs: HaremNeeds): ResourcePlan[] => [
+    ...gold !== undefined && needs.gold > 0 ? [{key: 'gold', have: gold, need: needs.gold, free: gold - needs.gold}] : [],
+    ...Object.entries(needs.gems).filter(([, need]) => need > 0).map(([element, need]) => {
+        const have = gems[element]?.amount ?? 0
+        return {key: element, name: gems[element]?.name, have, need, free: have - need}
+    }).sort((a, b) => a.free - b.free),
+]

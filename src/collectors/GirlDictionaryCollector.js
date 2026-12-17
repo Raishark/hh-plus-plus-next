@@ -280,6 +280,11 @@ class GirlDictionaryCollector {
             }
             // Data for unowned or owned girls
             if ((Helpers.isCurrentPage('characters') || Helpers.isCurrentPage('harem')) && !Helpers.isCurrentPage('hero')) {
+                // the gems you have of each element, with the game's name for them, for the dashboard's resource plan
+                if (window.player_gems_amount) {
+                    Helpers.lsSet(lsKeys.GEMS, {at: window.server_now_ts, gems: Object.fromEntries(Object.entries(window.player_gems_amount)
+                        .map(([element, {amount, gem}]) => [element, {amount: Number(amount) || 0, name: gem?.flavor}]))})
+                }
                 Helpers.onAjaxResponse(/action=get_girls_list/i, ({girls_list}) => {
                     girls_list.forEach(girl => girl.shards = girl.shards || 0)
                     collectFromGirlList(girls_list, {base_stats: true})

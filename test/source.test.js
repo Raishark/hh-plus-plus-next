@@ -560,6 +560,15 @@ test('dashboard: events still on, first to end first, with the progress of the o
     assert.equal(list[1].name, 'Mythic', 'an event only its page told about keeps its name')
 })
 
+test('dashboard: what to keep for the harem and what is free, gems short first', t => {
+    const {window, exports: {planResources}} = loadSource('export * from "./modules/DashboardModule/economy"')
+    t.after(() => window.close())
+    const plan = plain(planResources(1000, {fire: {amount: 50, name: 'Fire gem'}, water: {amount: 900}}, {gold: 400, gems: {fire: 200, water: 100, stone: 0}, gemsUnknown: 2}))
+    assert.deepEqual(plan.map(({key, free}) => [key, free]), [['gold', 600], ['fire', -150], ['water', 800]])
+    assert.equal(plan[1].name, 'Fire gem')
+    assert.deepEqual(plain(planResources(undefined, {}, {gold: 5, gems: {}, gemsUnknown: 0})), [], 'no gold known, nothing needed')
+})
+
 test('blessings: the condition line names the category in any language', t => {
     const {window, exports: {splitCondition}} = loadSource('export * from "./collectors/BlessingsCollector"')
     t.after(() => window.close())

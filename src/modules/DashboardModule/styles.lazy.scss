@@ -373,6 +373,15 @@
         color: $close;
         font-weight: 700;
     }
+
+    &.up {
+        color: $good;
+    }
+
+    &.down {
+        color: $bad;
+        font-weight: 700;
+    }
 }
 
 .script-dashboard-card.ready .script-dashboard-value {

@@ -1,5 +1,5 @@
 import { predictSeason, recordLeague, recordSeason, type AccuracyLog } from './accuracy'
-import { toRows } from '../HaremListModule/rows'
+import { summarize, toRows } from '../HaremListModule/rows'
 import { colors, lsKeys } from '../../common/Constants'
 import { buildDiagnostic, describeShape, reportError } from '../../common/diagnostics'
 import Helpers from '../../common/Helpers'
@@ -147,9 +147,12 @@ class DashboardModule extends CoreModule {
     /** The girls whose affection already pays their next star: only gold is missing (read from what HH++ knows of the harem) */
     private async collectStarsReady () {
         try {
-            const rows = toRows(await Helpers.getGirlDictionary(), window.GIRL_MAX_LEVEL || 750)
+            const rows = toRows(await Helpers.getGirlDictionary(), window.GIRL_MAX_LEVEL || 750, Helpers.lsGet(lsKeys.AWAKEN_COSTS) ?? {})
             const ready = rows.filter(row => row.pending.includes('starReady'))
             Helpers.lsSet(lsKeys.STARS_READY, {at: window.server_now_ts, count: ready.length, gold: ready.reduce((sum, row) => sum + row.nextStarGold, 0), first: ready[0]?.id})
+            // what the harem still needs, for the resource plan
+            const {goldToStars, awakenGems, awakenUnknown} = summarize(rows)
+            Helpers.lsSet(lsKeys.HAREM_NEEDS, {at: window.server_now_ts, gold: goldToStars, gems: awakenGems, gemsUnknown: awakenUnknown})
             this.refresh()
         } catch (e) {
             reportError('stars ready', e)

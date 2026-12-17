@@ -4,7 +4,7 @@ import I18n from '../../i18n'
 import { summarize } from './accuracy'
 import type { HomeSnapshot } from '../../collectors/HomeCollector'
 import { getAccuracyLog, getAmounts, getComparison, getCurrencies, getLeagueTips, getRivals, getSeasonTips, getStats, getTeamStats } from './data'
-import { changeSince, listEvents, RESOURCES, splitRaids, type ResourceDay, type StoredRaid } from './economy'
+import { changeSince, listEvents, planResources, RESOURCES, splitRaids, type HaremNeeds, type ResourceDay, type StoredRaid } from './economy'
 import { ENERGY_LINKS, findMissingData, getActivities, goalsLeft, isReady, type DashboardEntry } from './entries'
 import { URGENT, type FocusItem } from './focus'
 import { nextSteps, type HistoryDay, type VillainTip } from './recommendations'
@@ -276,6 +276,25 @@ const buildResourceHistory = ({now}: CardContext) => {
 
 const RAID_FILTERS = ['wanted', 'all'] as const
 
+const buildReserve = () => {
+    const needs: HaremNeeds | null = Helpers.lsGet(lsKeys.HAREM_NEEDS)
+    if (!needs) {return [buildHint(label('visitWaifu'), '/waifu.html')]}
+    const gems = Helpers.lsGet(lsKeys.GEMS)?.gems ?? {}
+    const plan = planResources(getCurrencies().soft_currency, gems, needs)
+    const elements: HTMLElement[] = []
+    if (plan.length) {
+        elements.push(buildList(plan.map(({key, name, have, need, free}) => buildRow(
+            el('span', 'script-dashboard-name', key === 'gold' ? label('res_soft_currency') : name ?? key),
+            el('span', `script-dashboard-value ${free < 0 ? 'down' : 'up'}`, free < 0 ? label('reserveShort', {count: I18n.nRounding(-free, 1, 0)}) : label('reserveFree', {count: I18n.nRounding(free, 1, 0)})),
+            label(key === 'gold' ? 'reserveGold' : 'reserveGems', {need: I18n.nRounding(need, 1, 0), have: I18n.nRounding(have, 1, 0)})
+        ))))
+    }
+    if (!Object.keys(gems).length) {elements.push(buildHint(label('visitHaremGems'), '/characters.html'))}
+    if (needs.gemsUnknown) {elements.push(buildHint(label('reserveUnknown', {count: needs.gemsUnknown}), '/teams.html?battle_type=leagues'))}
+    elements.push(el('small', '', label('reserveNote')))
+    return elements
+}
+
 const buildEvents = ({now}: CardContext) => {
     const home: HomeSnapshot | null = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)
     const events = listEvents(home?.events ?? [], Helpers.lsGet(lsKeys.EVENT_PROGRESS) ?? {}, now)
@@ -514,6 +533,7 @@ const BUILDERS: Record<string, (context: CardContext) => HTMLElement[]> = {
     activities: buildActivities,
     raids: buildRaids,
     events: buildEvents,
+    reserve: buildReserve,
     resources: buildResources,
     resourceHistory: buildResourceHistory,
     energies: buildEnergies,

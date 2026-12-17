@@ -867,6 +867,15 @@ export const dashboard = {
     visitHome: 'Open the home page to see the events on',
     eventGirls: '{{owned}} of {{total}} girls · {{shards}} shards on the missing ones',
     eventOpen: 'Open it to see your progress',
+    card_reserve: 'Keep or spend',
+    visitWaifu: 'Open the Waifu page so HH++ knows all your girls',
+    visitHaremGems: 'Open the harem to read your gems',
+    reserveFree: '{{count}} free',
+    reserveShort: '{{count}} short',
+    reserveGold: '{{need}} for the pending stars · you have {{have}}',
+    reserveGems: '{{need}} to awaken each girl once · you have {{have}}',
+    reserveUnknown: '{{count}} girls with no known awakening cost: open Teams to read it',
+    reserveNote: 'Worked out from the game\'s costs: gold for the missing stars and gems for each girl\'s next awakening. Other uses are not included.',
 }
 
 export const configPane = {
