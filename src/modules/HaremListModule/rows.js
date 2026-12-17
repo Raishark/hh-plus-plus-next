@@ -12,6 +12,8 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
         const grade = girl.grade || 0
         const graded = girl.graded || 0
         const base = girl.base_caracs || []
+        // the stats the game shows for her now (level, stars and what she wears)
+        const stats = Object.values(girl.caracs || {}).map(value => Math.round(+value || 0))
         const xpToCap = Math.max((GirlXP[rarity][levelCap - 2] || 0) - xp, 0)
         const affToMax = graded < grade ? Math.max(Affection[rarity].totalAff(grade) - affection, 0) : 0
         const pending = []
@@ -21,8 +23,11 @@ export const toRows = (dictionary, maxLevel) => [...dictionary]
         return {
             id: `${id}`, name, rarity, element, carac, role, figure, level, levelCap, grade, graded,
             rarityRank: RARITIES.indexOf(rarity),
-            perHour: SALARY_TIMES[graded] ? Math.round(salary / (SALARY_TIMES[graded] / 60)) : 0,
-            mainStat: base[carac - 1] || 0,
+            // the game's own payment time when HH++ has seen it, else the usual one for her stars
+            perHour: girl.pay_time > 0 ? Math.round(salary / girl.pay_time * 3600) : SALARY_TIMES[graded] ? Math.round(salary / (SALARY_TIMES[graded] / 60)) : 0,
+            stats,
+            power: stats.reduce((sum, value) => sum + value, 0),
+            mainStat: stats[carac - 1] || 0,
             baseSum: base.reduce((sum, value) => sum + value, 0),
             xpToCap, affToMax, pending,
         }
@@ -54,6 +59,7 @@ export const sortRows = (rows, key, direction = 'desc') => {
 export const summarize = rows => ({
     count: rows.length,
     perHour: rows.reduce((sum, row) => sum + row.perHour, 0),
+    power: rows.reduce((sum, row) => sum + row.power, 0),
     averageLevel: rows.length ? Math.round(rows.reduce((sum, row) => sum + row.level, 0) / rows.length) : 0,
     xpToCap: rows.reduce((sum, row) => sum + row.xpToCap, 0),
     affToMax: rows.reduce((sum, row) => sum + row.affToMax, 0),

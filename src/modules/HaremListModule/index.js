@@ -27,12 +27,13 @@ const COLUMNS = [
     {key: 'figure'},
     {key: 'perHour'},
     {key: 'mainStat'},
+    {key: 'power'},
     {key: 'xpToCap'},
 ]
 
 // what the comparison shows, and whether more or less is better
 const COMPARED = [
-    ['level', 1], ['graded', 1], ['perHour', 1], ['mainStat', 1], ['baseSum', 1], ['xpToCap', -1], ['affToMax', -1],
+    ['level', 1], ['graded', 1], ['perHour', 1], ['mainStat', 1], ['power', 1], ['xpToCap', -1], ['affToMax', -1],
 ]
 
 class HaremListModule extends CoreModule {
@@ -110,6 +111,8 @@ class HaremListModule extends CoreModule {
             const shown = sortRows(filterRows(rows, state), state.sort, state.direction)
             const sum = summarize(shown)
             const owned = Helpers.lsGet(lsKeys.HOME_SNAPSHOT)?.girls
+            const sync = Helpers.lsGet(lsKeys.GIRLS_SYNC)
+            const waifu = `<a href="${Helpers.getHref('/waifu.html')}">${label('waifu')}</a>`
             const option = (value, text, current) => `<option value="${value}"${`${value}` === `${current}` ? ' selected' : ''}>${esc(text)}</option>`
             const select = (name, all, values, text) => `<select class="harem-list-filter" name="${name}" aria-label="${label(`filter_${name}`)}">${option('', all, state[name])}${values.map(value => option(value, text(value), state[name])).join('')}</select>`
             const pendingText = row => row.pending.length
@@ -127,7 +130,8 @@ class HaremListModule extends CoreModule {
                 case 'stars': return `${row.graded}<small>/${row.grade}</small>`
                 case 'figure': return row.figure || '—'
                 case 'perHour': return I18n.nRounding(row.perHour, 1, 0)
-                case 'mainStat': return row.mainStat || '—'
+                case 'mainStat': return row.mainStat ? I18n.nThousand(row.mainStat) : '—'
+                case 'power': return row.power ? I18n.nThousand(row.power) : '—'
                 case 'xpToCap': return `<span class="harem-list-pending${row.pending.length ? '' : ' done'}">${pendingText(row)}</span>`
                 }
             }
@@ -155,7 +159,7 @@ class HaremListModule extends CoreModule {
                     <h1>${label('title')}</h1>
                     <button type="button" class="harem-list-close" aria-label="${I18n.getModuleLabel('dashboard', 'close')}">×</button>
                 </header>
-                <p class="harem-list-coverage">${owned && rows.length < owned ? label('coverage', {known: rows.length, owned}) : label('coverageAll', {known: rows.length})}</p>
+                <p class="harem-list-coverage">${owned && rows.length < owned ? label('coverage', {known: rows.length, owned, waifu}) : sync ? label('coverageSynced', {known: rows.length, date: new Date(sync.at * 1000).toLocaleString(I18n.getLang(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}), waifu}) : label('coverageAll', {known: rows.length, waifu})}</p>
                 <div class="harem-list-controls">
                     <input type="search" class="harem-list-search" placeholder="${label('search')}" aria-label="${label('search')}" value="${esc(state.search)}">
                     ${select('rarity', label('allRarities'), RARITIES, names.rarity)}
@@ -167,6 +171,7 @@ class HaremListModule extends CoreModule {
                 <ul class="harem-list-summary">
                     <li><strong>${sum.count}</strong> ${label('sumGirls')}</li>
                     <li><strong>${sum.averageLevel}</strong> ${label('sumLevel')}</li>
+                    <li><strong>${I18n.nRounding(sum.power, 1, 0)}</strong> ${label('sumPower')}</li>
                     <li><strong>${I18n.nRounding(sum.perHour, 1, 0)}</strong> ${label('sumIncome')}</li>
                     <li><strong>${sum.canLevel}</strong> ${label('sumCanLevel', {xp: I18n.nRounding(sum.xpToCap, 1, 1)})}</li>
                     <li><strong>${sum.toAwaken}</strong> ${label('sumAwaken')}</li>
