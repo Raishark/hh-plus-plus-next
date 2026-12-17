@@ -462,6 +462,7 @@ export const homeScreen = {
 }
 
 export const seasonStats = {
+    stats: 'Stats',
     fights: 'Fights',
     victories: 'Victories',
     defeats: 'Defeats',
@@ -688,6 +689,16 @@ export const configPane = {
     title: 'HH++ settings',
     close: 'Close',
     credits: 'Credits',
+    creditsRunning: 'You\'re running {{name}} {{version}} by {{author}}',
+    creditsChangelog: 'Click to open CHANGELOG',
+    creditsSupport: 'Enjoying the script? You can {{link}}support the original author of HH++ on Patreon{{end}}.',
+    creditsDiscord: 'Join the HH++ community on {{link}}Discord{{end}}!',
+    specialThanks: 'Special Thanks',
+    patrons: 'Patrons',
+    codeContributions: 'Code Contributions',
+    translations: 'Translations',
+    supporter_gold: 'HH++ Gold Tier Supporter',
+    supporter_silver: 'HH++ Silver Tier Supporter',
     general: 'General',
     combat: 'Combat',
     harem: 'Harem',

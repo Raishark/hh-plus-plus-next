@@ -66,7 +66,7 @@ class LeaderboardSupportersIndicatorsModule extends CoreModule {
             flairs.forEach(({game, platform, id}) => {
                 if (game === gameKey && platform === gamePlatform) {
                     const $nickname = isLeagues ? $(`.nickname[id-member="${id}"]`) : $(`${selector} [sorting_id='${id}']`).find(nameColumnSelector)
-                    $nickname.append(`<div class="script-flair script-supporter"><img class="tier-icon" src="${TIER_ICONS[tier]}" tooltip="HH++ ${tier.substring(0,1).toUpperCase()}${tier.substring(1)} Tier Supporter"/></div>`)
+                    $nickname.append(`<div class="script-flair script-supporter"><img class="tier-icon" src="${TIER_ICONS[tier]}" tooltip="${I18n.getModuleLabel('configPane', `supporter_${tier}`)}"/></div>`)
                 }
             })
         })

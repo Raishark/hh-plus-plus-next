@@ -132,9 +132,9 @@ class ImprovedWaifuModule extends CoreModule {
                 gradeSwitch += '</div>'
                 waifu_buttons.append(gradeSwitch)
 
-                let $edit_pose = $(`<div class="round_blue_button edit-pose" tooltip hh_title="Edit Pose"><img src="${Helpers.getCDNHost()}/design/menu/edit.svg"></div>`)
-                let $reset_pose = $(`<div class="round_blue_button reset-pose hide" tooltip hh_title="Reset Pose"><img src="${Helpers.getCDNHost()}/clubs/ic_xCross.png"></div>`)
-                let $save_pose = $(`<div class="round_blue_button save-pose hide" tooltip hh_title="Save Pose"><img src="${Helpers.getCDNHost()}/clubs/ic_Tick.png"></div>`)
+                let $edit_pose = $(`<div class="round_blue_button edit-pose" tooltip hh_title="${this.label('editPose')}"><img src="${Helpers.getCDNHost()}/design/menu/edit.svg"></div>`)
+                let $reset_pose = $(`<div class="round_blue_button reset-pose hide" tooltip hh_title="${this.label('resetPose')}"><img src="${Helpers.getCDNHost()}/clubs/ic_xCross.png"></div>`)
+                let $save_pose = $(`<div class="round_blue_button save-pose hide" tooltip hh_title="${this.label('savePose')}"><img src="${Helpers.getCDNHost()}/clubs/ic_Tick.png"></div>`)
                 let $waifu_edit = $('<div class="waifu-edit"></div>').append($edit_pose, $reset_pose, $save_pose)
                 waifu_buttons.append($waifu_edit)
 

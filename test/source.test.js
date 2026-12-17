@@ -436,6 +436,20 @@ test('the activities give the daily goals, missions and contests of the day, and
     assert.equal(items[0].alert, true)
 })
 
+test('every game word a translation uses exists in that language, so no text says "undefined"', () => {
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const dir = path.join(__dirname, '..', 'src', 'i18n', 'labels')
+    fs.readdirSync(dir).filter(file => file.endsWith('.js')).forEach(file => {
+        const text = fs.readFileSync(path.join(dir, file), 'utf8')
+        const words = text.match(/HH:\s*\{([^}]*)\}/)
+        if (!words) {return}
+        const keys = new Set([...words[1].matchAll(/([\p{L}\w]+)\s*:/gu)].map(match => match[1]))
+        const used = [...text.matchAll(/gameConfig\.([\p{L}\w]+)/gu)].map(match => match[1])
+        assert.deepEqual(used.filter(key => !keys.has(key)), [], file)
+    })
+})
+
 test('the panel says which pages it still needs, and forgets an old home screen', t => {
     const {window, exports: {findMissingData}} = loadSource('export * from "./modules/DashboardModule/entries"')
     t.after(() => window.close())
