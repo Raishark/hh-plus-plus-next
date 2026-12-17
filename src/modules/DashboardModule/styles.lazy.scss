@@ -51,7 +51,13 @@
 
     // fixed apart from the window, on the right edge where the game has no buttons; it can be dragged
     position: fixed;
-    top: 40%;
+    // below the game's close buttons and above the tables, free on every page checked (league, season, harem, marketâ€¦)
+    top: 25%;
+
+    // the league table starts higher, under its close cross
+    body:has(#leagues) & {
+        top: 18%;
+    }
     right: 8px;
     touch-action: none;
     width: 48px;

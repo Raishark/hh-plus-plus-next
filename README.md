@@ -47,7 +47,7 @@ Necesita Node 24.15 o superior.
 | `npm run build-all` | Genera las versiones normal y de desarrollo en `dist/` |
 | `npm run watch` | Recompila la versión de desarrollo al guardar |
 | `npm run generate-module core Example example` | Crea un módulo nuevo (`st` para un ajuste de estilo) |
-| `npm run game -- open` | Abre el juego en Brave con un perfil aparte y le carga la versión de desarrollo en cada página, sin Tampermonkey. `eval` y `shot` leen la página desde la consola (`eval @archivo.js` para expresiones largas) |
+| `npm run game -- open` | Abre el juego en Brave con un perfil aparte y le carga la versión de desarrollo en cada página, sin Tampermonkey. `eval` y `shot` leen la página desde la consola (`eval @archivo.js` para expresiones largas) y `size 1024x768` cambia el tamaño de la ventana |
 
 Para no importar el script en cada cambio, crea en Tampermonkey un script con los mismos `@match` que `dist/hh-plus-plus-next.user.js`, `@grant none`, `@run-at document-body` y `@require file:///C:/ruta/al/proyecto/dist/hh-plus-plus-next.dev.user.js`, y activa *Permitir acceso a URL de archivo* en la extensión.
 

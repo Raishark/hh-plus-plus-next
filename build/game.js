@@ -3,6 +3,7 @@
 //   npm run game -- open [url]       starts Brave (or opens the url in it) and keeps loading the script, until it's stopped
 //   npm run game -- eval "<expr>"  evaluates an expression in the game frame and prints the result (or eval @file.js)
 //   npm run game -- shot <file>    saves a screenshot of the tab with the game
+//   npm run game -- size 1024x700  resizes the Brave window
 // Only reads: nothing here clicks, fights or sends anything to the game.
 const fs = require('fs')
 const os = require('os')
@@ -163,10 +164,25 @@ const screenshot = async file => {
     const target = await connect(tab.webSocketDebuggerUrl)
     // the game is at the top of Nutaku's page, which may have been scrolled
     await target.send('Runtime.evaluate', {expression: 'scrollTo(0, 0)'})
+    // the game frame is painted again after the scroll, a capture right away can come out blank
+    await new Promise(resolve => setTimeout(resolve, 800))
     const {data} = await target.send('Page.captureScreenshot', {format: 'png'})
     target.close()
     fs.writeFileSync(file, Buffer.from(data, 'base64'))
     return file
+}
+
+/** Resizes the Brave window, to see the pages at other sizes */
+const resize = async size => {
+    const [width, height] = size.split('x').map(Number)
+    if (!width || !height) {throw new Error('size: WIDTHxHEIGHT, for example 1024x700')}
+    const tab = (await json('/json/list')).find(({type}) => type === 'page')
+    const browser = await connect((await json('/json/version')).webSocketDebuggerUrl)
+    const {windowId} = await browser.send('Browser.getWindowForTarget', {targetId: tab.id})
+    await browser.send('Browser.setWindowBounds', {windowId, bounds: {windowState: 'normal'}})
+    await browser.send('Browser.setWindowBounds', {windowId, bounds: {width, height}})
+    browser.close()
+    return `${width}x${height}`
 }
 
 const [command, argument] = process.argv.slice(2)
@@ -174,10 +190,11 @@ const commands = {
     open: () => open(argument || START_URL),
     // "@file.js" evaluates the contents of a file, for expressions too long for the command line
     eval: async () => console.log(JSON.stringify(await evaluate(argument.startsWith('@') ? fs.readFileSync(argument.slice(1), 'utf8') : argument), null, 1)),
-    shot: async () => console.log(await screenshot(argument || path.join(os.tmpdir(), 'hh-plus-plus-game.png')))
+    shot: async () => console.log(await screenshot(argument || path.join(os.tmpdir(), 'hh-plus-plus-game.png'))),
+    size: async () => console.log(await resize(argument || ''))
 }
 if (!commands[command]) {
-    console.log('Usage: node build/game.js open [url] | eval "<expression>" | shot <file>')
+    console.log('Usage: node build/game.js open [url] | eval "<expression>" | shot <file> | size <width>x<height>')
     process.exitCode = 1
 } else {
     commands[command]().catch(error => {

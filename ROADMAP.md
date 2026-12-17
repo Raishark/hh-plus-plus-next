@@ -15,6 +15,7 @@ Normas que se mantienen siempre: no juega por el jugador, no evita el anticheat,
 | 3.4.0 | Tarjeta «Datos que faltan» con enlace a cada página que completa el panel; textos de interfaz traducidos al español (solo quedan nombres propios de villanos y mundos, que el juego usa tal cual) |
 | 3.5.0 | Pestaña «Hoy»: objetivos diarios (pociones, siguiente cofre, objetivos que quedan), misiones, competiciones con recompensa por recoger y Lugares de Poder, con una sola visita a Actividades; aviso 6 h antes del reinicio si falta un cofre. Probado en la cuenta real el día del reinicio (0/100 pociones, 11 objetivos, 13 misiones, 2 competiciones por reclamar) |
 | 3.5.1 | Sin textos fijos en inglés: créditos, botón de estadísticas de temporada, botones de postura de la waifu e insignias de mecenas. Español revisado (erratas, verbos en infinitivo, «undefined» en un ajuste) y un test que impide usar palabras del juego que no existen en un idioma. Probado en el juego: créditos y «Estadísticas» en la arena de temporada |
+| 3.6.2 | Liga: búsqueda de jugador, encabezados sin cortar (Rango, Puntos, Equipo) y botón ⏱ más arriba en todas las páginas para no tapar tablas. Probado en la liga real con el juego a 993, 1234 y 1669 px de ancho (Nutaku no baja de 993: con la ventana más estrecha añade barra de desplazamiento) |
 | 3.6.1 | Rediseño, primer paso: columna «Previsión» de la liga más estrecha, puntos esperados grandes y probabilidad de victoria en una píldora de color con los colores del tema. Probado en la liga real con 101 rivales |
 | 3.6.0 | Pestaña «Economía»: monedas con su cambio desde ayer, salarios por hora (con cuántas chicas se cuentan) y por cobrar, historial diario de recursos con gráfico y selector (en la copia). Tarjeta de incursiones de amor con filtro y aviso antes de que empiece una de una chica que no tienes. Probado en la cuenta real: 20 incursiones (19 de chicas que no tienes), 6,45 M de salarios por cobrar, 473 009/h con 24 de 295 chicas |
 
@@ -29,11 +30,10 @@ Por orden de prioridad.
 5. **Análisis de rivales.** Ritmo de puntos de los rivales cercanos en la liga y previsión de la posición final.
 6. **Equipos.** Recomendación de equipo por modo (liga, temporada, Penta Drill) con el comparador.
 7. **Rendimiento.** Medir el coste de cada módulo al cargar las páginas más pesadas (liga, harén).
-8. **Botón ⏱.** Mejor posición por defecto en la arena de temporada, donde tapa el borde del panel de rivales.
-9. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
-10. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
-11. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
-12. **Mercado.** `heroStatsPrices` trae el máximo de cada estadística y lo que cuesta subirla: cuánto falta y cuánto cuesta.
+8. **Campeón del club.** `club_champion_data` trae las entradas, la barra de vida y los participantes con sus combates: aportación propia frente al resto.
+9. **Misiones.** Cada misión trae su duración y su premio (`win`): orden recomendado y tiempo total del día.
+10. **Historial de competiciones.** Las terminadas traen el puesto (`rank`): guardarlo para ver la evolución.
+11. **Mercado.** `heroStatsPrices` trae el máximo de cada estadística y lo que cuesta subirla: cuánto falta y cuánto cuesta.
 
 ## En investigación
 

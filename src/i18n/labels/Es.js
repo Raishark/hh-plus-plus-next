@@ -282,6 +282,7 @@ export const league = {
     toStay: 'Para <em><u>no ascender</u></em>, debes ser superado por <em>{{players}}</em> jugadores',
     willStay: 'Para <em><u>no ascender</u></em>, puedes tener un máximo de <em>{{points}}</em> puntos',
     filterFoughtOpponents: 'Rivales ya combatidos',
+    searchPlayer: 'Buscar jugador',
     filterBoosted: 'Potenciado',
     filterTeamTheme: 'Tema del equipo',
     currentLeague: 'Liga actual',

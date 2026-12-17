@@ -1,5 +1,6 @@
 @use "../../common/constants.scss" as *;
 @use "../../common/mixins.scss" as *;
+@use "../../common/theme.scss" as t;
 
 .scriptLeagueInfo {
     display: flex;
@@ -149,7 +150,37 @@
         }
     }
 
+    .league_tiers .script-league-search {
+        box-sizing: border-box;
+        width: 9rem;
+        height: 32px;
+        margin-left: 0.5rem;
+        padding: 0 10px;
+        border: 1px solid t.$line;
+        border-radius: 16px;
+        background: t.$card;
+        color: t.$ink;
+        font: 13px t.$body;
+
+        &::placeholder {
+            color: t.$muted;
+        }
+
+        &:focus-visible {
+            outline: 2px solid t.$accent;
+            outline-offset: 1px;
+        }
+    }
+
     .league_table .data-list .data-row {
+        &.body-row.script-search-hide {
+            display: none;
+        }
+
+        .head-column > span {
+            white-space: nowrap;
+        }
+
         &.head-row {
             order: -2;
 
@@ -330,6 +361,25 @@
             padding: 0.5rem;
             font-size: 13px;
             text-align: center;
+        }
+    }
+}
+
+// the game narrows it more when the girl is hidden (hidden_girl), with a longer selector
+#leagues .league_content,
+#leagues .league_content.hidden_girl {
+    // wide enough for their headers («Rango», «Equipo» and the sort arrows), which the game cut
+    .league_table .data-list .data-row {
+        .data-column[column=team] {
+            min-width: 4rem;
+        }
+
+        .data-column[column=place] {
+            min-width: 3.6rem;
+        }
+
+        .data-column[column=player_league_points] {
+            min-width: 4rem;
         }
     }
 }

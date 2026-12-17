@@ -404,7 +404,17 @@ class LeagueInfoModule extends CoreModule {
 
         const adjustStripes = () => {
             $('.data-row.body-row').removeClass('script-stripe')
-            $('.data-row.body-row:not(.script-hide):not(:has(.player-pin.pinned)):even').addClass('script-stripe')
+            $('.data-row.body-row:not(.script-hide):not(.script-search-hide):not(:has(.player-pin.pinned)):even').addClass('script-stripe')
+        }
+
+        // by name, on the rows themselves: the game reorders them when sorting
+        let search = ''
+        const applySearch = () => {
+            $('.data-row.body-row:not(.player-row)').each((i, row) => {
+                const name = $(row).find('.data-column[column=nickname]').text().trim().toLowerCase()
+                $(row).toggleClass('script-search-hide', !!search && !name.includes(search))
+            })
+            adjustStripes()
         }
 
         const buildBoosterProgress = (current, max) => {
@@ -474,9 +484,15 @@ class LeagueInfoModule extends CoreModule {
         const addFilterButtons = () => {
             const $filter = $('<button id="league_filter" class="blue_button_L"><span class="filter_mix_icn"></span></button>')
             const $filter_box = createFilterBox()
+            const $search = $(`<input type="search" class="script-league-search" placeholder="${this.label('searchPlayer')}" aria-label="${this.label('searchPlayer')}">`)
+            $search.on('input', () => {
+                search = $search.val().trim().toLowerCase()
+                applySearch()
+            })
+            $(document).on('league:table-sorted', applySearch)
 
             Helpers.doWhenSelectorAvailable('.league_tiers', () => {
-                $('.league_tiers').append($filter).append($filter_box)
+                $('.league_tiers').append($filter).append($search).append($filter_box)
             })
 
             $filter.click(() => {$filter_box.toggle()})

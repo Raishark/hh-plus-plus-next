@@ -394,6 +394,7 @@ export const league = {
     toStay: 'To <em><u>not promote</u></em>, you must be passed by <em>{{players}}</em> players',
     willStay: 'To <em><u>not promote</u></em>, you can have a maximum of <em>{{points}}</em> points',
     filterFoughtOpponents: 'Fought Opponents',
+    searchPlayer: 'Search a player',
     filterBoosted: 'Boosted',
     filterTeamTheme: 'Team Theme',
     currentLeague: 'Current league',
