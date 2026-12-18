@@ -15,7 +15,7 @@ import {
 } from './data'
 import { incomePerHour, recordDrop, recordResources, toDrop, type SalaryGirl } from './economy'
 import { buildActions, planTeam, type Action, type TeamGirl } from './strategy'
-import { simulateLineups, toSimTeam, type SimMode } from './simulation'
+import { simState, simulateLineups, toSimTeam, type SimMode } from './simulation'
 import { calibrate } from '../HaremListModule/teams'
 import { buildEditor } from './editor'
 import { checkAlerts, collectEntries, findMissingData, isReady, type DashboardEntry } from './entries'
@@ -31,6 +31,7 @@ const REFRESH_SECONDS = 15
 const MAX_TIPS = 5
 const TOAST_SECONDS = 12
 const DAY = 24 * 60 * 60
+const CANCELLED = 'cancelled'
 
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5v3"/></svg>'
 
@@ -56,6 +57,7 @@ class DashboardModule extends CoreModule {
     private progress?: number
     /** 0 to 1 while the lineups are being simulated */
     private simProgress?: number
+    private simCancel = false
     private timeElements = new Map<string, HTMLElement>()
     private root?: HTMLElement
     private button?: HTMLButtonElement
@@ -441,7 +443,7 @@ class DashboardModule extends CoreModule {
             } else {
                 const ids = getCardOrder().filter(id => TABS[this.tab]!.includes(id) && !hidden.includes(`card_${id}`))
                 this.content!.replaceChildren(buildCards(ids, {
-                    now, visible, focus: this.focus, income: this.income, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), simProgress: this.simProgress, simulate: mode => this.simulate(mode), timeElements: this.timeElements
+                    now, visible, focus: this.focus, income: this.income, villainTips: this.villainTips, progress: this.progress, compare: () => this.compare(), simProgress: this.simProgress, simulate: mode => this.simulate(mode), cancelSimulation: () => {this.simCancel = true}, timeElements: this.timeElements
                 }))
             }
         }
@@ -501,15 +503,20 @@ class DashboardModule extends CoreModule {
             const {player, rivals} = source
             const girls = stored.girls
             const size = Number(plan.size) || 7
-            const current = (player.team as {girls_ids?: (string | number)[]}).girls_ids?.map(id => girls.find(girl => girl.id === String(id))).filter((girl): girl is TeamGirl => !!girl) ?? null
+            const teamIds = (player.team as {girls_ids?: (string | number)[]}).girls_ids
+            const current = teamIds?.map(id => girls.find(girl => girl.id === String(id))).filter((girl): girl is TeamGirl => !!girl) ?? null
             const {budget} = planBudget()
             const paid = planTeam(stored.actions, girls, budget, 'week', {size})
-            const phases = 8
+            const phases = 12
+            this.simCancel = false
+            // what the result is computed from, read before simulating
+            const state = simState({girls, team: teamIds, plan, rivals})
             const result = await simulateLineups({
-                girls, goal: 'week', plan, calibration, current, actions: stored.actions, budget,
+                girls, goal: 'week', plan, calibration, current, actions: stored.actions, budget, anchor: player.team.caracs,
                 upgraded: paid.steps.length ? {members: paid.after.ids.map(id => girls.find(girl => girl.id === id)!), scores: paid.scores} : null,
                 // in the season a fight is won or lost: the lineups are ranked by the chance of winning
                 evaluate: async (candidates, phase) => (({points, wins, ...rest}) => ({...rest, wins, points: mode === 'seasons' ? wins : points}))(await compareTeams(candidates.map((candidate, i) => toSimTeam(candidate, plan, -1 - i)), player, rivals, (done, total) => {
+                    if (this.simCancel) {throw new Error(CANCELLED)}
                     this.simProgress = Math.min(0.99, (phase + done / total) / phases)
                     this.content!.querySelector<HTMLElement>('.script-dashboard-sim-progress .script-dashboard-meter span')?.style.setProperty('width', `${100 * this.simProgress}%`)
                 })),
@@ -519,10 +526,14 @@ class DashboardModule extends CoreModule {
             Helpers.lsSet(lsKeys.LINEUP_SIM, {
                 ...Helpers.lsGet(lsKeys.LINEUP_SIM),
                 updatedAt: this.now(),
-                [mode]: result && {...result, at: this.now(), exact: exact.fights ? {points: exact.points[0]! / exact.fights, win: exact.wins[0]! / exact.fights} : null},
+                [mode]: result && {
+                    ...result, at: this.now(), exact: exact.fights ? {points: exact.points[0]! / exact.fights, win: exact.wins[0]! / exact.fights} : null,
+                    state,
+                    endsAt: mode === 'leagues' && window.season_end_at ? window.server_now_ts + Number(window.season_end_at) : null,
+                },
             })
         } catch (e) {
-            reportError('lineup simulation', e)
+            if (!(e instanceof Error && e.message === CANCELLED)) {reportError('lineup simulation', e)}
         }
         this.simProgress = undefined
         this.renderNow()

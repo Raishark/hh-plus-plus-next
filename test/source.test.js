@@ -707,9 +707,9 @@ test('simulation: lineups ranked by the fight simulator, synergies counted once'
     const girls = [girl('a', 'fire', 100), girl('b', 'nature', 95), girl('c', 'nature', 90), girl('d', 'fire', 50), girl('e', 'fire', 40), girl('f', 'nature', 30)]
     const seen = []
     const evaluate = async candidates => {
-        candidates.forEach(({aim, ids}) => aim.startsWith('upgrade') || seen.push([...ids].sort().join()))
+        candidates.forEach(({aim, ids}) => aim.startsWith('upgrade') || aim === 'margin' || seen.push([...ids].sort().join()))
         const points = candidates.map(({power, synergies}) => power + 1000 * synergies.fire)
-        return {points, wins: points.map(value => Math.min(value / 1000, 1)), fights: 1, rivals: [{theme: ['water'], remaining: 1, points, wins: points.map(value => Math.min(value / 1000, 1))}]}
+        return {points, wins: points.map(value => Math.min(value / 1000, 1)), fights: 1, rivals: [{index: 0, theme: ['water'], remaining: 1, points, wins: points.map(value => Math.min(value / 1000, 1))}]}
     }
     const actions = [{id: 'd', name: 'Gd', kind: 'level', gain: 50, cost: {xp: 10}}, {id: 'e', name: 'Ge', kind: 'level', gain: 500, cost: {xp: 1e9}}]
     const result = await simulateLineups({girls, goal: 'week', plan, calibration, current: [girls[1], girls[2], girls[5]], actions, budget: {xp: 100}, evaluate})
@@ -717,12 +717,80 @@ test('simulation: lineups ranked by the fight simulator, synergies counted once'
     assert.deepEqual(plain([result.byPower.ids, result.bySynergy.aim, [...result.simulator.ids].sort()]), [['a', 'b', 'c'], 'fire', ['a', 'd', 'e']])
     assert.ok(result.simulator.points >= result.byPower.points && result.simulator.points >= result.current.points, 'the simulator best is never worse')
     assert.equal(result.current.points, 215)
-    assert.deepEqual(plain(result.swaps[0]), {out: 'Gf', in: 'Ga', points: 170, win: 0.17}, 'the best change: A for F, +100 power and +10 % critical damage')
+    assert.deepEqual(plain(result.swaps[0]), {out: 'Gf', in: 'Ga', points: 170, win: 0.17, robust: true}, 'the best change: A for F, +100 power and +10 % critical damage')
     assert.ok(result.swaps.every(({points}, i) => points > 0 && (!i || points <= result.swaps[i - 1].points)))
     assert.deepEqual(plain(result.upgrades.map(({name, points}) => [name, Math.round(points)])), [['Gd', 50]], 'only what you can pay, simulated on the whole lineup')
     assert.deepEqual(plain(Object.keys(result.simulator.groups)), ['water'])
     assert.ok(neighbours(girls.slice(0, 3), girls, 'week').every(({members}) => new Set(members.map(({id}) => id)).size === 3), 'a change never repeats a girl')
     assert.equal(await simulateLineups({girls, goal: 'week', plan, calibration, current: null, actions: [], budget: {}, evaluate: async () => ({points: [], wins: [], fights: 0, rivals: []})}), null, 'no opponents: no ranking')
+})
+test('simulation audit: several starts, estimates scaled to the real team, gains beyond the margin, stale results', async t => {
+    const {window, exports: {simulateLineups, consistency, simState, compareState, mergeRows, describeCandidate}} = loadSource(
+        'export * from "./modules/DashboardModule/simulation"; export {describeCandidate} from "./modules/DashboardModule/lineups"')
+    t.after(() => window.close())
+    const girl = (id, element, permanent) => ({id, name: `G${id}`, element, permanent, bless: {now: 1, next: 1, rolesNow: 1, rolesNext: 1}})
+    const rule = (type, perGirl) => ({type, name: type, perGirl, max: 7 * perGirl, harem: 0})
+    const plan = {size: 3, elements: [rule('fire', 0.1), rule('nature', 0.03)], hero: {carac1: 100, endurance: 1000, secondary_caracs_sum: 100, chance: 100}}
+    const calibration = {damage: {constant: 0}, ego: {constant: 0}, defense: {constant: 0}, chance: {constant: 0}}
+    const girls = [girl('a', 'fire', 100), girl('b', 'nature', 95), girl('c', 'nature', 90), girl('d', 'fire', 50), girl('e', 'fire', 40), girl('f', 'nature', 30), girl('g', 'nature', 20)]
+    const fake = value => async candidates => {
+        const points = candidates.map(value)
+        return {points, wins: points.map(p => p / 1000), fights: 1, rivals: [{index: 0, theme: [], remaining: 1, points, wins: points.map(p => p / 1000)}]}
+    }
+
+    // E and G together are worth a lot, G without E costs: from the strongest lineup no change of one girl gets there
+    const pair = fake(({power, ids}) => power + (ids.includes('g') ? (ids.includes('e') ? 300 : -200) : 0))
+    const input = {girls, goal: 'week', plan, calibration, current: null, actions: [], budget: {}, evaluate: pair}
+    const oneStart = await simulateLineups({...input, starts: 1})
+    const several = await simulateLineups(input)
+    assert.deepEqual(plain([...oneStart.simulator.ids].sort()), ['a', 'b', 'c'], 'one start: stuck on the strongest lineup')
+    assert.deepEqual(plain([...several.simulator.ids].sort()), ['a', 'e', 'g'], 'from the fire lineup, which has E, one change reaches E + G')
+    assert.equal(several.simulator.points, 460)
+
+    // the estimate scaled to the game's stats of your team: your team gets exactly them, every lineup the same factors
+    const current = [girls[1], girls[2], girls[5]]
+    const raw = describeCandidate('x', current, 'week', plan, calibration)
+    const anchor = {damage: raw.stats.damage * 1.01, ego: raw.stats.ego * 0.98, defense: raw.stats.defense, chance: raw.stats.chance * 1.02}
+    const byEgo = fake(({stats}) => stats.ego / 100)
+    const anchored = await simulateLineups({...input, current, anchor, evaluate: byEgo})
+    assert.equal(Math.round(anchored.current.stats.ego), Math.round(anchor.ego), 'your team: the game\'s own stats')
+    assert.equal(+anchored.check.estimateError.ego.toFixed(4), +(1 / 0.98 - 1).toFixed(4), 'how far the estimate was')
+    const strongest = describeCandidate('x', girls.slice(0, 3), 'week', plan, calibration)
+    assert.equal(Math.round(anchored.byPower.stats.ego), Math.round(strongest.stats.ego * 0.98), 'the other lineups, scaled by the same factor')
+
+    // a gain smaller than the estimate's error is not presented as a sure one
+    const close = [girls[0], girls[1], girls[3]]
+    const exactish = {...input, current: close, evaluate: byEgo}
+    const sure = await simulateLineups({...exactish, calibration: {...calibration, ego: {constant: 0, error: 0.01}}})
+    const doubtful = await simulateLineups({...exactish, calibration: {...calibration, ego: {constant: 0, error: 0.5}}})
+    assert.ok(sure.simulator.points > sure.current.points, 'a better lineup exists')
+    assert.equal(sure.check.robust, true, 'its gain holds with the stats 1 % lower')
+    assert.equal(doubtful.check.robust, false, 'not with them 50 % lower')
+    assert.ok(doubtful.swaps.every(({robust}) => robust === false))
+    assert.equal(sure.simulator.byRival, undefined, 'the per-opponent chances are not stored')
+
+    // better and worse, fight by fight, only where both were simulated
+    const rivals = [{remaining: 3}, {remaining: 2}, {remaining: 1}]
+    assert.deepEqual(plain(consistency({byRival: {0: 0.6, 1: 0.2, 2: 0.5}}, {byRival: {0: 0.5, 1: 0.3}}, rivals)), {better: 3, worse: 2})
+
+    // one row per lineup and result: your team and the strongest are the same, the same girls after upgrades are not
+    const team = (ids, points) => ({ids, points})
+    assert.deepEqual(plain(mergeRows([{key: 'current', team: team(['a', 'b'], 9)}, {key: 'power', team: team(['b', 'a'], 9)}, {key: 'upgrades', team: team(['a', 'b'], 10)}]).map(({keys}) => keys)),
+        [['current', 'power'], ['upgrades']])
+
+    // stale: any part that changed; a part this page can't see is unknown, not taken as unchanged
+    const rivalList = [{player: {damage: 1, defense: 2, total_ego: 3}, remaining: 3}]
+    const then = simState({girls, team: ['a', 'b', 'c'], plan, rivals: rivalList})
+    assert.deepEqual(plain(compareState(then, simState({girls, team: ['c', 'b', 'a'], plan, rivals: rivalList}))), {changed: [], unknown: [], rivals: {changed: 0, total: 1}}, 'the order of the team doesn\'t matter')
+    assert.deepEqual(plain(compareState(then, simState({girls, team: ['a', 'b', 'c'], plan, rivals: [{...rivalList[0], remaining: 2}]}))).changed, ['rivals'], 'a fight done since')
+    assert.deepEqual(plain(compareState(then, simState({girls: [{...girls[0], permanent: 101}, ...girls.slice(1)], team: ['a', 'b', 'c'], plan}))), {changed: ['girls'], unknown: ['rivals'], rivals: null})
+    // other players change their teams all the time: one of twenty is told, not a reason to drop the result; three are
+    const many = Array.from({length: 20}, (_, i) => ({player: {damage: i, defense: 1, total_ego: 1}, remaining: 3}))
+    const before = simState({rivals: many})
+    const drift = n => compareState(before, simState({rivals: many.map((rival, i) => i < n ? {...rival, player: {...rival.player, defense: 2}} : rival)}))
+    assert.deepEqual(plain(drift(1)), {changed: [], unknown: [], rivals: {changed: 1, total: 20}})
+    assert.deepEqual(plain(drift(3)).changed, ['rivals'])
+    assert.deepEqual(plain(compareState({rivals: 'abc'}, before)).changed, ['rivals'], 'a stored value of another shape: changed, not a crash')
 })
 test('lineups: teams that aim at each synergy, what they gain and what they give up', t => {
     const {window, exports: {buildCandidates, synergyOf, themeOf, compareCandidates, contributions, describeCandidate}} = loadSource('export * from "./modules/DashboardModule/lineups"')

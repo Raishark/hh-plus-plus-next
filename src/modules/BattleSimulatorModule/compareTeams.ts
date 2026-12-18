@@ -72,7 +72,7 @@ export const adjustRival = (player: Rival['player'], current: Team, team: Team):
 }
 
 /** each opponent: its theme, its fights left, and each team's expected points and chance of winning one fight */
-export interface RivalResult {theme: string[], remaining: number, points: number[], wins: number[]}
+export interface RivalResult {index: number, theme: string[], remaining: number, points: number[], wins: number[]}
 
 /** Total expected points (and wins) of each team in all the fights left, in the same order as `teams` */
 export const compareTeams = async (
@@ -86,7 +86,8 @@ export const compareTeams = async (
     const results: RivalResult[] = []
     let fights = 0
     let done = 0
-    for (const {player, remaining} of rivals) {
+    let lastBreak = performance.now()
+    for (const [index, {player, remaining}] of rivals.entries()) {
         const expected: number[] = []
         const wins: number[] = []
         for (const team of teams) {
@@ -95,13 +96,20 @@ export const compareTeams = async (
             expected.push(Number.isNaN(win) ? win : Object.entries(points).reduce((sum, [value, chance]) => sum + Number(value) * chance, 0))
             wins.push(win)
             onProgress(++done, rivals.length * teams.length)
-            await yieldToPage()
+            // scheduler.yield lets clicks through but not the page's timers (checked in the game: they waited until the end);
+            // every 50 ms a real break, so the game's own countdowns keep running
+            if (performance.now() - lastBreak > 50) {
+                await new Promise(resolve => setTimeout(resolve))
+                lastBreak = performance.now()
+            } else {
+                await yieldToPage()
+            }
         }
         // without result for one team, the opponent is left out for all of them
         if (expected.some(Number.isNaN)) {continue}
         expected.forEach((points, i) => {totals[i]! += points * remaining})
         wins.forEach((win, i) => {winTotals[i]! += win * remaining})
-        results.push({theme: types(player.team), remaining, points: expected, wins})
+        results.push({index, theme: types(player.team), remaining, points: expected, wins})
         fights += remaining
     }
     return {points: totals, wins: winTotals, fights, rivals: results}
